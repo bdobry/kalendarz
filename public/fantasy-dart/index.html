@@ -50,6 +50,11 @@
   .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-size: 18px; flex: none; }
   .face { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--surface2); border: 1px solid var(--line); flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
   .face.gone { filter: grayscale(1); opacity: .55; }
+  .owners { display: flex; flex: none; padding-left: 11px; }
+  .own { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--surface2); font-size: 11px; border: 1.5px solid var(--line); margin-left: -5px; }
+  .own.c { border-color: var(--gold); } .own.v { border-color: var(--silver); }
+  .own.more { font-size: 9px; font-weight: 700; color: var(--muted); }
+  .move { display: block; font-size: 10px; font-weight: 700; line-height: 1.1; }
   .rank { width: 22px; text-align: center; color: var(--muted); font-weight: 600; flex: none; }
   .me { background: #101a16; }
   .chip { display: inline-block; padding: 6px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; white-space: nowrap; color: var(--muted); }
@@ -224,6 +229,17 @@ const initials = name => { const w = name.split(/[\s-]+/).filter(Boolean); retur
 const face = p => p.img
   ? `<img class="face ${p.out ? 'gone' : ''}" src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-initials="${esc(initials(p.name))}">`
   : `<span class="face ${p.out ? 'gone' : ''}">${esc(initials(p.name))}</span>`;
+const userById = id => S.standings.find(s => s.id === id);
+const ownerChips = (list, max = 5) => {
+  if (!list || !list.length) return '';
+  const shown = list.slice(0, max).map(o => `<span class="own ${o.role || ''}">${esc(userById(o.id)?.avatar || '?')}</span>`).join('');
+  return `<span class="owners">${shown}${list.length > max ? `<span class="own more">+${list.length - max}</span>` : ''}</span>`;
+};
+/** Who has a player right now, from the squads I am allowed to see (others' public squads and my own). */
+const currentOwners = pid => S.standings.map(s => {
+  const sq = s.id === S.me.id ? S.me.squad : s.squad;
+  return sq && sq.picks.includes(pid) ? { id: s.id, role: sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null } : null;
+}).filter(Boolean);
 const seedTag = p => (p.seed ? `<span class="tag">#${p.seed}</span>` : '');
 
 // ---------- views ----------
@@ -294,11 +310,23 @@ function viewRank() {
     const cap = P(sq.captain);
     return `w grze ${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(1).join(' ')}`;
   };
+  // Crown for the leader and a wooden spoon for the last squad — only once the points actually differ.
+  const withSquad = rows.filter(s => s.hasSquad);
+  const spread = !r && withSquad.length >= 2 && withSquad[0].total !== withSquad[withSquad.length - 1].total;
+  const badge = s => {
+    if (!spread || !s.hasSquad) return '';
+    if (s.total === withSquad[0].total) return ' 👑';
+    return withSquad.length >= 3 && s.total === withSquad[withSquad.length - 1].total ? ' 🥄' : '';
+  };
+  const move = s => {
+    const d = !r && s.prevRank != null ? s.prevRank - s.rank : 0;
+    return d ? `<span class="move ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : '';
+  };
   const list = rows.map(s => `
     <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
-      <span class="rank">${rankOf.get(s.id)}</span><span class="avatar">${esc(s.avatar)}</span>
-      <span class="grow"><span class="ellipsis" style="display:block">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
-      <span class="num">${fmtPts(val(s))}</span>
+      <span class="rank">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${esc(s.avatar)}</span>
+      <span class="grow"><span class="ellipsis" style="display:block">${esc(s.name)}${badge(s)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
+      <span style="text-align:right"><span class="num" style="display:block">${fmtPts(val(s))}</span>${!r && s.gain ? `<span class="small ${cls(s.gain)}" style="display:block;font-size:11px">${signed(s.gain)}</span>` : ''}</span>
     </button>`).join('');
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy</span></header>
     <div class="stack">
@@ -359,8 +387,18 @@ function viewSquad() {
   const dirty = editable() && draftDirty();
   const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
-    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
+    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
     ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
+}
+
+function champCard(pid, opts = {}) {
+  const cp = S.champPoints;
+  const p = pid && P(pid);
+  const scale = `półfinał +${cp.semi} · finał +${cp.final} · mistrz +${cp.winner}`;
+  const left = p ? face(p) : '<span class="face" style="font-size:18px">🏆</span>';
+  const title = p ? `<span style="${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${esc(p.name)}</span>` : (opts.edit ? 'Wybierz swojego mistrza' : (opts.hidden ? 'Ukryty do blokady składów' : 'Brak typu'));
+  const right = opts.edit ? `<button class="btn sm ghost" data-act="champ-pick">${p ? 'Zmień' : 'Wybierz'}</button>` : (opts.bonus ? `<span class="num pos">${signed(opts.bonus)}</span>` : (p ? '<span class="muted">🔒</span>' : ''));
+  return `<div class="card pad row" style="gap:10px">${left}<div class="grow"><div class="tiny">🏆 Typ na mistrza</div><div style="font-weight:600">${title}</div><div class="small muted">${p && p.out ? '<span class="neg">odpadł</span>' : scale}</div></div>${right}</div>`;
 }
 
 function nextWindowText() {
@@ -384,18 +422,18 @@ function viewMatches() {
   const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id);
   const groups = new Map();
   for (const m of list) { const k = ui.round == 1 ? m.start : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
-  const name = (pid, m) => pid ? `${mine.has(pid) ? '<span class="dot"></span>' : ''}<span class="${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}">${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
+  const name = (pid, m) => pid ? `<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
   const card = m => {
-    const line = (pid, sets, pts) => `<div class="line"><span class="ellipsis">${name(pid, m)}</span><span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span></div>`;
+    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span><span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span></div>`; };
     const detail = ui.openMatch === m.id && m.done ? matchDetail(m) : '';
-    return `<button class="match" data-act="match" data-id="${m.id}">${line(m.p1, m.s1, m.pts?.p1.total)}${line(m.p2, m.s2, m.pts?.p2.total)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}</button>${detail}`;
+    return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}</button>${detail}`;
   };
   const sections = [...groups.entries()].map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${fmtTime(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
     <div class="stack"><div class="chips">${chips}</div>
     ${ui.round != 1 ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${sections}
-    <p class="small muted"><span class="dot"></span>zawodnik z Twojego składu · liczba po prawej to punkty fantasy za mecz</p></div>`;
+    <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik. Liczba po prawej to punkty fantasy za mecz.</p></div>`;
 }
 
 function matchDetail(m) {
@@ -441,6 +479,11 @@ function rulesHtml() {
     ${group('Rzuty', [['Każde 180', pt.t180], ['Checkout 100 lub więcej', pt.co100], ['Checkout 170', pt.co170, 'dodatkowo'], ['9-darter', pt.nine]])}
     ${group('Statystyki meczu', [['Skuteczność checkoutów powyżej 66%', pt.coPctHigh], ['Skuteczność checkoutów poniżej 33%', pt.coPctLow], ['Średnia powyżej 99,9', pt.avg]])}</div>`;
 
+  const cp = S.champPoints;
+  const champ = `<div class="card pad">${head('🏆', 'Typ na mistrza', 'jeden zawodnik, osobno od składu')}
+    <div class="tiles">${[['Półfinał', cp.semi], ['Finał', cp.final], ['Mistrz', cp.winner]].map(([l, v]) => `<div class="tile"><div class="tile-n">+${v}</div><div style="font-weight:600;font-size:13px">${l}</div></div>`).join('')}</div>
+    <p class="small muted" style="margin-top:10px">Liczy się najdalszy etap, do którego dojdzie Twój typ (punkty się nie sumują). Typ zmienisz do ${fmtTime(S.lock)}. Kto dołączy później, typuje raz — najpóźniej do startu 2. rundy.</p></div>`;
+
   // Timeline: free edits until the lock, then three transfer windows.
   const lock = Date.parse(S.lock);
   const steps = [
@@ -464,7 +507,7 @@ function rulesHtml() {
   ];
   const good = `<div class="card list">${facts.map(([i, t, d]) => `<div class="item row" style="align-items:flex-start"><span class="rule-icon">${i}</span><div><div style="font-weight:600">${t}</div><div class="small muted">${d}</div></div></div>`).join('')}</div>`;
 
-  return `<section class="stack"><div class="tiny" style="margin:6px 2px -4px">Zasady</div>${squad}${scoring}${timeline}${good}</section>`;
+  return `<section class="stack"><div class="tiny" style="margin:6px 2px -4px">Zasady</div>${squad}${scoring}${champ}${timeline}${good}</section>`;
 }
 
 // ---------- sheets ----------
@@ -486,21 +529,30 @@ function renderSheet() {
         ${face(p)}
         <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${esc(p.name)}</span>${seedTag(p)}<span class="tiny">${p.country}</span></div>
         <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${esc(playerNote(p))}</div></div>
-        <span class="num small ${cls(p.pts)}">${p.pts ? signed(p.pts) + ' pkt' : ''}</span></button>`;
+        <span style="display:grid;justify-items:end;gap:3px">${p.pts ? `<span class="num small ${cls(p.pts)}">${signed(p.pts)} pkt</span>` : ''}${ownerChips(currentOwners(p.id), 4)}</span></button>`;
     }).join('');
     return sheetWrap(`${c.name} <span class="muted" style="font-weight:400;font-size:13px">· ${c.hint}</span>`,
       `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
   }
+  if (sh.type === 'champ') {
+    const q = (sh.q || '').toLowerCase();
+    const players = S.players.filter(p => !p.out && p.name.toLowerCase().includes(q)).sort((a, b) => (a.seed || 99) - (b.seed || 99) || a.name.localeCompare(b.name, 'pl'));
+    const rows = players.map(p => `<button class="item row" data-act="champ-choose" data-id="${p.id}">${face(p)}
+      <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${esc(p.name)}</span>${seedTag(p)}<span class="tiny">${p.country}</span></div>
+      <div class="small muted ellipsis">${esc(playerNote(p))}</div></div>${p.id === S.me.champ ? '<span class="tag" style="color:var(--accent)">TWÓJ TYP</span>' : ''}</button>`).join('');
+    return sheetWrap('🏆 Typ na mistrza', `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
+  }
   if (sh.type === 'user') {
     const u = S.standings.find(s => s.id === sh.id);
     if (!u) return '';
-    const rounds = Object.entries(u.byRound).map(([r, pts]) => `<tr><td>${S.rounds[r].name}</td><td class="num ${cls(pts)}">${signed(pts)}</td></tr>`).join('');
+    const rounds = Object.entries(u.byRound).map(([r, pts]) => `<tr><td>${S.rounds[r].name}</td><td class="num ${cls(pts)}">${signed(pts)}</td></tr>`).join('')
+      + (u.champBonus ? `<tr><td>Typ na mistrza</td><td class="num pos">${signed(u.champBonus)}</td></tr>` : '');
     const body = u.squad
       ? squadCard(u.squad, { byPlayer: u.byPlayer }) + formerPlayers(u, u.squad.picks)
       : `<div class="banner">${u.hasSquad ? 'Skład będzie widoczny od startu najbliższej sesji.' : 'Ten gracz nie wybrał jeszcze składu.'}</div>`;
     return sheetWrap(`${esc(u.avatar)} ${esc(u.name)}`,
       `<div class="stack"><div class="card pad row"><div class="grow"><div class="tiny">Miejsce</div><div style="font-size:20px;font-weight:700">${u.rank}.</div></div><div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(u.total)}</div></div></div>
-      ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${body}</div>`);
+      ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${champCard(u.champ, { bonus: u.champBonus, hidden: u.hasChamp && !u.champ })}${body}</div>`);
   }
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
@@ -552,6 +604,14 @@ const actions = {
     const c = catOf(P(id).cat);
     if (ui.draft.picks.filter(p => P(p).cat === c.id).length >= c.picks) return;
     ui.draft.picks.push(id); persistDraft(); ui.sheet = null; render();
+  },
+  'champ-pick': () => { ui.sheet = { type: 'champ', q: '' }; render(); },
+  'champ-choose': async id => {
+    if (Date.parse(S.now) >= Date.parse(S.lock) && !confirm(`Typ na mistrza: ${P(id).name}. Po zapisaniu już go nie zmienisz. Zapisać?`)) return;
+    await api('/api/champion', { player: id });
+    ui.sheet = null;
+    await load();
+    toast('Typ na mistrza zapisany');
   },
   remove: id => {
     const d = ui.draft;

@@ -3,6 +3,7 @@ import data from './data.json';
 import {
   CATS, ROUNDS, WINDOWS, POINTS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints,
   versionAt, scoreUser, eliminatedSet, openWindow, squadStatus, squadSaveError, rank,
+  CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
 } from './scoring.js';
 
 const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
@@ -29,11 +30,12 @@ const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b 
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
 async function loadLeague(env) {
-  const [users, squads, results, settings] = await env.DB.batch([
+  const [users, squads, results, settings, champs] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, avatar, code, token FROM users ORDER BY id'),
     env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
-    env.DB.prepare('SELECT match_id, s1, s2, stats FROM results'),
+    env.DB.prepare('SELECT match_id, s1, s2, stats, updated_at FROM results'),
     env.DB.prepare('SELECT key, value FROM settings'),
+    env.DB.prepare('SELECT user_id, player FROM champ_picks'),
   ]);
   const set = Object.fromEntries(settings.results.map(r => [r.key, r.value]));
   const resultMap = Object.fromEntries(results.results.map(r => [r.match_id, { s1: r.s1, s2: r.s2, stats: JSON.parse(r.stats) }]));
@@ -41,17 +43,29 @@ async function loadLeague(env) {
   for (const s of squads.results) (versions[s.user_id] ||= []).push({ savedAt: s.saved_at, picks: JSON.parse(s.picks), captain: s.captain, vice: s.vice });
   const matches = buildMatches(data, resultMap);
   const openedAt = Object.fromEntries(WINDOWS.map(w => [w.id, set[`${w.id}_open`]]));
-  return { users: users.results, versions, matches, lock: set.lock || DEFAULT_LOCK, openedAt };
+  // Standings as they were before the latest match day, for the rank-movement arrows.
+  const latest = latestDayIds(Object.fromEntries(results.results.map(r => [r.match_id, r.updated_at])));
+  const prevMatches = latest && buildMatches(data, Object.fromEntries(Object.entries(resultMap).filter(([id]) => !latest.includes(Number(id)))));
+  const champ = Object.fromEntries(champs.results.map(c => [c.user_id, c.player]));
+  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt };
 }
 
 function buildState(league, me, now) {
-  const { users, versions, matches, lock, openedAt } = league;
+  const { users, versions, matches, prevMatches, champ, lock, openedAt } = league;
   const window = openWindow(matches, data, openedAt, now);
   const eliminated = eliminatedSet(matches);
+
+  // Other people's squads become visible only once they have been "used" by a started match.
+  const lastStart = matches.filter(m => Date.parse(m.start) <= now).reduce((t, m) => Math.max(t, Date.parse(m.start)), 0);
+  const visibleSquad = userId => {
+    const vs = versions[userId] || [];
+    return me && userId === me.id ? vs[vs.length - 1] || null : versionAt(vs, lastStart);
+  };
 
   const playerPts = {};
   const outMatches = matches.map(m => {
     const o = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, start: m.start, done: m.done, s1: m.s1, s2: m.s2 };
+    if (m.p1 || m.p2) o.owners = matchOwners(m, users, versions, now, visibleSquad);
     if (m.done) {
       o.stats = m.stats;
       o.partial = !statsComplete(m.stats.p1) || !statsComplete(m.stats.p2);
@@ -62,16 +76,23 @@ function buildState(league, me, now) {
     return o;
   });
 
-  // Other people's squads become visible only once they have been "used" by a started match.
-  const lastStart = matches.filter(m => Date.parse(m.start) <= now).reduce((t, m) => Math.max(t, Date.parse(m.start)), 0);
+  const locked = now >= Date.parse(lock);
+  const totalWith = (u, ms) => scoreUser(versions[u.id] || [], ms).total + championBonus(champ[u.id], ms);
+  const prevRank = prevMatches && Object.fromEntries(rank(users.map(u => ({ id: u.id, name: u.name, total: totalWith(u, prevMatches) }))).map(r => [r.id, r]));
   const standings = rank(users.map(u => {
     const vs = versions[u.id] || [];
     const score = scoreUser(vs, matches);
     const shown = versionAt(vs, lastStart);
+    const bonus = championBonus(champ[u.id], matches);
+    // Champion tips stay hidden from the others until the squads lock.
+    const showChamp = champ[u.id] && (locked || (me && me.id === u.id));
     return {
-      id: u.id, name: u.name, avatar: u.avatar, total: score.total, byPlayer: score.byPlayer, byRound: score.byRound,
+      id: u.id, name: u.name, avatar: u.avatar, total: score.total + bonus, byPlayer: score.byPlayer, byRound: score.byRound,
       hasSquad: vs.length > 0,
       squad: shown ? { picks: shown.picks, captain: shown.captain, vice: shown.vice } : null,
+      champ: showChamp ? champ[u.id] : null, hasChamp: !!champ[u.id], champBonus: bonus,
+      gain: prevRank ? score.total + bonus - prevRank[u.id].total : null,
+      prevRank: prevRank ? prevRank[u.id].rank : null,
     };
   }));
 
@@ -83,6 +104,8 @@ function buildState(league, me, now) {
     meOut = {
       id: me.id, name: me.name, avatar: me.avatar, code: me.code,
       squad: current && { picks: current.picks, captain: current.captain, vice: current.vice },
+      champ: champ[me.id] || null,
+      champEditable: championEditable({ current: champ[me.id], lock, lateUntil: data.roundStart[2], now }),
       status: {
         mode: st.mode, until: st.until || null, transfers: st.transfers ?? null,
         baseline: st.baseline ? st.baseline.picks : null,
@@ -91,7 +114,7 @@ function buildState(league, me, now) {
   }
 
   return {
-    now: new Date(now).toISOString(), lock, cats: CATS, rounds: ROUNDS, points: POINTS, avatars: AVATARS,
+    now: new Date(now).toISOString(), lock, cats: CATS, rounds: ROUNDS, points: POINTS, champPoints: CHAMP_POINTS, avatars: AVATARS,
     roundStart: data.roundStart,
     window: window && { id: window.id, after: window.after, closeAt: window.closeAt, transfers: window.transfers },
     players: data.players.map(p => ({ ...p, out: eliminated.has(p.id), pts: playerPts[p.id] || 0 })),
@@ -166,6 +189,20 @@ async function handle(req, env) {
     return json({ ok: true });
   }
 
+  if (route === 'POST /api/champion') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    const league = await loadLeague(env);
+    const error = championPickError({
+      player: body.player, current: league.champ[me.id], lock: league.lock, lateUntil: data.roundStart[2], now,
+      playersById, eliminated: eliminatedSet(league.matches),
+    });
+    if (error) return fail(error);
+    await env.DB.prepare('INSERT INTO champ_picks (user_id, player, saved_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET player = excluded.player, saved_at = excluded.saved_at')
+      .bind(me.id, body.player, new Date(now).toISOString()).run();
+    return json({ ok: true });
+  }
+
   if (path.startsWith('/api/admin/')) {
     if (!isAdmin(req, env)) return fail('Zły klucz admina.', 401);
 
@@ -217,6 +254,7 @@ async function handle(req, env) {
     if (route === 'POST /api/admin/user/delete') {
       await env.DB.batch([
         env.DB.prepare('DELETE FROM squads WHERE user_id = ?').bind(body.id),
+        env.DB.prepare('DELETE FROM champ_picks WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM users WHERE id = ?').bind(body.id),
       ]);
       return json({ ok: true });

@@ -26,3 +26,9 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+-- One champion tip per user (bonus points for how far the tipped player gets).
+CREATE TABLE IF NOT EXISTS champ_picks (
+  user_id INTEGER PRIMARY KEY,
+  player TEXT NOT NULL,
+  saved_at TEXT NOT NULL
+);

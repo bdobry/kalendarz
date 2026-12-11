@@ -3,6 +3,7 @@ import data from './src/data.json';
 import {
   CATS, ROUNDS, buildMatches, matchId, validSetScore, cleanStats, playerPoints, scoreUser, versionAt,
   eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
+  championBonus, championEditable, championPickError, matchOwners, latestDayIds,
 } from './src/scoring.js';
 
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
@@ -260,5 +261,62 @@ describe('ranking', () => {
   it('sorts by points and shares ranks on ties', () => {
     const r = rank([{ name: 'B', total: 10 }, { name: 'A', total: 10 }, { name: 'C', total: 12.5 }, { name: 'D', total: -2 }]);
     expect(r.map(x => [x.name, x.rank])).toEqual([['C', 1], ['A', 2], ['B', 2], ['D', 4]]);
+  });
+});
+
+describe('champion tip', () => {
+  const champ = data.r1[0].p1; // wins everything in a sweep
+  const lock = '2026-12-12T12:30:00Z', lateUntil = data.roundStart[2];
+  it('pays for the furthest stage reached, not the sum', () => {
+    expect(championBonus(champ, buildMatches(data, sweep([1, 2, 3, 4])))).toBe(0);
+    expect(championBonus(champ, buildMatches(data, sweep([1, 2, 3, 4, 5])))).toBe(8);
+    expect(championBonus(champ, buildMatches(data, sweep([1, 2, 3, 4, 5, 6])))).toBe(15);
+    expect(championBonus(champ, buildMatches(data, sweep([1, 2, 3, 4, 5, 6, 7])))).toBe(30);
+    expect(championBonus(null, buildMatches(data, sweep([1, 2, 3, 4, 5, 6, 7])))).toBe(0);
+  });
+  it('pays the losing finalist and semi-finalists their level', () => {
+    const all = buildMatches(data, sweep([1, 2, 3, 4, 5, 6, 7]));
+    const final = all.find(m => m.id === 701);
+    expect(championBonus(final.loser, all)).toBe(15);
+    expect(championBonus(all.find(m => m.id === 601).loser, all)).toBe(8);
+    expect(championBonus(all.find(m => m.id === 501).loser, all)).toBe(0);
+  });
+  it('is free before the lock, one late pick until round 2, then closed', () => {
+    const base = { lock, lateUntil, playersById, eliminated: new Set() };
+    const before = Date.parse('2026-12-12T10:00:00Z'), mid = Date.parse('2026-12-15T10:00:00Z'), late = Date.parse('2026-12-20T12:30:00Z');
+    expect(championPickError({ ...base, player: champ, current: 'gian-van-veen', now: before })).toBeNull();
+    expect(championPickError({ ...base, player: champ, current: null, now: mid })).toBeNull();
+    expect(championPickError({ ...base, player: champ, current: 'gian-van-veen', now: mid })).toMatch(/zablokowany/);
+    expect(championPickError({ ...base, player: champ, current: null, now: late })).toMatch(/minął/);
+    expect(championPickError({ ...base, player: 'nobody', current: null, now: before })).toMatch(/Nieznany/);
+    expect(championPickError({ ...base, player: champ, current: null, now: before, eliminated: new Set([champ]) })).toMatch(/odpadł/);
+    expect(championEditable({ current: null, lock, lateUntil, now: mid })).toBe(true);
+    expect(championEditable({ current: champ, lock, lateUntil, now: mid })).toBe(false);
+  });
+});
+
+describe('match owners', () => {
+  const first = data.r1[0]; // 11 Dec 19:00Z
+  const users = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const versions = {
+    1: [{ savedAt: '2026-12-11T10:00:00.000Z', picks: [first.p1], captain: first.p1, vice: 'x' }],
+    2: [{ savedAt: '2026-12-11T20:00:00.000Z', picks: [first.p1, first.p2], captain: 'x', vice: first.p2 }],
+  };
+  const m = buildMatches(data, {})[0];
+  it('uses the scoring squad once the match has started', () => {
+    const o = matchOwners(m, users, versions, Date.parse('2026-12-11T21:00:00Z'), () => { throw new Error('unused'); });
+    expect(o).toEqual({ p1: [{ id: 1, role: 'c' }], p2: [] }); // user 2 saved after the start
+  });
+  it('uses the fallback squads before the match starts', () => {
+    const o = matchOwners(m, users, versions, Date.parse('2026-12-11T12:00:00Z'), id => (id === 2 ? versions[2][0] : null));
+    expect(o).toEqual({ p1: [{ id: 2, role: null }], p2: [{ id: 2, role: 'v' }] });
+  });
+});
+
+describe('match days', () => {
+  it('needs two days and keeps a post-midnight entry with its evening', () => {
+    expect(latestDayIds({})).toBeNull();
+    expect(latestDayIds({ 101: '2026-12-11T20:02:00.000Z', 103: '2026-12-12T00:20:00.000Z' })).toBeNull();
+    expect(latestDayIds({ 101: '2026-12-11T20:02:00.000Z', 103: '2026-12-12T00:20:00.000Z', 105: '2026-12-12T14:20:00.000Z', 106: '2026-12-12T23:20:00.000Z' })).toEqual([105, 106]);
   });
 });

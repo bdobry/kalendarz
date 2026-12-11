@@ -28,6 +28,8 @@ export const WINDOWS = [
 ];
 
 export const POINTS = { win: 3, setWon: 1, setLost: -1, t180: 1, co100: 2, co170: 3, coPctHigh: 2, coPctLow: -1, avg: 3, nine: 15 };
+// Champion tip: points for how far the tipped player gets (the highest reached level counts, not the sum).
+export const CHAMP_POINTS = { semi: 8, final: 15, winner: 30 };
 export const CAPTAIN_MULT = 2;
 export const VICE_MULT = 1.5;
 
@@ -212,4 +214,55 @@ export function rank(rows) {
     prev = r.total; prevRank = r.rank;
   });
   return sorted;
+}
+
+/** Bonus for the champion tip: reached the semi-finals, reached the final, or won the title. */
+export function championBonus(player, matches) {
+  if (!player) return 0;
+  const wonIn = round => matches.some(m => m.round === round && m.done && m.winner === player);
+  if (wonIn(7)) return CHAMP_POINTS.winner;
+  if (wonIn(6)) return CHAMP_POINTS.final;
+  if (wonIn(5)) return CHAMP_POINTS.semi;
+  return 0;
+}
+
+/** The tip can be changed freely before the lock; someone joining later may set it once until round 2 starts. */
+export function championEditable({ current, lock, lateUntil, now }) {
+  if (ts(now) < ts(lock)) return true;
+  return !current && ts(now) < ts(lateUntil);
+}
+
+export function championPickError({ player, current, lock, lateUntil, now, playersById, eliminated }) {
+  if (!playersById[player]) return 'Nieznany zawodnik.';
+  if (!championEditable({ current, lock, lateUntil, now })) return current ? 'Typ na mistrza jest już zablokowany.' : 'Termin typowania mistrza minął (start 2. rundy).';
+  if (eliminated.has(player)) return `${playersById[player].name} już odpadł z turnieju.`;
+  return null;
+}
+
+/** Who had each player of a match: the squad version used for scoring once the match has started, `fallback(userId)` before. */
+export function matchOwners(m, users, versionsByUser, now, fallback) {
+  const started = ts(m.start) <= ts(now);
+  const out = { p1: [], p2: [] };
+  for (const u of users) {
+    const v = started ? versionAt(versionsByUser[u.id] || [], m.start) : fallback(u.id);
+    if (!v) continue;
+    for (const side of ['p1', 'p2']) {
+      const pid = m[side];
+      if (pid && v.picks.includes(pid)) out[side].push({ id: u.id, role: v.captain === pid ? 'c' : v.vice === pid ? 'v' : null });
+    }
+  }
+  return out;
+}
+
+/**
+ * Results grouped into "match days" by the time they were entered (a day runs 06:00–06:00 UTC, so a late
+ * evening session entered after midnight stays with its day). Returns the ids entered on the latest day,
+ * or null when there is no earlier day to compare with.
+ */
+export function latestDayIds(updatedAtById) {
+  const day = iso => new Date(ts(iso) - 6 * 3600e3).toISOString().slice(0, 10);
+  const days = {};
+  for (const [id, iso] of Object.entries(updatedAtById)) (days[day(iso)] ||= []).push(Number(id));
+  const keys = Object.keys(days).sort();
+  return keys.length < 2 ? null : days[keys[keys.length - 1]];
 }
