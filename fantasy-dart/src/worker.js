@@ -15,6 +15,15 @@ const AVATARS = [
   '🦍', '🐐', '🐒', '🦧', '🦆', '🦝', '🦥', '🐷', '🐔', '🦖', '🦀', '🐌', '🦞', '🐝', '🍆', '🌭',
   '🥒', '🧀', '🥔', '🌵', '🍌', '🥑', '🔥', '💎', '🧨', '🎲', '🎸', '🛸', '⚡', '🍳', '80', '🧻',
 ];
+const REACTIONS = ['🔥', '😂', '💀', '🤡', '🫡', '🍳', '👏', '😭'];
+const MAX_COMMENT = 280;
+const COMMENTS_SHOWN = 200;
+const MATCH_IDS = new Set(buildMatches(data, {}).map(m => m.id));
+const cleanComment = v => (typeof v === 'string'
+  ? [...v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').replace(/\n{3,}/g, '\n\n').trim()].slice(0, MAX_COMMENT).join('')
+  : '');
+// Open pages poll /api/rev and reload only when this counter has moved.
+const bumpRev = env => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rev', '1') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1");
 const AVATAR_TAKEN = 'Ten avatar jest już zajęty — wybierz inny.';
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
 
@@ -37,12 +46,14 @@ const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b 
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
 async function loadLeague(env) {
-  const [users, squads, results, settings, champs] = await env.DB.batch([
+  const [users, squads, results, settings, champs, comments, reactions] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, avatar, code, token FROM users ORDER BY id'),
     env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
     env.DB.prepare('SELECT match_id, s1, s2, stats, updated_at FROM results'),
     env.DB.prepare('SELECT key, value FROM settings'),
     env.DB.prepare('SELECT user_id, player FROM champ_picks'),
+    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
+    env.DB.prepare('SELECT target, user_id, emoji FROM reactions'),
   ]);
   const set = Object.fromEntries(settings.results.map(r => [r.key, r.value]));
   const resultMap = Object.fromEntries(results.results.map(r => [r.match_id, { s1: r.s1, s2: r.s2, stats: JSON.parse(r.stats) }]));
@@ -54,7 +65,11 @@ async function loadLeague(env) {
   const latest = latestDayIds(Object.fromEntries(results.results.map(r => [r.match_id, r.updated_at])));
   const prevMatches = latest && buildMatches(data, Object.fromEntries(Object.entries(resultMap).filter(([id]) => !latest.includes(Number(id)))));
   const champ = Object.fromEntries(champs.results.map(c => [c.user_id, c.player]));
-  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt };
+  const social = {
+    comments: comments.results.map(c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at })),
+    reactions: reactions.results.map(r => ({ t: r.target, u: r.user_id, e: r.emoji })),
+  };
+  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, rev: Number(set.rev || 0) };
 }
 
 function buildState(league, me, now) {
@@ -126,8 +141,17 @@ function buildState(league, me, now) {
     window: window && { id: window.id, after: window.after, closeAt: window.closeAt, transfers: window.transfers },
     players: data.players.map(p => ({ ...p, out: eliminated.has(p.id), pts: playerPts[p.id] || 0 })),
     matches: outMatches, standings, me: meOut,
+    rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT,
+    // Comments and reactions are for league members only.
+    comments: me ? league.social.comments : [], reactions: me ? league.social.reactions : [],
   };
 }
+
+const deleteComment = (env, id) => env.DB.batch([
+  env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id),
+  env.DB.prepare('DELETE FROM reactions WHERE target = ?').bind(`c${id}`),
+  bumpRev(env),
+]);
 
 async function auth(req, env) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -149,6 +173,53 @@ async function handle(req, env) {
     return json(buildState(league, me, now));
   }
 
+  if (route === 'GET /api/rev') {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'").first();
+    return json({ rev: Number(row?.value || 0) });
+  }
+
+  if (route === 'POST /api/comment') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    const match = Number(body.match);
+    if (match !== 0 && !MATCH_IDS.has(match)) return fail('Nie ma takiego meczu.');
+    const text = cleanComment(body.text);
+    if (!text) return fail('Napisz coś najpierw.');
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO comments (match_id, user_id, text, created_at) VALUES (?, ?, ?, ?)').bind(match, me.id, text, new Date(now).toISOString()),
+      bumpRev(env),
+    ]);
+    return json({ ok: true });
+  }
+
+  if (route === 'POST /api/comment/delete') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    const c = await env.DB.prepare('SELECT user_id FROM comments WHERE id = ?').bind(Number(body.id)).first();
+    if (c && c.user_id !== me.id) return fail('To nie Twój komentarz.', 403);
+    if (c) await deleteComment(env, Number(body.id));
+    return json({ ok: true });
+  }
+
+  // Toggles one emoji of one player on a match ("m101") or on a comment ("c5").
+  if (route === 'POST /api/react') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    if (!REACTIONS.includes(body.emoji)) return fail('Nieznana reakcja.');
+    const t = /^([mc])(\d+)$/.exec(String(body.target || ''));
+    if (!t) return fail('Nie ma czego skomentować.');
+    const known = t[1] === 'm' ? MATCH_IDS.has(Number(t[2])) : !!(await env.DB.prepare('SELECT 1 FROM comments WHERE id = ?').bind(Number(t[2])).first());
+    if (!known) return fail(t[1] === 'm' ? 'Nie ma takiego meczu.' : 'Ten komentarz został usunięty.');
+    const has = await env.DB.prepare('SELECT 1 FROM reactions WHERE target = ? AND user_id = ? AND emoji = ?').bind(t[0], me.id, body.emoji).first();
+    await env.DB.batch([
+      has
+        ? env.DB.prepare('DELETE FROM reactions WHERE target = ? AND user_id = ? AND emoji = ?').bind(t[0], me.id, body.emoji)
+        : env.DB.prepare('INSERT INTO reactions (target, user_id, emoji) VALUES (?, ?, ?)').bind(t[0], me.id, body.emoji),
+      bumpRev(env),
+    ]);
+    return json({ ok: true, on: !has });
+  }
+
   if (route === 'POST /api/register') {
     const name = cleanName(body.name);
     if (name.length < 2) return fail('Podaj imię (min. 2 znaki).');
@@ -160,6 +231,7 @@ async function handle(req, env) {
     const token = randomToken();
     await env.DB.prepare('INSERT INTO users (name, avatar, code, token, created_at) VALUES (?, ?, ?, ?, ?)')
       .bind(name, body.avatar, code, token, new Date(now).toISOString()).run();
+    await bumpRev(env).run();
     return json({ token, code });
   }
 
@@ -178,7 +250,7 @@ async function handle(req, env) {
     if (name.length < 2) return fail('Podaj imię (min. 2 znaki).');
     if (!AVATARS.includes(body.avatar)) return fail('Wybierz avatar.');
     if (await env.DB.prepare('SELECT 1 FROM users WHERE avatar = ? AND id <> ?').bind(body.avatar, me.id).first()) return fail(AVATAR_TAKEN);
-    await env.DB.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').bind(name, body.avatar, me.id).run();
+    await env.DB.batch([env.DB.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').bind(name, body.avatar, me.id), bumpRev(env)]);
     return json({ ok: true });
   }
 
@@ -195,6 +267,7 @@ async function handle(req, env) {
     if (error) return fail(error);
     await env.DB.prepare('INSERT INTO squads (user_id, saved_at, picks, captain, vice) VALUES (?, ?, ?, ?, ?)')
       .bind(me.id, new Date(now).toISOString(), JSON.stringify(squad.picks), squad.captain, squad.vice).run();
+    await bumpRev(env).run();
     return json({ ok: true });
   }
 
@@ -209,6 +282,7 @@ async function handle(req, env) {
     if (error) return fail(error);
     await env.DB.prepare('INSERT INTO champ_picks (user_id, player, saved_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET player = excluded.player, saved_at = excluded.saved_at')
       .bind(me.id, body.player, new Date(now).toISOString()).run();
+    await bumpRev(env).run();
     return json({ ok: true });
   }
 
@@ -244,12 +318,13 @@ async function handle(req, env) {
           await env.DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind(`${w.id}_open`, iso).run();
         }
       }
+      await bumpRev(env).run();
       const saved = after.matches.find(x => x.id === m.id);
       return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
     }
 
     if (route === 'POST /api/admin/result/delete') {
-      await env.DB.prepare('DELETE FROM results WHERE match_id = ?').bind(body.id).run();
+      await env.DB.batch([env.DB.prepare('DELETE FROM results WHERE match_id = ?').bind(body.id), bumpRev(env)]);
       return json({ ok: true });
     }
 
@@ -257,6 +332,7 @@ async function handle(req, env) {
       if (!body.lock || Number.isNaN(Date.parse(body.lock))) return fail('Podaj poprawną datę blokady składów.');
       await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
         .bind('lock', new Date(body.lock).toISOString()).run();
+      await bumpRev(env).run();
       return json({ ok: true });
     }
 
@@ -264,8 +340,16 @@ async function handle(req, env) {
       await env.DB.batch([
         env.DB.prepare('DELETE FROM squads WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM champ_picks WHERE user_id = ?').bind(body.id),
+        env.DB.prepare('DELETE FROM reactions WHERE user_id = ? OR target IN (SELECT \'c\' || id FROM comments WHERE user_id = ?)').bind(body.id, body.id),
+        env.DB.prepare('DELETE FROM comments WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM users WHERE id = ?').bind(body.id),
+        bumpRev(env),
       ]);
+      return json({ ok: true });
+    }
+
+    if (route === 'POST /api/admin/comment/delete') {
+      await deleteComment(env, Number(body.id));
       return json({ ok: true });
     }
   }

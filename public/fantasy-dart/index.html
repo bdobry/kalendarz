@@ -94,6 +94,21 @@
   .match .win { font-weight: 700; }
   .match .sets { width: 18px; text-align: center; }
   .match .fp { width: 44px; text-align: right; font-size: 13px; }
+  .social { background: var(--surface2); display: grid; gap: 10px; border-top: 1px solid var(--line); }
+  .rxs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rx { height: 32px; min-width: 40px; padding: 0 9px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
+  .rx b { font-size: 12px; font-weight: 600; }
+  .rx.on { border-color: var(--accent); background: #10261e; color: var(--accent); }
+  .rx.sm { height: 24px; min-width: 0; padding: 0 7px; font-size: 12px; }
+  .cmt { display: flex; gap: 8px; align-items: flex-start; }
+  .cmt .avatar { width: 28px; height: 28px; font-size: 15px; }
+  .cmt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+  .cmt-form { display: flex; gap: 8px; }
+  .cmt-form input { padding: 9px 12px; background: var(--surface); }
+  .msum { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .new { color: var(--accent); font-weight: 600; }
+  nav.tabs button { position: relative; }
+  .tabdot { position: absolute; top: 7px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   td, th { padding: 6px 4px; text-align: left; border-top: 1px solid var(--line); font-weight: 400; }
@@ -133,12 +148,12 @@
 <script>
 'use strict';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
-const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft' };
+const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen' };
 
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'rank', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false };
+const ui = { tab: 'rank', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,6 +162,7 @@ const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtPts(Math.abs(n));
 const cls = n => (n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted');
 const fmtTime = iso => new Date(iso).toLocaleString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtShort = iso => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const fmtAgo = iso => { const d = new Date(iso), t = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : `${d.getDate()}.${d.getMonth() + 1} ${t}`; };
 const P = id => S.players.find(p => p.id === id);
 const catOf = id => S.cats.find(c => c.id === id);
 
@@ -177,10 +193,68 @@ async function load() {
     S = state;
     if (S.me && (!ui.draft || untouched)) initDraft();
     if (ui.round == null) ui.round = (S.matches.find(m => !m.done) || S.matches[S.matches.length - 1]).round;
+    if (S.me && openThread() != null) markSeen(openThread());
   } catch (e) {
     if (!S) { $('#app').innerHTML = `<p class="center muted" style="padding-top:30vh">Nie udało się połączyć z ligą.<br>${esc(e.message)}</p><p class="center" style="margin-top:16px"><button class="btn sm ghost" data-act="reload">Spróbuj ponownie</button></p>`; return; }
   }
   render();
+}
+
+// ---------- comments and reactions ----------
+// Thread 0 is the league-wide one ("Szatnia"), the others belong to a match. `seen` remembers, per thread,
+// the newest comment this browser has shown.
+let seen = {};
+try { seen = JSON.parse(localStorage.getItem(LS.seen)) || {}; } catch {}
+const thread = mid => S.comments.filter(c => c.m === mid).sort((a, b) => a.id - b.id);
+const isNew = c => c.u !== S.me.id && c.id > (seen[c.m] || 0);
+const unseen = mid => S.comments.filter(c => c.m === mid && isNew(c)).length;
+function markSeen(mid) {
+  const last = Math.max(0, ...S.comments.filter(c => c.m === mid).map(c => c.id));
+  if (last > (seen[mid] || 0)) { seen[mid] = last; localStorage.setItem(LS.seen, JSON.stringify(seen)); }
+}
+const newLabel = n => `${n} ${n === 1 ? 'nowy' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'nowe' : 'nowych'}`;
+const openThread = () => (ui.sheet?.type === 'chat' ? 0 : ui.tab === 'matches' && !ui.sheet ? ui.openMatch : null);
+/** emoji -> ids of the players who reacted, for a match ("m101") or a comment ("c5") */
+function reactionsOf(target) {
+  const out = {};
+  for (const r of S.reactions) if (r.t === target) (out[r.e] ||= []).push(r.u);
+  return out;
+}
+function reactBar(target, compact) {
+  const by = reactionsOf(target);
+  const all = !compact || ui.reactFor === target;
+  const pills = S.reactionEmoji.filter(e => all || by[e]).map(e => {
+    const who = by[e] || [];
+    return `<button class="rx ${compact ? 'sm' : ''} ${who.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}" title="${esc(who.map(id => userById(id)?.name || '?').join(', '))}">${e}${who.length ? `<b>${who.length}</b>` : ''}</button>`;
+  }).join('');
+  return `<div class="rxs">${pills}${compact && !all ? `<button class="rx sm" data-act="react-more" data-id="${target}" aria-label="Dodaj reakcję">＋</button>` : ''}</div>`;
+}
+function commentHtml(c) {
+  const u = userById(c.u);
+  const mine = c.u === S.me.id;
+  return `<div class="cmt"><span class="avatar">${av(u?.avatar)}</span><div class="grow">
+    <div class="small"><b>${mine ? 'Ty' : esc(u?.name || '?')}</b> <span class="muted">${fmtAgo(c.at)}</span>${mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : ''}</div>
+    <div class="cmt-text">${esc(c.text)}</div><div style="margin-top:4px">${reactBar('c' + c.id, true)}</div></div></div>`;
+}
+const commentForm = (mid, placeholder) => `<form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
+  <input type="text" name="text" maxlength="${S.maxComment}" placeholder="${placeholder}" data-input="comment" data-id="${mid}" value="${esc(ui.cdraft[mid] || '')}" enterkeyhint="send"><button class="btn sm" style="flex:none">Wyślij</button></form>`;
+/** Reactions and comments under an opened match. */
+function socialBlock(m) {
+  const by = reactionsOf('m' + m.id);
+  const who = S.reactionEmoji.filter(e => by[e]).map(e => `${e} ${by[e].map(id => (id === S.me.id ? 'Ty' : esc(userById(id)?.name || '?'))).join(', ')}`).join(' · ');
+  return `<div class="pad social">${reactBar('m' + m.id)}${who ? `<div class="small muted">${who}</div>` : ''}
+    ${thread(m.id).map(commentHtml).join('')}${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
+}
+const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
+/** One-line entry on the ranking screen that opens the league-wide thread. */
+function chatCard() {
+  const last = S.comments.find(c => c.m === 0);
+  const fresh = unseen(0);
+  const preview = last
+    ? `<b>${last.u === S.me.id ? 'Ty' : esc(userById(last.u)?.name || '?')}:</b> ${esc(last.text)}`
+    : 'Nikt jeszcze nic nie napisał — zacznij.';
+  return `<button class="card pad row" style="width:100%;text-align:left" data-act="chat"><span class="rule-icon">💬</span>
+    <span class="grow"><span style="display:block;font-weight:600">Szatnia ${fresh ? `<span class="new small">· ${newLabel(fresh)}</span>` : ''}</span><span class="small muted ellipsis" style="display:block">${preview}</span></span><span class="muted">›</span></button>`;
 }
 
 // ---------- squad draft ----------
@@ -260,7 +334,8 @@ function render() {
 
 function tabs() {
   const t = [['rank', '🏆', 'Ranking'], ['squad', '🎯', 'Skład'], ['matches', '📋', 'Mecze'], ['more', '⚙️', 'Więcej']];
-  return `<nav class="tabs"><div>${t.map(([id, icon, label]) => `<button data-act="tab" data-id="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}><span>${icon}</span>${label}</button>`).join('')}</div></nav>`;
+  const dot = { matches: S.comments.some(c => c.m !== 0 && isNew(c)), rank: S.comments.some(c => c.m === 0 && isNew(c)) };
+  return `<nav class="tabs"><div>${t.map(([id, icon, label]) => `<button data-act="tab" data-id="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}><span>${icon}</span>${label}${dot[id] && ui.tab !== id ? '<i class="tabdot"></i>' : ''}</button>`).join('')}</div></nav>`;
 }
 
 /** Avatars are emoji, except "80", which has no emoji and is drawn in the style of 💯. */
@@ -342,6 +417,7 @@ function viewRank() {
       <div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${av(S.me.avatar)}</span>
         <div class="grow"><div class="tiny">Twoje miejsce</div><div style="font-size:20px;font-weight:700">${rankOf.get(me.id)}. <span class="muted" style="font-weight:400;font-size:15px">z ${rows.length}</span></div></div>
         <div style="text-align:right"><div class="tiny">${r ? S.rounds[r].name : 'Punkty'}</div><div class="num" style="font-size:20px">${fmtPts(val(me))}</div></div></div>
+      ${chatCard()}
       ${chips}
       <div class="card list">${list}</div>
     </div>`;
@@ -425,22 +501,28 @@ function formerPlayers(row, picks) {
 
 function viewMatches() {
   const mine = new Set(S.me.squad ? S.me.squad.picks : []);
-  const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}</button>`).join('');
+  const freshRounds = new Set(S.comments.filter(c => c.m !== 0 && isNew(c)).map(c => Math.floor(c.m / 100)));
+  const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}${freshRounds.has(Number(r)) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : ''}</button>`).join('');
   const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id);
   const groups = new Map();
   for (const m of list) { const k = ui.round == 1 ? m.start : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
   const name = (pid, m) => pid ? `<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
   const card = m => {
     const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span><span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span></div>`; };
-    const detail = ui.openMatch === m.id && m.done ? matchDetail(m) : '';
-    return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}</button>${detail}`;
+    const open = ui.openMatch === m.id;
+    const detail = open ? (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
+    const by = reactionsOf('m' + m.id);
+    const nC = S.comments.filter(c => c.m === m.id).length, fresh = unseen(m.id);
+    const rx = S.reactionEmoji.filter(e => by[e]).map(e => `${e} ${by[e].length}`).join('  ');
+    const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? `<span class="${fresh ? 'new' : ''}">💬 ${nC}${fresh ? ` · ${newLabel(fresh)}` : ''}</span>` : ''}</div>` : '';
+    return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}${sum}</button>${detail}`;
   };
   const sections = [...groups.entries()].map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${fmtTime(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
     <div class="stack"><div class="chips">${chips}</div>
     ${ui.round != 1 ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${sections}
-    <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik. Liczba po prawej to punkty fantasy za mecz.</p></div>`;
+    <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik. Liczba po prawej to punkty fantasy za mecz. Dotknij meczu, żeby zareagować albo skomentować.</p></div>`;
 }
 
 function matchDetail(m) {
@@ -541,6 +623,16 @@ function renderSheet() {
     return sheetWrap(`${c.name} <span class="muted" style="font-weight:400;font-size:13px">· ${c.hint}</span>`,
       `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
   }
+  if (sh.type === 'chat') {
+    const own = thread(0).reverse();
+    const fromMatches = S.comments.filter(c => c.m !== 0).slice(0, 6).map(c => {
+      const m = S.matches.find(x => x.id === c.m);
+      return `<button class="item" data-act="goto-match" data-id="${c.m}"><span class="tiny" style="display:block">${esc(matchLabel(m))} · ${fmtAgo(c.at)}</span><span class="small ellipsis" style="display:block"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}:</b> ${esc(c.text)}</span></button>`;
+    }).join('');
+    return sheetWrap('💬 Szatnia', `<div class="stack">${commentForm(0, 'Napisz coś do wszystkich')}
+      ${own.length ? `<div class="card pad" style="display:grid;gap:14px">${own.map(commentHtml).join('')}</div>` : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}
+      ${fromMatches ? `<section><div class="tiny" style="margin:0 2px 6px">Ostatnio pod meczami</div><div class="card list">${fromMatches}</div></section>` : ''}</div>`);
+  }
   if (sh.type === 'champ') {
     const q = (sh.q || '').toLowerCase();
     const players = S.players.filter(p => !p.out && p.name.toLowerCase().includes(q)).sort((a, b) => (a.seed || 99) - (b.seed || 99) || a.name.localeCompare(b.name, 'pl'));
@@ -603,7 +695,22 @@ const actions = {
   'code-done': () => { ui.newCode = null; ui.tab = 'squad'; render(); },
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
-  match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); render(); },
+  match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
+  chat: () => { ui.sheet = { type: 'chat' }; ui.reactFor = null; markSeen(0); render(); },
+  'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
+  'react-more': id => { ui.reactFor = id; render(); },
+  react: async id => {
+    const [target, emoji] = id.split('|');
+    await api('/api/react', { target, emoji });
+    ui.reactFor = null;
+    await load();
+  },
+  'comment-del': async id => {
+    if (!confirm('Usunąć ten komentarz?')) return;
+    const own = S.comments.find(c => c.id === Number(id))?.u === S.me.id;
+    await (own ? api('/api/comment/delete', { id: Number(id) }) : adminApi('/api/admin/comment/delete', { id: Number(id) }));
+    await load();
+  },
   user: id => { if (Number(id) === S.me.id) { ui.tab = 'squad'; render(); } else { ui.sheet = { type: 'user', id: Number(id) }; render(); } },
   close: () => { ui.sheet = null; ui.adminMatch = null; render(); },
   pick: id => { ui.sheet = { type: 'pick', cat: id, q: '' }; render(); },
@@ -664,6 +771,13 @@ const actions = {
 };
 
 const forms = {
+  comment: async f => {
+    const mid = Number(f.match.value);
+    if (!f.text.value.trim()) return toast('Napisz coś najpierw', true);
+    await api('/api/comment', { match: mid, text: f.text.value });
+    ui.cdraft[mid] = '';
+    await load();
+  },
   register: async f => {
     ui.nameInput = f.name.value;
     if (!ui.avatar) return toast('Wybierz avatar', true);
@@ -723,6 +837,7 @@ document.addEventListener('submit', e => {
   run(() => forms[f.dataset.form](f.elements));
 });
 document.addEventListener('input', e => {
+  if (e.target.dataset.input === 'comment') { ui.cdraft[e.target.dataset.id] = e.target.value; return; }
   if (e.target.dataset.input !== 'pick-q' || !ui.sheet) return;
   ui.sheet.q = e.target.value;
   const tmp = document.createElement('div');
@@ -739,9 +854,15 @@ document.addEventListener('error', e => {
   el.replaceWith(span);
 }, true);
 
-// Refresh quietly while the page is open, without clobbering an unsaved draft or an open form.
-setInterval(() => { if (!document.hidden && S && !ui.sheet && !ui.editProfile && !ui.newCode && S.me) load(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !ui.sheet && !ui.editProfile && !ui.newCode) load(); });
+// While the page is visible, ask every 30 s whether anything changed (one cheap request) and reload the
+// league only when it did — never over an open form, a picker or a comment that is being typed.
+const quiet = () => !document.hidden && S && (!ui.sheet || ui.sheet.type === 'chat') && !ui.editProfile && !ui.newCode && !ui.loading
+  && !(document.activeElement && document.activeElement.matches('input'));
+setInterval(async () => {
+  if (!quiet() || !S.me) return;
+  try { const { rev } = await api('/api/rev'); if (rev !== S.rev && quiet()) load(); } catch {}
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (quiet()) load(); });
 load();
 </script>
 </body>

@@ -32,3 +32,17 @@ CREATE TABLE IF NOT EXISTS champ_picks (
   player TEXT NOT NULL,
   saved_at TEXT NOT NULL
 );
+-- Comments under a match (match_id 0 = the league-wide thread) and emoji reactions on a match ("m101") or a comment ("c5").
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reactions (
+  target TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  emoji TEXT NOT NULL,
+  PRIMARY KEY (target, user_id, emoji)
+);
