@@ -8,7 +8,14 @@ import {
 
 const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
 const MAX_USERS = 60;
-const AVATARS = ['🎯', '🦊', '🐻', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🦉', '🐺', '🦈', '🍺', '🍕', '🚀', '👑'];
+// One avatar per player, so there are more avatars than MAX_USERS.
+const AVATARS = [
+  '🎯', '🦊', '🐻', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🦉', '🐺', '🦈', '🍺', '🍕', '🚀', '👑',
+  '🗿', '💀', '🤡', '👽', '🤖', '👻', '💩', '🤠', '🥸', '😎', '🥶', '🤯', '🫡', '🫠', '🧌', '🧠',
+  '🦍', '🐐', '🐒', '🦧', '🦆', '🦝', '🦥', '🐷', '🐔', '🦖', '🦀', '🐌', '🦞', '🐝', '🍆', '🌭',
+  '🥒', '🧀', '🥔', '🌵', '🍌', '🥑', '🔥', '💎', '🧨', '🎲', '🎸', '🛸', '⚡', '🍳', '80', '🧻',
+];
+const AVATAR_TAKEN = 'Ten avatar jest już zajęty — wybierz inny.';
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
 
 const CORS = {
@@ -146,8 +153,9 @@ async function handle(req, env) {
     const name = cleanName(body.name);
     if (name.length < 2) return fail('Podaj imię (min. 2 znaki).');
     if (!AVATARS.includes(body.avatar)) return fail('Wybierz avatar.');
-    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
-    if (n >= MAX_USERS) return fail('Liga jest pełna.', 403);
+    const { results: taken } = await env.DB.prepare('SELECT avatar FROM users').all();
+    if (taken.length >= MAX_USERS) return fail('Liga jest pełna.', 403);
+    if (taken.some(u => u.avatar === body.avatar)) return fail(AVATAR_TAKEN);
     const code = randomCode();
     const token = randomToken();
     await env.DB.prepare('INSERT INTO users (name, avatar, code, token, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -169,6 +177,7 @@ async function handle(req, env) {
     const name = cleanName(body.name);
     if (name.length < 2) return fail('Podaj imię (min. 2 znaki).');
     if (!AVATARS.includes(body.avatar)) return fail('Wybierz avatar.');
+    if (await env.DB.prepare('SELECT 1 FROM users WHERE avatar = ? AND id <> ?').bind(body.avatar, me.id).first()) return fail(AVATAR_TAKEN);
     await env.DB.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').bind(name, body.avatar, me.id).run();
     return json({ ok: true });
   }
