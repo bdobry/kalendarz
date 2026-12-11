@@ -1,0 +1,264 @@
+import { describe, it, expect } from 'vitest';
+import data from './src/data.json';
+import {
+  CATS, ROUNDS, buildMatches, matchId, validSetScore, cleanStats, playerPoints, scoreUser, versionAt,
+  eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
+} from './src/scoring.js';
+
+const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
+const ofCat = cat => data.players.filter(p => p.cat === cat).map(p => p.id);
+const full = { t180: 0, co100: 0, co170: 0, coPct: 50, avg: 90, nine: 0 };
+const res = (s1, s2, p1 = {}, p2 = {}) => ({ s1, s2, stats: { p1: { ...full, ...p1 }, p2: { ...full, ...p2 } } });
+
+/** Results where player 1 wins every match of the given rounds 3–0 / to target. */
+function sweep(rounds) {
+  const r = {};
+  for (const round of rounds) for (let s = 0; s < ROUNDS[round].n; s++) r[matchId(round, s)] = res((ROUNDS[round].bestOf + 1) / 2, 0);
+  return r;
+}
+const squadOf = (over = {}) => {
+  const picks = CATS.flatMap(c => ofCat(c.id).slice(0, c.picks));
+  return { picks, captain: picks[0], vice: picks[1], ...over };
+};
+
+describe('tournament data', () => {
+  it('has 128 unique players in the expected categories', () => {
+    expect(data.players).toHaveLength(128);
+    expect(new Set(data.players.map(p => p.id)).size).toBe(128);
+    const count = cat => ofCat(cat).length;
+    expect([count('fav'), count('con'), count('otw'), count('out'), count('long'), count('deb')]).toEqual([8, 8, 16, 40, 26, 30]);
+  });
+  it('has a 64-match first round using every player once', () => {
+    expect(data.r1).toHaveLength(64);
+    expect(new Set(data.r1.flatMap(m => [m.p1, m.p2])).size).toBe(128);
+  });
+  it('keeps seeds 1 and 2 in opposite halves', () => {
+    const slot = id => data.r1.findIndex(m => m.p1 === id || m.p2 === id);
+    expect(slot('luke-littler')).toBeLessThan(32);
+    expect(slot('gian-van-veen')).toBeGreaterThanOrEqual(32);
+  });
+});
+
+describe('bracket', () => {
+  it('builds 127 matches and feeds winners into the next round', () => {
+    const matches = buildMatches(data, { 101: res(3, 1), 102: res(0, 3) });
+    expect(matches).toHaveLength(127);
+    const r2 = matches.find(m => m.id === 201);
+    expect(r2.p1).toBe(data.r1[0].p1);
+    expect(r2.p2).toBe(data.r1[1].p2);
+    expect(matches.find(m => m.id === 202).p1).toBeNull();
+  });
+  it('ignores a result for a match whose players are not known yet', () => {
+    const matches = buildMatches(data, { 201: res(3, 0) });
+    expect(matches.find(m => m.id === 201).done).toBe(false);
+  });
+  it('plays through to a single champion', () => {
+    const matches = buildMatches(data, sweep([1, 2, 3, 4, 5, 6, 7]));
+    expect(matches.every(m => m.done)).toBe(true);
+    expect(matches.find(m => m.id === 701).winner).toBe(data.r1[0].p1);
+    expect(eliminatedSet(matches).size).toBe(127);
+  });
+});
+
+describe('set scores', () => {
+  it('accepts only finished matches of the right length', () => {
+    expect(validSetScore(1, 3, 0)).toBe(true);
+    expect(validSetScore(1, 2, 3)).toBe(true);
+    expect(validSetScore(1, 3, 3)).toBe(false);
+    expect(validSetScore(1, 2, 1)).toBe(false);
+    expect(validSetScore(1, 4, 2)).toBe(false);
+    expect(validSetScore(3, 4, 3)).toBe(true);
+    expect(validSetScore(3, 3, 0)).toBe(false);
+    expect(validSetScore(7, 7, 6)).toBe(true);
+    expect(validSetScore(1, 3, -1)).toBe(false);
+    expect(validSetScore(1, 3, 1.5)).toBe(false);
+  });
+});
+
+describe('stats validation', () => {
+  it('keeps missing values as null', () => {
+    expect(cleanStats({ t180: 3 })).toEqual({ t180: 3, co100: null, co170: null, nine: null, coPct: null, avg: null });
+    expect(cleanStats(undefined)).toEqual({ t180: null, co100: null, co170: null, nine: null, coPct: null, avg: null });
+  });
+  it('rejects impossible values', () => {
+    expect(cleanStats({ t180: -1 })).toBeNull();
+    expect(cleanStats({ t180: 2.5 })).toBeNull();
+    expect(cleanStats({ coPct: 101 })).toBeNull();
+    expect(cleanStats({ avg: 181 })).toBeNull();
+    expect(cleanStats({ co100: 0, co170: 1 })).toBeNull();
+    expect(cleanStats({ t180: '3' })).toBeNull();
+  });
+});
+
+describe('points', () => {
+  const m = (r, round = 1) => buildMatches(data, { [matchId(round, 0)]: r })[0];
+  it('scores a plain 3–1 win and loss', () => {
+    const match = m(res(3, 1));
+    expect(playerPoints(match, 1).total).toBe(3 + 3 - 1);
+    expect(playerPoints(match, 2).total).toBe(1 - 3);
+  });
+  it('adds every bonus of the PDC table', () => {
+    const match = m(res(3, 0, { t180: 5, co100: 2, co170: 1, coPct: 66.7, avg: 104.2, nine: 1 }));
+    // win 3 + sets 3 + 180s 5 + two 100+ checkouts 4 + one 170 3 + checkout% 2 + average 3 + nine-darter 15
+    expect(playerPoints(match, 1).total).toBe(38);
+  });
+  it('uses strict thresholds', () => {
+    expect(playerPoints(m(res(3, 0, { coPct: 66, avg: 99.9 })), 1).total).toBe(6);
+    expect(playerPoints(m(res(3, 0, { coPct: 66.01, avg: 99.91 })), 1).total).toBe(11);
+    expect(playerPoints(m(res(3, 0, {}, { coPct: 33 })), 2).total).toBe(-3);
+    expect(playerPoints(m(res(3, 0, {}, { coPct: 32.9 })), 2).total).toBe(-4);
+    expect(playerPoints(m(res(3, 0, {}, { coPct: 0 })), 2).total).toBe(-4);
+  });
+  it('gives no stat points while stats are missing', () => {
+    const match = m({ s1: 3, s2: 2, stats: { p1: cleanStats({}), p2: cleanStats({}) } });
+    expect(playerPoints(match, 1).total).toBe(3 + 3 - 2);
+    expect(playerPoints(match, 2).total).toBe(2 - 3);
+  });
+  it('scores nothing for an unplayed match', () => {
+    expect(playerPoints(buildMatches(data, {})[0], 1).total).toBe(0);
+  });
+});
+
+describe('user scoring', () => {
+  const first = data.r1[0]; // starts 2026-12-11T19:00Z
+  const matches = buildMatches(data, { 101: res(3, 0, { t180: 2 }) }); // p1: 3 + 3 + 2 = 8, p2: -3
+  const squadWith = (pid, role) => ({ picks: [pid], captain: role === 'c' ? pid : 'x', vice: role === 'v' ? pid : 'y' });
+
+  it('counts a match only for squads saved before it started', () => {
+    const before = [{ savedAt: '2026-12-11T18:59:59.000Z', ...squadWith(first.p1) }];
+    const exact = [{ savedAt: '2026-12-11T19:00:00.000Z', ...squadWith(first.p1) }];
+    const after = [{ savedAt: '2026-12-11T19:00:01.000Z', ...squadWith(first.p1) }];
+    expect(scoreUser(before, matches).total).toBe(8);
+    expect(scoreUser(exact, matches).total).toBe(8);
+    expect(scoreUser(after, matches).total).toBe(0);
+  });
+  it('applies captain ×2 and vice-captain ×1.5, also to negative scores', () => {
+    const at = '2026-12-11T10:00:00.000Z';
+    expect(scoreUser([{ savedAt: at, ...squadWith(first.p1, 'c') }], matches).total).toBe(16);
+    expect(scoreUser([{ savedAt: at, ...squadWith(first.p1, 'v') }], matches).total).toBe(12);
+    expect(scoreUser([{ savedAt: at, ...squadWith(first.p2, 'c') }], matches).total).toBe(-6);
+    expect(scoreUser([{ savedAt: at, ...squadWith(first.p2, 'v') }], matches).total).toBe(-4.5);
+  });
+  it('uses the squad version that was current for each match', () => {
+    const r = { ...sweep([1]), 201: res(3, 0) };
+    const all = buildMatches(data, r);
+    const versions = [
+      { savedAt: '2026-12-11T10:00:00.000Z', picks: [first.p1], captain: 'x', vice: 'y' },
+      // transferred out before round 2, replaced by the winner of match 103
+      { savedAt: '2026-12-19T23:30:00.000Z', picks: [data.r1[2].p1], captain: 'x', vice: 'y' },
+    ];
+    const s = scoreUser(versions, all);
+    expect(s.byPlayer[first.p1]).toBe(6); // round 1 only
+    expect(s.byPlayer[data.r1[2].p1]).toBeUndefined(); // his round-1 win came before the transfer; 202 has no result
+    expect(s.byRound).toEqual({ 1: 6 });
+  });
+  it('versionAt picks the latest version not after the timestamp', () => {
+    const vs = [{ savedAt: '2026-12-11T10:00:00.000Z', n: 1 }, { savedAt: '2026-12-12T10:00:00.000Z', n: 2 }];
+    expect(versionAt(vs, '2026-12-11T09:00:00Z')).toBeNull();
+    expect(versionAt(vs, '2026-12-11T19:00:00Z').n).toBe(1);
+    expect(versionAt(vs, '2026-12-12T12:30:00Z').n).toBe(2);
+  });
+});
+
+describe('squad rules', () => {
+  const lock = '2026-12-12T12:30:00Z';
+  const base = { lock, window: null, playersById, eliminated: new Set() };
+  const at = iso => Date.parse(iso);
+
+  it('validates the squad shape', () => {
+    expect(squadShapeError(squadOf(), playersById)).toBeNull();
+    const s = squadOf();
+    expect(squadShapeError({ ...s, picks: s.picks.slice(1) }, playersById)).toMatch(/10/);
+    const wrongCat = [...s.picks.slice(0, 9), ofCat('fav')[5]];
+    expect(squadShapeError({ ...s, picks: wrongCat }, playersById)).toMatch(/Faworyci/);
+    expect(squadShapeError({ ...s, vice: s.captain }, playersById)).toMatch(/różni/);
+    expect(squadShapeError({ ...s, captain: 'nobody' }, playersById)).toMatch(/Kapitan/);
+    expect(squadShapeError({ ...s, picks: [...s.picks.slice(0, 9), s.picks[0]] }, playersById)).toMatch(/10/);
+  });
+
+  it('lets a new player save a first squad at any time, without eliminated players', () => {
+    const args = { ...base, squad: squadOf(), versions: [], now: at('2026-12-15T10:00:00Z') };
+    expect(squadSaveError(args)).toBeNull();
+    expect(squadSaveError({ ...args, eliminated: new Set([args.squad.picks[4]]) })).toMatch(/odpadł/);
+  });
+
+  it('allows free edits before the lock and none after it', () => {
+    const versions = [{ savedAt: '2026-12-11T21:00:00.000Z', ...squadOf() }];
+    const changed = squadOf();
+    changed.picks = CATS.flatMap(c => ofCat(c.id).slice(-c.picks));
+    changed.captain = changed.picks[0]; changed.vice = changed.picks[1];
+    expect(squadSaveError({ ...base, squad: changed, versions, now: at('2026-12-12T12:00:00Z') })).toBeNull();
+    expect(squadSaveError({ ...base, squad: changed, versions, now: at('2026-12-12T12:30:00Z') })).toMatch(/zablokowany/);
+  });
+
+  it('keeps an already-eliminated pick but refuses to add one before the lock', () => {
+    const versions = [{ savedAt: '2026-12-11T18:00:00.000Z', ...squadOf() }];
+    const kept = versions[0].picks[9];
+    const now = at('2026-12-12T10:00:00Z');
+    expect(squadSaveError({ ...base, squad: squadOf({ vice: versions[0].picks[2] }), versions, now, eliminated: new Set([kept]) })).toBeNull();
+    const swapped = squadOf();
+    swapped.picks = [...swapped.picks.slice(0, 9), ofCat('deb')[1]];
+    expect(squadSaveError({ ...base, squad: swapped, versions, now, eliminated: new Set([ofCat('deb')[1]]) })).toMatch(/odpadł/);
+  });
+
+  describe('transfer window', () => {
+    const window = { id: 'w1', after: 1, transfers: 2, openedAt: '2026-12-19T23:00:00.000Z', closeAt: '2026-12-20T12:30:00Z' };
+    const versions = [{ savedAt: '2026-12-11T18:00:00.000Z', ...squadOf() }];
+    const now = at('2026-12-20T08:00:00Z');
+    const swap = n => {
+      const s = squadOf();
+      const repl = [ofCat('fav')[7], ofCat('con')[7], ofCat('otw')[15]];
+      const idx = [0, 3, 5]; // one fav, one con, one otw
+      for (let i = 0; i < n; i++) s.picks[idx[i]] = repl[i];
+      s.captain = s.picks[1]; s.vice = s.picks[2];
+      return s;
+    };
+
+    it('allows up to two same-category transfers and free captain changes', () => {
+      expect(squadSaveError({ ...base, window, squad: swap(0), versions, now })).toBeNull();
+      expect(squadSaveError({ ...base, window, squad: swap(2), versions, now })).toBeNull();
+      expect(squadSaveError({ ...base, window, squad: swap(3), versions, now })).toMatch(/maksymalnie 2/);
+    });
+    it('counts transfers against the squad from before the window, so they can be redone', () => {
+      const afterTwo = [...versions, { savedAt: '2026-12-20T07:00:00.000Z', ...swap(2) }];
+      expect(squadStatus({ versions: afterTwo, lock, window, now }).used).toBe(2);
+      // undo one and make a different one — still two versus the baseline
+      const redo = swap(1);
+      redo.picks[5] = ofCat('otw')[14];
+      expect(squadSaveError({ ...base, window, squad: redo, versions: afterTwo, now })).toBeNull();
+      const third = swap(2);
+      third.picks[7] = ofCat('out')[9];
+      expect(squadSaveError({ ...base, window, squad: third, versions: afterTwo, now })).toMatch(/maksymalnie 2/);
+    });
+    it('refuses to bring in an eliminated player', () => {
+      expect(squadSaveError({ ...base, window, squad: swap(1), versions, now, eliminated: new Set([ofCat('fav')[7]]) })).toMatch(/odpadł/);
+    });
+  });
+});
+
+describe('transfer windows', () => {
+  const opened = { w1: '2026-12-19T23:00:00.000Z', w2: '2026-12-23T23:00:00.000Z', w3: '2026-12-30T23:00:00.000Z' };
+  it('opens after round 1 is complete and closes when round 2 starts', () => {
+    const done = buildMatches(data, sweep([1]));
+    expect(openWindow(done, data, opened, Date.parse('2026-12-20T00:00:00Z')).id).toBe('w1');
+    expect(openWindow(done, data, opened, Date.parse('2026-12-20T12:30:00Z'))).toBeNull();
+    const missingOne = sweep([1]); delete missingOne[164];
+    expect(openWindow(buildMatches(data, missingOne), data, opened, Date.parse('2026-12-20T00:00:00Z'))).toBeNull();
+    expect(openWindow(done, data, {}, Date.parse('2026-12-20T00:00:00Z'))).toBeNull();
+  });
+  it('has no window between rounds 3 and 4, then one after round 4', () => {
+    const r3 = buildMatches(data, sweep([1, 2, 3]));
+    expect(openWindow(r3, data, opened, Date.parse('2026-12-24T10:00:00Z')).id).toBe('w2');
+    expect(openWindow(r3, data, opened, Date.parse('2026-12-29T18:00:00Z'))).toBeNull();
+    const r4 = buildMatches(data, sweep([1, 2, 3, 4]));
+    expect(openWindow(r4, data, opened, Date.parse('2026-12-31T10:00:00Z')).id).toBe('w3');
+    expect(openWindow(r4, data, opened, Date.parse('2027-01-01T12:30:00Z'))).toBeNull();
+  });
+});
+
+describe('ranking', () => {
+  it('sorts by points and shares ranks on ties', () => {
+    const r = rank([{ name: 'B', total: 10 }, { name: 'A', total: 10 }, { name: 'C', total: 12.5 }, { name: 'D', total: -2 }]);
+    expect(r.map(x => [x.name, x.rank])).toEqual([['C', 1], ['A', 2], ['B', 2], ['D', 4]]);
+  });
+});

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b0d10" />
+<title>Fantasy Dart</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+<style>
+  :root {
+    --bg: #0b0d10; --surface: #14171c; --surface2: #1b1f26; --line: #262b33;
+    --text: #e8eaed; --muted: #8b929c; --accent: #34d399; --accent-ink: #052e1f;
+    --bad: #f87171; --gold: #fbbf24; --silver: #a5b4c4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; }
+  h1, h2, h3, p { margin: 0; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 14px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .tiny { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pos { color: var(--accent); } .neg { color: var(--bad); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .pad { padding: 14px; }
+  .stack > * + * { margin-top: 12px; }
+  .list > * + * { border-top: 1px solid var(--line); }
+  .item { padding: 11px 14px; width: 100%; text-align: left; }
+  header.top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  header.top h1 { font-size: 20px; letter-spacing: -.01em; }
+  .btn { display: block; width: 100%; padding: 13px 16px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-align: center; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn.ghost { background: var(--surface2); color: var(--text); font-weight: 600; border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--bad); border: 1px solid #5b2626; font-weight: 600; }
+  .btn.sm { display: inline-block; width: auto; padding: 7px 12px; border-radius: 9px; font-size: 13px; }
+  .link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  input[type=text], input[type=number], input[type=password], input[type=datetime-local], input[type=search] {
+    width: 100%; padding: 12px 13px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface2); outline: none; }
+  input:focus { border-color: var(--accent); }
+  .avatars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .avatars button { aspect-ratio: 1; font-size: 22px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--line); }
+  .avatars button[aria-pressed=true] { border-color: var(--accent); background: #10261e; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-size: 18px; flex: none; }
+  .rank { width: 22px; text-align: center; color: var(--muted); font-weight: 600; flex: none; }
+  .me { background: #101a16; }
+  .chip { display: inline-block; padding: 6px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; white-space: nowrap; color: var(--muted); }
+  .chip[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .banner { padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; }
+  .banner.ok { border-color: #1f5c45; background: #0f1f19; }
+  .banner.warn { border-color: #5c4a1f; background: #1f1a0f; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--surface2); color: var(--muted); letter-spacing: .03em; flex: none; }
+  .tag.out { color: var(--bad); background: #2a1515; }
+  .role { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); flex: none; }
+  .role.c[aria-pressed=true] { background: var(--gold); color: #2a1f00; border-color: var(--gold); }
+  .role.v[aria-pressed=true] { background: var(--silver); color: #10161d; border-color: var(--silver); }
+  .role:disabled { cursor: default; }
+  .role.static { display: grid; place-items: center; }
+  .x { width: 30px; height: 30px; color: var(--muted); font-size: 18px; flex: none; }
+  .slot-empty { padding: 12px 14px; width: 100%; text-align: left; color: var(--accent); font-weight: 600; }
+  .savebar { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); padding: 10px 14px; background: linear-gradient(transparent, var(--bg) 35%); z-index: 5; }
+  .savebar > div { max-width: 532px; margin: 0 auto; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(13, 15, 19, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
+  nav.tabs > div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+  nav.tabs button { padding: 9px 0 10px; font-size: 11px; color: var(--muted); display: grid; gap: 2px; justify-items: center; }
+  nav.tabs button span { font-size: 19px; filter: grayscale(1); opacity: .6; }
+  nav.tabs button[aria-current=page] { color: var(--text); font-weight: 600; }
+  nav.tabs button[aria-current=page] span { filter: none; opacity: 1; }
+  .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 10; overflow-y: auto; }
+  .sheet-head { position: sticky; top: 0; background: var(--bg); padding: 12px 14px; border-bottom: 1px solid var(--line); z-index: 1; }
+  .sheet-head .row { max-width: 532px; margin: 0 auto; }
+  .toast { position: fixed; left: 50%; bottom: calc(130px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; z-index: 30; max-width: 90vw; text-align: center; }
+  .toast.err { background: var(--bad); color: #2a0b0b; }
+  .match { padding: 11px 14px; width: 100%; text-align: left; display: block; }
+  .match .line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+  .match .line + .line { margin-top: 4px; }
+  .match .win { font-weight: 700; }
+  .match .sets { width: 18px; text-align: center; }
+  .match .fp { width: 44px; text-align: right; font-size: 13px; }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 6px 4px; text-align: left; border-top: 1px solid var(--line); font-weight: 400; }
+  td:last-child, th:last-child { text-align: right; }
+  .code { font: 700 26px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-align: center; padding: 18px; border-radius: 12px; background: var(--surface2); border: 1px dashed var(--accent); user-select: all; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .field input { padding: 9px 10px; }
+  .center { text-align: center; }
+  .hero { padding: 36px 0 20px; text-align: center; }
+  .hero .logo { font-size: 54px; line-height: 1; }
+  .hero h1 { font-size: 28px; margin-top: 10px; letter-spacing: -.02em; }
+</style>
+</head>
+<body>
+<div id="app" class="wrap"><p class="muted center" style="padding-top:40vh">Ładowanie…</p></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
+const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft' };
+
+let S = null;                 // league state from the API
+let token = localStorage.getItem(LS.token);
+let adminKey = localStorage.getItem(LS.admin);
+const ui = { tab: 'rank', round: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false };
+
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtPts = n => Number(n || 0).toLocaleString('pl-PL', { maximumFractionDigits: 1 });
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtPts(Math.abs(n));
+const cls = n => (n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted');
+const fmtTime = iso => new Date(iso).toLocaleString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtShort = iso => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const P = id => S.players.find(p => p.id === id);
+const catOf = id => S.cats.find(c => c.id === id);
+
+async function api(path, body, extraHeaders = {}) {
+  const headers = { ...extraHeaders };
+  if (token) headers.authorization = 'Bearer ' + token;
+  if (body) headers['content-type'] = 'application/json';
+  const res = await fetch(API + path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Błąd połączenia'), { status: res.status });
+  return data;
+}
+const adminApi = (path, body) => api(path, body, { 'x-admin-key': adminKey || '' });
+
+let toastTimer;
+function toast(msg, err) {
+  const el = $('#toast');
+  el.innerHTML = `<div class="toast ${err ? 'err' : ''}">${esc(msg)}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.innerHTML = ''; }, err ? 4500 : 2200);
+}
+
+async function load() {
+  try {
+    const state = await api('/api/state');
+    if (token && !state.me) { token = null; localStorage.removeItem(LS.token); }
+    const untouched = !!(S && S.me && ui.draft && !draftDirty());
+    S = state;
+    if (S.me && (!ui.draft || untouched)) initDraft();
+    if (ui.round == null) ui.round = (S.matches.find(m => !m.done) || S.matches[S.matches.length - 1]).round;
+  } catch (e) {
+    if (!S) { $('#app').innerHTML = `<p class="center muted" style="padding-top:30vh">Nie udało się połączyć z ligą.<br>${esc(e.message)}</p><p class="center" style="margin-top:16px"><button class="btn sm ghost" data-act="reload">Spróbuj ponownie</button></p>`; return; }
+  }
+  render();
+}
+
+// ---------- squad draft ----------
+const sameSquad = (a, b) => !!a && !!b && a.captain === b.captain && a.vice === b.vice && a.picks.length === b.picks.length && a.picks.every(p => b.picks.includes(p));
+function initDraft() {
+  if (S.me.squad) ui.draft = { picks: [...S.me.squad.picks], captain: S.me.squad.captain, vice: S.me.squad.vice };
+  else {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS.draft)); } catch {}
+    ui.draft = saved && Array.isArray(saved.picks) ? saved : { picks: [], captain: null, vice: null };
+    ui.draft.picks = ui.draft.picks.filter(id => S.players.some(p => p.id === id && !p.out));
+  }
+}
+const draftDirty = () => !sameSquad(ui.draft, S.me.squad);
+const editable = () => S.me.status.mode !== 'locked';
+function transfersUsed() {
+  const base = S.me.status.baseline;
+  return base ? ui.draft.picks.filter(p => !base.includes(p)).length : 0;
+}
+function draftError() {
+  const d = ui.draft;
+  for (const c of S.cats) {
+    const n = d.picks.filter(p => P(p).cat === c.id).length;
+    if (n < c.picks) return `Wybierz jeszcze ${c.picks - n} × ${c.name}`;
+  }
+  if (!d.captain || !d.picks.includes(d.captain)) return 'Wybierz kapitana (C)';
+  if (!d.vice || !d.picks.includes(d.vice)) return 'Wybierz wicekapitana (V)';
+  if (S.me.status.mode === 'window' && transfersUsed() > S.me.status.transfers) return `Za dużo transferów (${transfersUsed()}/${S.me.status.transfers})`;
+  return null;
+}
+function persistDraft() { if (!S.me.squad) localStorage.setItem(LS.draft, JSON.stringify(ui.draft)); }
+
+/** The player's latest match — next opponent, or the one he lost. */
+function lastMatch(pid) {
+  let found = null;
+  for (const m of S.matches) if (m.p1 === pid || m.p2 === pid) found = m;
+  return found;
+}
+function playerNote(p) {
+  if (p.out) return 'odpadł';
+  const m = lastMatch(p.id);
+  if (!m || m.done) return 'gra dalej';
+  const opp = m.p1 === p.id ? m.p2 : m.p1;
+  if (m.round === 1) return `${fmtShort(m.start)} · vs ${P(opp).name}`;
+  return `${S.rounds[m.round].name}: ${opp ? 'vs ' + P(opp).name : 'czeka na rywala'}`;
+}
+const seedTag = p => (p.seed ? `<span class="tag">#${p.seed}</span>` : '');
+
+// ---------- views ----------
+function render() {
+  if (!S) return;
+  const app = $('#app');
+  if (ui.newCode) app.innerHTML = viewCode();
+  else if (!S.me) app.innerHTML = viewAuth();
+  else {
+    const view = { rank: viewRank, squad: viewSquad, matches: viewMatches, more: viewMore }[ui.tab]();
+    app.innerHTML = view + tabs();
+  }
+  $('#sheet').innerHTML = ui.sheet ? renderSheet() : '';
+  document.body.style.overflow = ui.sheet ? 'hidden' : '';
+}
+
+function tabs() {
+  const t = [['rank', '🏆', 'Ranking'], ['squad', '🎯', 'Skład'], ['matches', '📋', 'Mecze'], ['more', '⚙️', 'Więcej']];
+  return `<nav class="tabs"><div>${t.map(([id, icon, label]) => `<button data-act="tab" data-id="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}><span>${icon}</span>${label}</button>`).join('')}</div></nav>`;
+}
+
+function avatarGrid(selected) {
+  return `<div class="avatars">${S.avatars.map(a => `<button type="button" data-act="avatar" data-id="${a}" aria-pressed="${a === selected}">${a}</button>`).join('')}</div>`;
+}
+
+function viewAuth() {
+  const hero = `<div class="hero"><div class="logo">🎯</div><h1>Fantasy Dart</h1><p class="muted">MŚ PDC 2026/27 · liga prywatna</p></div>`;
+  if (ui.auth === 'login') return `${hero}
+    <form class="card pad stack" data-form="login">
+      <div><p class="tiny" style="margin-bottom:6px">Twój kod gracza</p><input type="text" name="code" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" required></div>
+      <button class="btn">Zaloguj</button>
+    </form>
+    <p class="center small" style="margin-top:16px"><button class="link" data-act="auth" data-id="join">Nie mam kodu — dołączam</button></p>`;
+  return `${hero}
+    <form class="card pad stack" data-form="register">
+      <div><p class="tiny" style="margin-bottom:6px">Imię / ksywka</p><input type="text" name="name" maxlength="20" placeholder="np. Bartek" autocomplete="off" required minlength="2" value="${esc(ui.nameInput || '')}"></div>
+      <div><p class="tiny" style="margin-bottom:6px">Avatar</p>${avatarGrid(ui.avatar)}</div>
+      <button class="btn">Dołącz do ligi</button>
+    </form>
+    <p class="center small" style="margin-top:16px"><button class="link" data-act="auth" data-id="login">Mam już kod</button></p>
+    <p class="center small muted" style="margin-top:10px">Graczy w lidze: ${S.standings.length}</p>`;
+}
+
+function viewCode() {
+  return `<div class="hero"><div class="logo">🔑</div><h1>Zapisz swój kod</h1></div>
+    <div class="card pad stack">
+      <div class="code">${esc(ui.newCode)}</div>
+      <p class="small muted center">To jedyny sposób, żeby zalogować się ponownie albo na innym urządzeniu. Zrób screena albo skopiuj kod.</p>
+      <button class="btn ghost" data-act="copy" data-id="${esc(ui.newCode)}">Skopiuj kod</button>
+      <button class="btn" data-act="code-done">Zapisane, dalej</button>
+    </div>`;
+}
+
+function viewRank() {
+  const me = S.standings.find(s => s.id === S.me.id);
+  const rows = S.standings.map(s => `
+    <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
+      <span class="rank">${s.rank}</span><span class="avatar">${esc(s.avatar)}</span>
+      <span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}${s.hasSquad ? '' : ' <span class="muted small">· bez składu</span>'}</span>
+      <span class="num">${fmtPts(s.total)}</span>
+    </button>`).join('');
+  return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy</span></header>
+    <div class="stack">
+      ${!S.me.squad ? `<button class="banner warn" style="width:100%;text-align:left" data-act="tab" data-id="squad">Nie masz jeszcze składu — <span class="link">wybierz zawodników</span>.</button>` : ''}
+      ${windowBanner()}
+      <div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${esc(S.me.avatar)}</span>
+        <div class="grow"><div class="tiny">Twoje miejsce</div><div style="font-size:20px;font-weight:700">${me.rank}. <span class="muted" style="font-weight:400;font-size:15px">z ${S.standings.length}</span></div></div>
+        <div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(me.total)}</div></div></div>
+      <div class="card list">${rows}</div>
+    </div>`;
+}
+
+function windowBanner() {
+  if (!S.window) return '';
+  return `<div class="banner ok">🔁 Okno transferowe otwarte do <b>${fmtTime(S.window.closeAt)}</b> — ${S.window.transfers} transfery na gracza.</div>`;
+}
+
+function squadRow(pid, squad, opts = {}) {
+  const p = P(pid);
+  const edit = opts.edit;
+  const role = (r, letter) => edit
+    ? `<button class="role ${r}" data-act="role" data-role="${r}" data-id="${pid}" aria-pressed="${squad[r === 'c' ? 'captain' : 'vice'] === pid}">${letter}</button>`
+    : (squad[r === 'c' ? 'captain' : 'vice'] === pid ? `<span class="role ${r} static" aria-pressed="true">${letter}</span>` : '');
+  const pts = opts.byPlayer ? opts.byPlayer[pid] : null;
+  return `<div class="item row">
+    <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600;${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${esc(p.name)}</span>${seedTag(p)}${opts.isNew ? '<span class="tag" style="color:var(--accent)">NOWY</span>' : ''}</div>
+      <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${esc(playerNote(p))}</div></div>
+    ${pts != null ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}
+    ${role('c', 'C')}${role('v', 'V')}
+    ${edit ? `<button class="x" data-act="remove" data-id="${pid}" aria-label="Usuń">×</button>` : ''}
+  </div>`;
+}
+
+function squadCard(squad, opts = {}) {
+  return S.cats.map(c => {
+    const picks = squad.picks.filter(id => P(id).cat === c.id);
+    const rows = picks.map(id => squadRow(id, squad, { ...opts, isNew: opts.baseline && !opts.baseline.includes(id) })).join('');
+    const empty = opts.edit ? Array.from({ length: c.picks - picks.length }, () => `<button class="slot-empty" data-act="pick" data-id="${c.id}">+ Dodaj zawodnika</button>`).join('') : '';
+    return `<section><div class="row" style="margin:0 2px 6px"><span class="tiny grow">${c.name} <span style="text-transform:none;letter-spacing:0">· ${c.hint}</span></span><span class="tiny">${picks.length}/${c.picks}</span></div>
+      <div class="card list">${rows}${empty}</div></section>`;
+  }).join('');
+}
+
+function viewSquad() {
+  const st = S.me.status;
+  const myRow = S.standings.find(s => s.id === S.me.id);
+  const afterLock = Date.parse(S.now) >= Date.parse(S.lock);
+  let banner = '';
+  if (st.mode === 'first') banner = `<div class="banner">Wybierz 10 zawodników, kapitana (C, punkty ×2) i wicekapitana (V, ×1,5). Liczą się mecze, których sesja zacznie się po zapisaniu składu.${afterLock ? ' <b>Uwaga:</b> po zapisaniu skład zmienisz dopiero w oknie transferowym.' : ` Do <b>${fmtTime(S.lock)}</b> możesz go jeszcze dowolnie zmieniać.`}</div>`;
+  else if (st.mode === 'free') banner = `<div class="banner ok">Możesz dowolnie zmieniać skład do <b>${fmtTime(st.until)}</b>. Potem tylko transfery w oknach.</div>`;
+  else if (st.mode === 'window') banner = `<div class="banner ok">🔁 Okno transferowe do <b>${fmtTime(st.until)}</b>. Wykorzystane transfery: <b>${transfersUsed()}/${st.transfers}</b>. Kapitana i wice zmieniasz bez limitu.</div>`;
+  else {
+    banner = `<div class="banner">🔒 Skład zablokowany. ${nextWindowText()}</div>`;
+  }
+  const err = editable() ? draftError() : null;
+  const dirty = editable() && draftDirty();
+  const save = editable() ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
+  return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
+    <div class="stack" style="padding-bottom:${editable() ? 64 : 0}px">${banner}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
+    ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
+}
+
+function nextWindowText() {
+  const defs = [[1, 2], [2, 3], [4, 5]];
+  const now = Date.parse(S.now);
+  for (const [after, next] of defs) {
+    if (now < Date.parse(S.roundStart[next])) return `Najbliższe okno transferowe: po zakończeniu etapu „${S.rounds[after].name}” (do ${fmtTime(S.roundStart[next])}).`;
+  }
+  return 'Okna transferowe już się skończyły.';
+}
+
+function formerPlayers(row, picks) {
+  const former = Object.keys(row.byPlayer).filter(id => !picks.includes(id));
+  if (!former.length) return '';
+  return `<section><div class="tiny" style="margin:0 2px 6px">Punkty byłych zawodników</div><div class="card list">${former.map(id => `<div class="item row"><span class="grow muted">${esc(P(id).name)}</span><span class="num ${cls(row.byPlayer[id])}">${signed(row.byPlayer[id])}</span></div>`).join('')}</div></section>`;
+}
+
+function viewMatches() {
+  const mine = new Set(S.me.squad ? S.me.squad.picks : []);
+  const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}</button>`).join('');
+  const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id);
+  const groups = new Map();
+  for (const m of list) { const k = ui.round == 1 ? m.start : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+  const name = (pid, m) => pid ? `${mine.has(pid) ? '<span class="dot"></span>' : ''}<span class="${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}">${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
+  const card = m => {
+    const line = (pid, sets, pts) => `<div class="line"><span class="ellipsis">${name(pid, m)}</span><span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span></div>`;
+    const detail = ui.openMatch === m.id && m.done ? matchDetail(m) : '';
+    return `<button class="match" data-act="match" data-id="${m.id}">${line(m.p1, m.s1, m.pts?.p1.total)}${line(m.p2, m.s2, m.pts?.p2.total)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}</button>${detail}`;
+  };
+  const sections = [...groups.entries()].map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${fmtTime(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
+  const info = S.rounds[ui.round];
+  return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
+    <div class="stack"><div class="chips">${chips}</div>
+    ${ui.round != 1 ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${sections}
+    <p class="small muted"><span class="dot"></span>zawodnik z Twojego składu · liczba po prawej to punkty fantasy za mecz</p></div>`;
+}
+
+function matchDetail(m) {
+  const col = side => {
+    const pts = m.pts[side];
+    return `<div><div class="small" style="font-weight:600;margin-bottom:4px">${esc(P(m[side]).name)}</div><table>${pts.items.map(i => `<tr><td>${esc(i.label)}</td><td class="num ${cls(i.pts)}">${signed(i.pts)}</td></tr>`).join('')}<tr><th>Razem</th><th class="num">${signed(pts.total)}</th></tr></table></div>`;
+  };
+  return `<div class="pad" style="background:var(--surface2)"><div class="grid2">${col('p1')}${col('p2')}</div></div>`;
+}
+
+function viewMore() {
+  const profile = ui.editProfile
+    ? `<form class="card pad stack" data-form="profile">
+        <input type="text" name="name" maxlength="20" minlength="2" required value="${esc(ui.nameInput ?? S.me.name)}">
+        ${avatarGrid(ui.avatar || S.me.avatar)}
+        <div class="grid2"><button type="button" class="btn ghost" data-act="edit-profile">Anuluj</button><button class="btn">Zapisz</button></div>
+      </form>`
+    : `<div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${esc(S.me.avatar)}</span><div class="grow"><div style="font-weight:700">${esc(S.me.name)}</div><div class="small muted">Kod: <span style="font-family:ui-monospace,monospace;color:var(--text)">${esc(S.me.code)}</span></div></div><button class="btn sm ghost" data-act="edit-profile">Edytuj</button></div>
+       <div class="grid2"><button class="btn ghost" data-act="copy" data-id="${esc(S.me.code)}">Skopiuj kod</button><button class="btn ghost" data-act="logout">Wyloguj</button></div>`;
+  const pt = S.points;
+  const rules = [
+    ['Wygrany mecz', pt.win], ['Wygrany set', pt.setWon], ['Przegrany set', pt.setLost], ['Każde 180', pt.t180],
+    ['Checkout 100 lub więcej', pt.co100], ['Checkout 170 (dodatkowo)', pt.co170], ['Skuteczność checkoutów powyżej 66%', pt.coPctHigh],
+    ['Skuteczność checkoutów poniżej 33%', pt.coPctLow], ['Średnia meczu powyżej 99,9', pt.avg], ['9-darter', pt.nine],
+  ];
+  return `<header class="top"><h1>Więcej</h1></header>
+    <div class="stack">${profile}
+      <section><div class="tiny" style="margin:0 2px 6px">Punktacja</div><div class="card pad"><table>${rules.map(([l, v]) => `<tr><td>${l}</td><td class="num ${cls(v)}">${signed(v)}</td></tr>`).join('')}</table>
+        <p class="small muted" style="margin-top:10px">Kapitan (C) zdobywa punkty ×2, wicekapitan (V) ×1,5 — także ujemne.</p></div></section>
+      <section><div class="tiny" style="margin:0 2px 6px">Zasady</div><div class="card pad stack small">
+        <p><b>Skład:</b> 10 zawodników — ${S.cats.map(c => `${c.picks}× ${c.name} (${c.hint})`).join(', ')}.</p>
+        <p><b>Co się liczy:</b> mecz daje punkty, jeśli zawodnik był w Twoim zapisanym składzie przed startem sesji, w której grał.</p>
+        <p><b>Zmiany:</b> do ${fmtTime(S.lock)} skład można zmieniać dowolnie. Później tylko transfery: po 2 po 1. rundzie, po 2. rundzie i po 4. rundzie — od wpisania ostatniego wyniku etapu do startu kolejnego. Transfer tylko w tej samej kategorii, na zawodnika, który nie odpadł. Niewykorzystane transfery przepadają.</p>
+        <p><b>Kapitan:</b> kapitana i wicekapitana można zmieniać, gdy skład jest otwarty do edycji.</p>
+        <p><b>Dołączasz później?</b> Pierwszy skład zapiszesz w dowolnym momencie, ale punkty lecą dopiero od kolejnych sesji.</p>
+        <p><b>Cudze składy</b> widać dopiero od startu pierwszej sesji, w której grały.</p></div></section>
+      <button class="btn ghost" data-act="admin">Panel admina</button>
+      <p class="small muted center">Liga prywatna, bez związku z PDC.</p>
+    </div>`;
+}
+
+// ---------- sheets ----------
+function sheetWrap(title, body) {
+  return `<div class="sheet"><div class="sheet-head"><div class="row"><h2 class="grow ellipsis" style="font-size:17px">${title}</h2><button class="btn sm ghost" data-act="close">Zamknij</button></div></div><div class="wrap">${body}</div></div>`;
+}
+
+function renderSheet() {
+  const sh = ui.sheet;
+  if (sh.type === 'pick') {
+    const c = catOf(sh.cat);
+    const base = S.me.status.baseline || [];
+    const q = (sh.q || '').toLowerCase();
+    const players = S.players.filter(p => p.cat === c.id && !ui.draft.picks.includes(p.id) && p.name.toLowerCase().includes(q))
+      .sort((a, b) => (a.out - b.out) || (a.seed || 99) - (b.seed || 99) || b.pts - a.pts || a.name.localeCompare(b.name, 'pl'));
+    const rows = players.map(p => {
+      const blocked = p.out && !base.includes(p.id);
+      return `<button class="item row" data-act="choose" data-id="${p.id}" ${blocked ? 'disabled style="opacity:.45"' : ''}>
+        <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${esc(p.name)}</span>${seedTag(p)}<span class="tiny">${p.country}</span></div>
+        <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${esc(playerNote(p))}</div></div>
+        <span class="num small ${cls(p.pts)}">${p.pts ? signed(p.pts) + ' pkt' : ''}</span></button>`;
+    }).join('');
+    return sheetWrap(`${c.name} <span class="muted" style="font-weight:400;font-size:13px">· ${c.hint}</span>`,
+      `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
+  }
+  if (sh.type === 'user') {
+    const u = S.standings.find(s => s.id === sh.id);
+    if (!u) return '';
+    const rounds = Object.entries(u.byRound).map(([r, pts]) => `<tr><td>${S.rounds[r].name}</td><td class="num ${cls(pts)}">${signed(pts)}</td></tr>`).join('');
+    const body = u.squad
+      ? squadCard(u.squad, { byPlayer: u.byPlayer }) + formerPlayers(u, u.squad.picks)
+      : `<div class="banner">${u.hasSquad ? 'Skład będzie widoczny od startu najbliższej sesji.' : 'Ten gracz nie wybrał jeszcze składu.'}</div>`;
+    return sheetWrap(`${esc(u.avatar)} ${esc(u.name)}`,
+      `<div class="stack"><div class="card pad row"><div class="grow"><div class="tiny">Miejsce</div><div style="font-size:20px;font-weight:700">${u.rank}.</div></div><div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(u.total)}</div></div></div>
+      ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${body}</div>`);
+  }
+  if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
+  return '';
+}
+
+function adminBody() {
+  if (!sh_adminOk()) return `<form class="card pad stack" data-form="admin-key"><input type="password" name="key" placeholder="Klucz admina" autocomplete="off" required><button class="btn">Wejdź</button></form>`;
+  const m = ui.adminMatch && S.matches.find(x => x.id === ui.adminMatch);
+  if (m) {
+    const stat = (side, key, label, step) => `<div class="field"><label>${label}</label><input type="number" inputmode="decimal" step="${step || 1}" min="0" name="${side}.${key}" value="${m.stats?.[side]?.[key] ?? ''}"></div>`;
+    const block = side => `<div class="stack"><div style="font-weight:700">${esc(P(m[side]).name)}</div>
+      <div class="field"><label>Wygrane sety</label><input type="number" inputmode="numeric" min="0" name="${side}.sets" required value="${m.done ? m[side === 'p1' ? 's1' : 's2'] : ''}"></div>
+      ${stat(side, 't180', '180-tki')}${stat(side, 'co100', 'Checkouty 100+ (ze 170)')}${stat(side, 'co170', 'w tym 170')}${stat(side, 'coPct', 'Checkout %', '0.01')}${stat(side, 'avg', 'Średnia', '0.01')}${stat(side, 'nine', '9-dartery')}</div>`;
+    return `<form class="stack" data-form="admin-result"><p class="muted small">Mecz ${m.id} · ${S.rounds[m.round].name} · do ${(S.rounds[m.round].bestOf + 1) / 2} setów. Puste pole statystyki = jeszcze nieznane.</p>
+      <div class="card pad grid2">${block('p1')}${block('p2')}</div>
+      <button class="btn">Zapisz wynik</button>
+      ${m.done ? '<button type="button" class="btn danger" data-act="admin-del-result">Usuń wynik</button>' : ''}
+      <button type="button" class="btn ghost" data-act="admin-back">Wróć</button></form>`;
+  }
+  const ready = S.matches.filter(x => x.p1 && x.p2);
+  const pending = ready.filter(x => !x.done).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id);
+  const done = ready.filter(x => x.done).reverse();
+  const row = x => `<button class="item row" data-act="admin-match" data-id="${x.id}"><span class="tag">${x.id}</span><span class="grow ellipsis">${esc(P(x.p1).name)} – ${esc(P(x.p2).name)}</span><span class="small ${x.partial ? '' : 'muted'}" ${x.partial ? 'style="color:var(--gold)"' : ''}>${x.done ? `${x.s1}:${x.s2}${x.partial ? ' ⚠' : ''}` : fmtTime(x.start)}</span></button>`;
+  const lockLocal = new Date(Date.parse(S.lock) - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  return `<div class="stack">
+    <form class="card pad stack" data-form="admin-lock"><div class="field"><label>Blokada dowolnych zmian składu (czas lokalny)</label><input type="datetime-local" name="lock" value="${lockLocal}" required></div><button class="btn ghost">Zapisz termin</button></form>
+    <section><div class="tiny" style="margin:0 2px 6px">Do wpisania (${pending.length})</div><div class="card list">${pending.slice(0, 20).map(row).join('') || '<p class="pad muted">Nic.</p>'}</div></section>
+    <section><div class="tiny" style="margin:0 2px 6px">Wpisane (${done.length}) · ⚠ = niepełne statystyki</div><div class="card list">${done.map(row).join('') || '<p class="pad muted">Nic.</p>'}</div></section>
+    <section><div class="tiny" style="margin:0 2px 6px">Gracze</div><div class="card list">${S.standings.map(u => `<div class="item row"><span class="avatar">${esc(u.avatar)}</span><span class="grow ellipsis">${esc(u.name)}</span><button class="btn sm danger" data-act="admin-del-user" data-id="${u.id}">Usuń</button></div>`).join('')}</div></section>
+    <button class="btn ghost" data-act="admin-logout">Zapomnij klucz admina</button></div>`;
+}
+const sh_adminOk = () => !!adminKey;
+
+// ---------- actions ----------
+const actions = {
+  reload: () => load(),
+  tab: id => { ui.tab = id; ui.editProfile = false; window.scrollTo(0, 0); render(); },
+  auth: id => { ui.auth = id; render(); },
+  avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
+  copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
+  'code-done': () => { ui.newCode = null; ui.tab = 'squad'; render(); },
+  round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
+  match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); render(); },
+  user: id => { if (Number(id) === S.me.id) { ui.tab = 'squad'; render(); } else { ui.sheet = { type: 'user', id: Number(id) }; render(); } },
+  close: () => { ui.sheet = null; ui.adminMatch = null; render(); },
+  pick: id => { ui.sheet = { type: 'pick', cat: id, q: '' }; render(); },
+  choose: id => {
+    const c = catOf(P(id).cat);
+    if (ui.draft.picks.filter(p => P(p).cat === c.id).length >= c.picks) return;
+    ui.draft.picks.push(id); persistDraft(); ui.sheet = null; render();
+  },
+  remove: id => {
+    const d = ui.draft;
+    d.picks = d.picks.filter(p => p !== id);
+    if (d.captain === id) d.captain = null;
+    if (d.vice === id) d.vice = null;
+    persistDraft(); render();
+  },
+  role: (id, el) => {
+    const d = ui.draft, key = el.dataset.role === 'c' ? 'captain' : 'vice', other = key === 'captain' ? 'vice' : 'captain';
+    if (d[key] === id) d[key] = null;
+    else { d[key] = id; if (d[other] === id) d[other] = null; }
+    persistDraft(); render();
+  },
+  save: async () => {
+    if (S.me.status.mode === 'first' && Date.parse(S.now) >= Date.parse(S.lock) && !confirm('Po zapisaniu skład zmienisz dopiero w oknie transferowym. Zapisać?')) return;
+    await api('/api/squad', ui.draft);
+    localStorage.removeItem(LS.draft);
+    ui.draft = null;
+    await load();
+    toast('Skład zapisany');
+  },
+  'edit-profile': () => { ui.editProfile = !ui.editProfile; ui.avatar = null; ui.nameInput = null; render(); },
+  logout: () => {
+    if (!confirm(`Wylogować? Żeby wrócić, potrzebujesz kodu: ${S.me.code}`)) return;
+    token = null; localStorage.removeItem(LS.token); ui.draft = null; ui.auth = 'login'; load();
+  },
+  admin: () => { ui.sheet = { type: 'admin' }; render(); },
+  'admin-match': id => { ui.adminMatch = Number(id); render(); document.querySelector('.sheet').scrollTo(0, 0); },
+  'admin-back': () => { ui.adminMatch = null; render(); },
+  'admin-logout': () => { adminKey = null; localStorage.removeItem(LS.admin); render(); },
+  'admin-del-result': async () => {
+    if (!confirm('Usunąć wynik tego meczu?')) return;
+    await adminApi('/api/admin/result/delete', { id: ui.adminMatch });
+    ui.adminMatch = null; await load(); toast('Wynik usunięty');
+  },
+  'admin-del-user': async id => {
+    const u = S.standings.find(s => s.id === Number(id));
+    if (!confirm(`Usunąć gracza „${u.name}” razem ze składem?`)) return;
+    await adminApi('/api/admin/user/delete', { id: Number(id) });
+    await load(); toast('Gracz usunięty');
+  },
+};
+
+const forms = {
+  register: async f => {
+    ui.nameInput = f.name.value;
+    if (!ui.avatar) return toast('Wybierz avatar', true);
+    const r = await api('/api/register', { name: f.name.value, avatar: ui.avatar });
+    token = r.token; localStorage.setItem(LS.token, token);
+    ui.newCode = r.code; ui.avatar = null; ui.nameInput = null; ui.draft = null;
+    await load();
+  },
+  login: async f => {
+    const r = await api('/api/login', { code: f.code.value });
+    token = r.token; localStorage.setItem(LS.token, token); ui.draft = null;
+    await load();
+  },
+  profile: async f => {
+    await api('/api/profile', { name: f.name.value, avatar: ui.avatar || S.me.avatar });
+    ui.editProfile = false; ui.avatar = null; ui.nameInput = null;
+    await load(); toast('Zapisano');
+  },
+  'admin-key': async f => {
+    adminKey = f.key.value.trim();
+    try { await adminApi('/api/admin/check'); localStorage.setItem(LS.admin, adminKey); } catch (e) { adminKey = null; throw e; }
+    render();
+  },
+  'admin-lock': async f => {
+    await adminApi('/api/admin/settings', { lock: new Date(f.lock.value).toISOString() });
+    await load(); toast('Termin zapisany');
+  },
+  'admin-result': async f => {
+    const m = S.matches.find(x => x.id === ui.adminMatch);
+    const num = name => { const v = f[name].value.trim().replace(',', '.'); return v === '' ? null : Number(v); };
+    const line = side => ({ t180: num(`${side}.t180`), co100: num(`${side}.co100`), co170: num(`${side}.co170`), coPct: num(`${side}.coPct`), avg: num(`${side}.avg`), nine: num(`${side}.nine`) });
+    await adminApi('/api/admin/result', {
+      id: m.id,
+      sets: { [m.p1]: num('p1.sets'), [m.p2]: num('p2.sets') },
+      stats: { [m.p1]: line('p1'), [m.p2]: line('p2') },
+    });
+    ui.adminMatch = null; await load(); toast('Wynik zapisany');
+  },
+};
+
+async function run(fn) {
+  if (ui.loading) return;
+  ui.loading = true;
+  try { await fn(); } catch (e) { toast(e.message || 'Coś poszło nie tak', true); if (e.status === 401 && !String(e.message).includes('admina')) load(); }
+  finally { ui.loading = false; }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = actions[el.dataset.act];
+  if (fn) run(() => fn(el.dataset.id, el));
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form]');
+  if (!f) return;
+  e.preventDefault();
+  run(() => forms[f.dataset.form](f.elements));
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset.input !== 'pick-q' || !ui.sheet) return;
+  ui.sheet.q = e.target.value;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = renderSheet();
+  $('#pick-list').innerHTML = tmp.querySelector('#pick-list').innerHTML;
+});
+
+// Refresh quietly while the page is open, without clobbering an unsaved draft or an open form.
+setInterval(() => { if (!document.hidden && S && !ui.sheet && !ui.editProfile && !ui.newCode && S.me) load(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !ui.sheet && !ui.editProfile && !ui.newCode) load(); });
+load();
+</script>
+</body>
+</html>

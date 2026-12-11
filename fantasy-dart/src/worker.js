@@ -1,0 +1,239 @@
+// Fantasy Dart — private one-off league API (Cloudflare Worker + D1).
+import data from './data.json';
+import {
+  CATS, ROUNDS, WINDOWS, POINTS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints,
+  versionAt, scoreUser, eliminatedSet, openWindow, squadStatus, squadSaveError, rank,
+} from './scoring.js';
+
+const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
+const MAX_USERS = 60;
+const AVATARS = ['🎯', '🦊', '🐻', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🦉', '🐺', '🦈', '🍺', '🍕', '🚀', '👑'];
+const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,OPTIONS',
+  'access-control-allow-headers': 'content-type,authorization,x-admin-key',
+  'access-control-max-age': '86400',
+};
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
+const fail = (error, status = 400) => json({ error }, status);
+
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function randomCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const chars = [...bytes].map(b => CODE_ALPHABET[b % CODE_ALPHABET.length]);
+  return `${chars.slice(0, 4).join('')}-${chars.slice(4).join('')}`;
+}
+const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
+
+async function loadLeague(env) {
+  const [users, squads, results, settings] = await env.DB.batch([
+    env.DB.prepare('SELECT id, name, avatar, code, token FROM users ORDER BY id'),
+    env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
+    env.DB.prepare('SELECT match_id, s1, s2, stats FROM results'),
+    env.DB.prepare('SELECT key, value FROM settings'),
+  ]);
+  const set = Object.fromEntries(settings.results.map(r => [r.key, r.value]));
+  const resultMap = Object.fromEntries(results.results.map(r => [r.match_id, { s1: r.s1, s2: r.s2, stats: JSON.parse(r.stats) }]));
+  const versions = {};
+  for (const s of squads.results) (versions[s.user_id] ||= []).push({ savedAt: s.saved_at, picks: JSON.parse(s.picks), captain: s.captain, vice: s.vice });
+  const matches = buildMatches(data, resultMap);
+  const openedAt = Object.fromEntries(WINDOWS.map(w => [w.id, set[`${w.id}_open`]]));
+  return { users: users.results, versions, matches, lock: set.lock || DEFAULT_LOCK, openedAt };
+}
+
+function buildState(league, me, now) {
+  const { users, versions, matches, lock, openedAt } = league;
+  const window = openWindow(matches, data, openedAt, now);
+  const eliminated = eliminatedSet(matches);
+
+  const playerPts = {};
+  const outMatches = matches.map(m => {
+    const o = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, start: m.start, done: m.done, s1: m.s1, s2: m.s2 };
+    if (m.done) {
+      o.stats = m.stats;
+      o.partial = !statsComplete(m.stats.p1) || !statsComplete(m.stats.p2);
+      o.pts = { p1: playerPoints(m, 1), p2: playerPoints(m, 2) };
+      playerPts[m.p1] = (playerPts[m.p1] || 0) + o.pts.p1.total;
+      playerPts[m.p2] = (playerPts[m.p2] || 0) + o.pts.p2.total;
+    }
+    return o;
+  });
+
+  // Other people's squads become visible only once they have been "used" by a started match.
+  const lastStart = matches.filter(m => Date.parse(m.start) <= now).reduce((t, m) => Math.max(t, Date.parse(m.start)), 0);
+  const standings = rank(users.map(u => {
+    const vs = versions[u.id] || [];
+    const score = scoreUser(vs, matches);
+    const shown = versionAt(vs, lastStart);
+    return {
+      id: u.id, name: u.name, avatar: u.avatar, total: score.total, byPlayer: score.byPlayer, byRound: score.byRound,
+      hasSquad: vs.length > 0,
+      squad: shown ? { picks: shown.picks, captain: shown.captain, vice: shown.vice } : null,
+    };
+  }));
+
+  let meOut = null;
+  if (me) {
+    const vs = versions[me.id] || [];
+    const st = squadStatus({ versions: vs, lock, window, now });
+    const current = vs[vs.length - 1] || null;
+    meOut = {
+      id: me.id, name: me.name, avatar: me.avatar, code: me.code,
+      squad: current && { picks: current.picks, captain: current.captain, vice: current.vice },
+      status: {
+        mode: st.mode, until: st.until || null, transfers: st.transfers ?? null,
+        baseline: st.baseline ? st.baseline.picks : null,
+      },
+    };
+  }
+
+  return {
+    now: new Date(now).toISOString(), lock, cats: CATS, rounds: ROUNDS, points: POINTS, avatars: AVATARS,
+    roundStart: data.roundStart,
+    window: window && { id: window.id, after: window.after, closeAt: window.closeAt, transfers: window.transfers },
+    players: data.players.map(p => ({ ...p, out: eliminated.has(p.id), pts: playerPts[p.id] || 0 })),
+    matches: outMatches, standings, me: meOut,
+  };
+}
+
+async function auth(req, env) {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  return env.DB.prepare('SELECT id, name, avatar, code FROM users WHERE token = ?').bind(token).first();
+}
+
+const isAdmin = (req, env) => !!env.ADMIN_KEY && req.headers.get('x-admin-key') === env.ADMIN_KEY;
+
+async function handle(req, env) {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, '');
+  const now = Date.now();
+  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const route = `${req.method} ${path}`;
+
+  if (route === 'GET /api/state') {
+    const [league, me] = await Promise.all([loadLeague(env), auth(req, env)]);
+    return json(buildState(league, me, now));
+  }
+
+  if (route === 'POST /api/register') {
+    const name = cleanName(body.name);
+    if (name.length < 2) return fail('Podaj imię (min. 2 znaki).');
+    if (!AVATARS.includes(body.avatar)) return fail('Wybierz avatar.');
+    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
+    if (n >= MAX_USERS) return fail('Liga jest pełna.', 403);
+    const code = randomCode();
+    const token = randomToken();
+    await env.DB.prepare('INSERT INTO users (name, avatar, code, token, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(name, body.avatar, code, token, new Date(now).toISOString()).run();
+    return json({ token, code });
+  }
+
+  if (route === 'POST /api/login') {
+    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 8) return fail('Kod ma 8 znaków, np. ABCD-2345.');
+    const row = await env.DB.prepare('SELECT token FROM users WHERE code = ?').bind(`${code.slice(0, 4)}-${code.slice(4)}`).first();
+    if (!row) return fail('Nie ma gracza z takim kodem.', 404);
+    return json({ token: row.token });
+  }
+
+  if (route === 'POST /api/profile') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    const name = cleanName(body.name);
+    if (name.length < 2) return fail('Podaj imię (min. 2 znaki).');
+    if (!AVATARS.includes(body.avatar)) return fail('Wybierz avatar.');
+    await env.DB.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').bind(name, body.avatar, me.id).run();
+    return json({ ok: true });
+  }
+
+  if (route === 'POST /api/squad') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    const league = await loadLeague(env);
+    const squad = { picks: body.picks, captain: body.captain, vice: body.vice };
+    const error = squadSaveError({
+      squad, versions: league.versions[me.id] || [], lock: league.lock,
+      window: openWindow(league.matches, data, league.openedAt, now), now, playersById,
+      eliminated: eliminatedSet(league.matches),
+    });
+    if (error) return fail(error);
+    await env.DB.prepare('INSERT INTO squads (user_id, saved_at, picks, captain, vice) VALUES (?, ?, ?, ?, ?)')
+      .bind(me.id, new Date(now).toISOString(), JSON.stringify(squad.picks), squad.captain, squad.vice).run();
+    return json({ ok: true });
+  }
+
+  if (path.startsWith('/api/admin/')) {
+    if (!isAdmin(req, env)) return fail('Zły klucz admina.', 401);
+
+    if (route === 'GET /api/admin/check') return json({ ok: true });
+
+    // Body: { id, sets: { "<playerId>": n, "<playerId>": n }, stats: { "<playerId>": {t180, co100, co170, coPct, avg, nine} } }
+    // Keyed by player id so a swapped player order can never be stored silently.
+    if (route === 'POST /api/admin/result') {
+      const league = await loadLeague(env);
+      const m = league.matches.find(x => x.id === body.id);
+      if (!m) return fail('Nie ma meczu o takim id.');
+      if (!m.p1 || !m.p2) return fail('Zawodnicy tego meczu nie są jeszcze znani (brakuje wyników poprzedniej rundy).');
+      const sets = body.sets || {};
+      const keys = Object.keys(sets);
+      if (keys.length !== 2 || !(m.p1 in sets) || !(m.p2 in sets)) return fail(`Pole "sets" musi mieć dokładnie klucze "${m.p1}" i "${m.p2}".`);
+      const s1 = sets[m.p1], s2 = sets[m.p2];
+      const target = (ROUNDS[m.round].bestOf + 1) / 2;
+      if (!validSetScore(m.round, s1, s2)) return fail(`Zły wynik w setach: w tej rundzie gra się do ${target} wygranych setów.`);
+      const rawStats = body.stats || {};
+      if (Object.keys(rawStats).some(k => k !== m.p1 && k !== m.p2)) return fail(`Pole "stats" może mieć tylko klucze "${m.p1}" i "${m.p2}".`);
+      const st1 = cleanStats(rawStats[m.p1]), st2 = cleanStats(rawStats[m.p2]);
+      if (!st1 || !st2) return fail('Statystyki poza zakresem (liczby całkowite ≥ 0, coPct 0–100, avg 0–180, co170 ≤ co100).');
+      const iso = new Date(now).toISOString();
+      await env.DB.prepare('INSERT INTO results (match_id, s1, s2, stats, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET s1 = excluded.s1, s2 = excluded.s2, stats = excluded.stats, updated_at = excluded.updated_at')
+        .bind(m.id, s1, s2, JSON.stringify({ p1: st1, p2: st2 }), iso).run();
+      // Remember the first moment a round became complete — that is when its transfer window opened.
+      const after = await loadLeague(env);
+      for (const w of WINDOWS) {
+        if (!after.openedAt[w.id] && after.matches.filter(x => x.round === w.after).every(x => x.done)) {
+          await env.DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind(`${w.id}_open`, iso).run();
+        }
+      }
+      const saved = after.matches.find(x => x.id === m.id);
+      return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
+    }
+
+    if (route === 'POST /api/admin/result/delete') {
+      await env.DB.prepare('DELETE FROM results WHERE match_id = ?').bind(body.id).run();
+      return json({ ok: true });
+    }
+
+    if (route === 'POST /api/admin/settings') {
+      if (!body.lock || Number.isNaN(Date.parse(body.lock))) return fail('Podaj poprawną datę blokady składów.');
+      await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+        .bind('lock', new Date(body.lock).toISOString()).run();
+      return json({ ok: true });
+    }
+
+    if (route === 'POST /api/admin/user/delete') {
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM squads WHERE user_id = ?').bind(body.id),
+        env.DB.prepare('DELETE FROM users WHERE id = ?').bind(body.id),
+      ]);
+      return json({ ok: true });
+    }
+  }
+
+  return fail('Not found', 404);
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    try {
+      return await handle(req, env);
+    } catch (err) {
+      console.error(err);
+      return fail('Błąd serwera: ' + (err?.message || err), 500);
+    }
+  },
+};

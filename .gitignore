@@ -128,3 +128,8 @@ work/
 # Generated public school calendar snapshot
 public/data/school-breaks.json
 data/schoolBreaks.json.tmp
+
+# Fantasy Dart worker (local dev)
+fantasy-dart/.dev.vars
+fantasy-dart/.wrangler/
+fantasy-dart/ADMIN.local.md

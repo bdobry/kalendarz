@@ -1,0 +1,1231 @@
+{
+ "players": [
+  {
+   "id": "luke-littler",
+   "name": "Luke Littler",
+   "country": "ENG",
+   "seed": 1,
+   "cat": "fav"
+  },
+  {
+   "id": "gian-van-veen",
+   "name": "Gian van Veen",
+   "country": "NED",
+   "seed": 2,
+   "cat": "fav"
+  },
+  {
+   "id": "gerwyn-price",
+   "name": "Gerwyn Price",
+   "country": "WAL",
+   "seed": 3,
+   "cat": "fav"
+  },
+  {
+   "id": "luke-humphries",
+   "name": "Luke Humphries",
+   "country": "ENG",
+   "seed": 4,
+   "cat": "fav"
+  },
+  {
+   "id": "jonny-clayton",
+   "name": "Jonny Clayton",
+   "country": "WAL",
+   "seed": 5,
+   "cat": "fav"
+  },
+  {
+   "id": "michael-van-gerwen",
+   "name": "Michael van Gerwen",
+   "country": "NED",
+   "seed": 6,
+   "cat": "fav"
+  },
+  {
+   "id": "ross-smith",
+   "name": "Ross Smith",
+   "country": "ENG",
+   "seed": 7,
+   "cat": "fav"
+  },
+  {
+   "id": "james-wade",
+   "name": "James Wade",
+   "country": "ENG",
+   "seed": 8,
+   "cat": "fav"
+  },
+  {
+   "id": "nathan-aspinall",
+   "name": "Nathan Aspinall",
+   "country": "ENG",
+   "seed": 9,
+   "cat": "con"
+  },
+  {
+   "id": "stephen-bunting",
+   "name": "Stephen Bunting",
+   "country": "ENG",
+   "seed": 10,
+   "cat": "con"
+  },
+  {
+   "id": "wessel-nijman",
+   "name": "Wessel Nijman",
+   "country": "NED",
+   "seed": 11,
+   "cat": "con"
+  },
+  {
+   "id": "martin-schindler",
+   "name": "Martin Schindler",
+   "country": "GER",
+   "seed": 12,
+   "cat": "con"
+  },
+  {
+   "id": "josh-rock",
+   "name": "Josh Rock",
+   "country": "NIR",
+   "seed": 13,
+   "cat": "con"
+  },
+  {
+   "id": "ryan-searle",
+   "name": "Ryan Searle",
+   "country": "ENG",
+   "seed": 14,
+   "cat": "con"
+  },
+  {
+   "id": "danny-noppert",
+   "name": "Danny Noppert",
+   "country": "NED",
+   "seed": 15,
+   "cat": "con"
+  },
+  {
+   "id": "chris-dobey",
+   "name": "Chris Dobey",
+   "country": "ENG",
+   "seed": 16,
+   "cat": "con"
+  },
+  {
+   "id": "kevin-doets",
+   "name": "Kevin Doets",
+   "country": "NED",
+   "seed": 17,
+   "cat": "otw"
+  },
+  {
+   "id": "gary-anderson",
+   "name": "Gary Anderson",
+   "country": "SCO",
+   "seed": 18,
+   "cat": "otw"
+  },
+  {
+   "id": "luke-woodhouse",
+   "name": "Luke Woodhouse",
+   "country": "ENG",
+   "seed": 19,
+   "cat": "otw"
+  },
+  {
+   "id": "jermaine-wattimena",
+   "name": "Jermaine Wattimena",
+   "country": "NED",
+   "seed": 20,
+   "cat": "otw"
+  },
+  {
+   "id": "krzysztof-ratajski",
+   "name": "Krzysztof Ratajski",
+   "country": "POL",
+   "seed": 21,
+   "cat": "otw"
+  },
+  {
+   "id": "damon-heta",
+   "name": "Damon Heta",
+   "country": "AUS",
+   "seed": 22,
+   "cat": "otw"
+  },
+  {
+   "id": "dirk-van-duijvenbode",
+   "name": "Dirk van Duijvenbode",
+   "country": "NED",
+   "seed": 23,
+   "cat": "otw"
+  },
+  {
+   "id": "rob-cross",
+   "name": "Rob Cross",
+   "country": "ENG",
+   "seed": 24,
+   "cat": "otw"
+  },
+  {
+   "id": "cameron-menzies",
+   "name": "Cameron Menzies",
+   "country": "SCO",
+   "seed": 25,
+   "cat": "otw"
+  },
+  {
+   "id": "niels-zonneveld",
+   "name": "Niels Zonneveld",
+   "country": "NED",
+   "seed": 26,
+   "cat": "otw"
+  },
+  {
+   "id": "ryan-joyce",
+   "name": "Ryan Joyce",
+   "country": "ENG",
+   "seed": 27,
+   "cat": "otw"
+  },
+  {
+   "id": "andrew-gilding",
+   "name": "Andrew Gilding",
+   "country": "ENG",
+   "seed": 28,
+   "cat": "otw"
+  },
+  {
+   "id": "william-o-connor",
+   "name": "William O'Connor",
+   "country": "IRL",
+   "seed": 29,
+   "cat": "otw"
+  },
+  {
+   "id": "niko-springer",
+   "name": "Niko Springer",
+   "country": "GER",
+   "seed": 30,
+   "cat": "otw"
+  },
+  {
+   "id": "daryl-gurney",
+   "name": "Daryl Gurney",
+   "country": "NIR",
+   "seed": 31,
+   "cat": "otw"
+  },
+  {
+   "id": "joe-cullen",
+   "name": "Joe Cullen",
+   "country": "ENG",
+   "seed": 32,
+   "cat": "otw"
+  },
+  {
+   "id": "dave-chisnall",
+   "name": "Dave Chisnall",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "ricardo-pietreczko",
+   "name": "Ricardo Pietreczko",
+   "country": "GER",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "mike-de-decker",
+   "name": "Mike De Decker",
+   "country": "BEL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "peter-wright",
+   "name": "Peter Wright",
+   "country": "SCO",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "michael-smith",
+   "name": "Michael Smith",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "karel-sedlacek",
+   "name": "Karel Sedláček",
+   "country": "CZE",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "justin-hood",
+   "name": "Justin Hood",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "jeffrey-de-graaf",
+   "name": "Jeffrey de Graaf",
+   "country": "SWE",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "cristo-reyes",
+   "name": "Cristo Reyes",
+   "country": "ESP",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "sebastian-bialecki",
+   "name": "Sebastian Białecki",
+   "country": "POL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "kim-huybrechts",
+   "name": "Kim Huybrechts",
+   "country": "BEL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "beau-greaves",
+   "name": "Beau Greaves",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "maik-kuivenhoven",
+   "name": "Maik Kuivenhoven",
+   "country": "NED",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "charlie-manby",
+   "name": "Charlie Manby",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "richard-veenstra",
+   "name": "Richard Veenstra",
+   "country": "NED",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "tom-bissell",
+   "name": "Tom Bissell",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "mickey-mansell",
+   "name": "Mickey Mansell",
+   "country": "IRL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "brendan-dolan",
+   "name": "Brendan Dolan",
+   "country": "IRL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "tom-sykes",
+   "name": "Tom Sykes",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "mensur-suljovic",
+   "name": "Mensur Suljović",
+   "country": "AUT",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "tommy-morris",
+   "name": "Tommy Morris",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "rob-owen",
+   "name": "Rob Owen",
+   "country": "WAL",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "gabriel-clemens",
+   "name": "Gabriel Clemens",
+   "country": "GER",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "max-hopp",
+   "name": "Max Hopp",
+   "country": "GER",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "keane-barry",
+   "name": "Keane Barry",
+   "country": "IRL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "bradley-brooks",
+   "name": "Bradley Brooks",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "callan-rydz",
+   "name": "Callan Rydz",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "james-hurrell",
+   "name": "James Hurrell",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "connor-scutt",
+   "name": "Connor Scutt",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "joe-hunt",
+   "name": "Joe Hunt",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "madars-razma",
+   "name": "Madars Razma",
+   "country": "LVA",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "alan-soutar",
+   "name": "Alan Soutar",
+   "country": "SCO",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "darius-labanauskas",
+   "name": "Darius Labanauskas",
+   "country": "LTU",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "scott-williams",
+   "name": "Scott Williams",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "ritchie-edhouse",
+   "name": "Ritchie Edhouse",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "christian-kist",
+   "name": "Christian Kist",
+   "country": "NED",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "mario-vandenbogaerde",
+   "name": "Mario Vandenbogaerde",
+   "country": "BEL",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "darryl-pilgrim",
+   "name": "Darryl Pilgrim",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "jimmy-van-schie",
+   "name": "Jimmy van Schie",
+   "country": "NED",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "ian-white",
+   "name": "Ian White",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "raymond-van-barneveld",
+   "name": "Raymond van Barneveld",
+   "country": "NED",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "lukas-wenig",
+   "name": "Lukas Wenig",
+   "country": "GER",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "jim-long",
+   "name": "Jim Long",
+   "country": "CAN",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "adam-gawlas",
+   "name": "Adam Gawlas",
+   "country": "CZE",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "alexander-merkx",
+   "name": "Alexander Merkx",
+   "country": "NED",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "owen-bates",
+   "name": "Owen Bates",
+   "country": "ENG",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "jurjen-van-der-velde",
+   "name": "Jurjen van der Velde",
+   "country": "NED",
+   "seed": null,
+   "cat": "out"
+  },
+  {
+   "id": "henry-coates",
+   "name": "Henry Coates",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "ryuta-arihara",
+   "name": "Ryuta Arihara",
+   "country": "JPN",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "lisa-ashton",
+   "name": "Lisa Ashton",
+   "country": "ENG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "kaya-baysal",
+   "name": "Kaya Baysal",
+   "country": "TUR",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "andras-borbely",
+   "name": "András Borbély",
+   "country": "HUN",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "david-cameron",
+   "name": "David Cameron",
+   "country": "CAN",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "kam-weng-cheng",
+   "name": "Kam Weng Cheng",
+   "country": "MAC",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "derek-coulson",
+   "name": "Derek Coulson",
+   "country": "WAL",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "cam-crabtree",
+   "name": "Cam Crabtree",
+   "country": "ENG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "mal-cuming",
+   "name": "Mal Cuming",
+   "country": "AUS",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "cor-dekker",
+   "name": "Cor Dekker",
+   "country": "NOR",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "jack-drayton",
+   "name": "Jack Drayton",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "ricky-evans",
+   "name": "Ricky Evans",
+   "country": "ENG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "david-fidler",
+   "name": "David Fidler",
+   "country": "CZE",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "brayden-hall",
+   "name": "Brayden Hall",
+   "country": "CAN",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "gemma-hayter",
+   "name": "Gemma Hayter",
+   "country": "ENG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "dawid-herberg",
+   "name": "Dawid Herberg",
+   "country": "POL",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "jamai-van-den-herik",
+   "name": "Jamai van den Herik",
+   "country": "NED",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "brody-klinge",
+   "name": "Brody Klinge",
+   "country": "AUS",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "daniel-klose",
+   "name": "Daniel Klose",
+   "country": "GER",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "stef-kosters",
+   "name": "Stef Kosters",
+   "country": "NED",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "paul-krohne",
+   "name": "Paul Krohne",
+   "country": "GER",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "fred-krueger",
+   "name": "Fred Krueger",
+   "country": "USA",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "nitin-kumar",
+   "name": "Nitin Kumar",
+   "country": "IND",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "daniel-larsson",
+   "name": "Daniel Larsson",
+   "country": "SWE",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "lok-yin-lee",
+   "name": "Lok Yin Lee",
+   "country": "HKG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "man-lok-leung",
+   "name": "Man Lok Leung",
+   "country": "HKG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "jose-marques",
+   "name": "José Marques",
+   "country": "POR",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "gary-mawson",
+   "name": "Gary Mawson",
+   "country": "USA",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "david-munyua",
+   "name": "David Munyua",
+   "country": "KEN",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "haruki-muramatsu",
+   "name": "Haruki Muramatsu",
+   "country": "JPN",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "paolo-nebrida",
+   "name": "Paolo Nebrida",
+   "country": "PHL",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "anton-ostlund",
+   "name": "Anton Östlund",
+   "country": "SWE",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "christian-perez",
+   "name": "Christian Perez",
+   "country": "PHI",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "vicky-pruim",
+   "name": "Vicky Pruim",
+   "country": "SWE",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "greg-ritchie",
+   "name": "Greg Ritchie",
+   "country": "SCO",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "ben-robb",
+   "name": "Ben Robb",
+   "country": "NZL",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "rusty-jake-rodriguez",
+   "name": "Rusty-Jake Rodriguez",
+   "country": "AUT",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "motomu-sakai",
+   "name": "Motomu Sakai",
+   "country": "JPN",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "jesus-salate",
+   "name": "Jesús Salate",
+   "country": "ARG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "archie-self",
+   "name": "Archie Self",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "adam-sevada",
+   "name": "Adam Sevada",
+   "country": "USA",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "fallon-sherrock",
+   "name": "Fallon Sherrock",
+   "country": "ENG",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "raymond-smith",
+   "name": "Raymond Smith",
+   "country": "AUS",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "rudie-van-staden",
+   "name": "Rudie van Staden",
+   "country": "RSA",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "leon-weber",
+   "name": "Leon Weber",
+   "country": "GER",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "lihao-wen",
+   "name": "Lihao Wen",
+   "country": "CHN",
+   "seed": null,
+   "cat": "long"
+  },
+  {
+   "id": "carl-wilson",
+   "name": "Carl Wilson",
+   "country": "ENG",
+   "seed": null,
+   "cat": "deb"
+  },
+  {
+   "id": "jeffrey-de-zwaan",
+   "name": "Jeffrey de Zwaan",
+   "country": "NED",
+   "seed": null,
+   "cat": "long"
+  }
+ ],
+ "r1": [
+  {
+   "p1": "luke-littler",
+   "p2": "christian-kist",
+   "start": "2026-12-11T19:00:00Z"
+  },
+  {
+   "p1": "maik-kuivenhoven",
+   "p2": "adam-sevada",
+   "start": "2026-12-12T19:00:00Z"
+  },
+  {
+   "p1": "joe-cullen",
+   "p2": "tommy-morris",
+   "start": "2026-12-11T19:00:00Z"
+  },
+  {
+   "p1": "scott-williams",
+   "p2": "jeffrey-de-zwaan",
+   "start": "2026-12-12T12:30:00Z"
+  },
+  {
+   "p1": "chris-dobey",
+   "p2": "cor-dekker",
+   "start": "2026-12-13T12:30:00Z"
+  },
+  {
+   "p1": "ian-white",
+   "p2": "kam-weng-cheng",
+   "start": "2026-12-13T12:30:00Z"
+  },
+  {
+   "p1": "kevin-doets",
+   "p2": "dawid-herberg",
+   "start": "2026-12-16T12:30:00Z"
+  },
+  {
+   "p1": "connor-scutt",
+   "p2": "carl-wilson",
+   "start": "2026-12-13T12:30:00Z"
+  },
+  {
+   "p1": "james-wade",
+   "p2": "beau-greaves",
+   "start": "2026-12-12T19:00:00Z"
+  },
+  {
+   "p1": "gabriel-clemens",
+   "p2": "mal-cuming",
+   "start": "2026-12-12T19:00:00Z"
+  },
+  {
+   "p1": "cameron-menzies",
+   "p2": "jack-drayton",
+   "start": "2026-12-12T12:30:00Z"
+  },
+  {
+   "p1": "jeffrey-de-graaf",
+   "p2": "david-fidler",
+   "start": "2026-12-11T19:00:00Z"
+  },
+  {
+   "p1": "nathan-aspinall",
+   "p2": "jimmy-van-schie",
+   "start": "2026-12-19T19:00:00Z"
+  },
+  {
+   "p1": "callan-rydz",
+   "p2": "kaya-baysal",
+   "start": "2026-12-12T12:30:00Z"
+  },
+  {
+   "p1": "rob-cross",
+   "p2": "derek-coulson",
+   "start": "2026-12-14T19:00:00Z"
+  },
+  {
+   "p1": "ricardo-pietreczko",
+   "p2": "daniel-klose",
+   "start": "2026-12-19T19:00:00Z"
+  },
+  {
+   "p1": "luke-humphries",
+   "p2": "owen-bates",
+   "start": "2026-12-16T19:00:00Z"
+  },
+  {
+   "p1": "bradley-brooks",
+   "p2": "paul-krohne",
+   "start": "2026-12-17T19:00:00Z"
+  },
+  {
+   "p1": "william-o-connor",
+   "p2": "lihao-wen",
+   "start": "2026-12-18T19:00:00Z"
+  },
+  {
+   "p1": "ritchie-edhouse",
+   "p2": "darius-labanauskas",
+   "start": "2026-12-17T12:30:00Z"
+  },
+  {
+   "p1": "josh-rock",
+   "p2": "adam-gawlas",
+   "start": "2026-12-16T12:30:00Z"
+  },
+  {
+   "p1": "james-hurrell",
+   "p2": "charlie-manby",
+   "start": "2026-12-15T19:00:00Z"
+  },
+  {
+   "p1": "jermaine-wattimena",
+   "p2": "jesus-salate",
+   "start": "2026-12-17T19:00:00Z"
+  },
+  {
+   "p1": "ricky-evans",
+   "p2": "darryl-pilgrim",
+   "start": "2026-12-17T19:00:00Z"
+  },
+  {
+   "p1": "jonny-clayton",
+   "p2": "joe-hunt",
+   "start": "2026-12-15T19:00:00Z"
+  },
+  {
+   "p1": "cristo-reyes",
+   "p2": "archie-self",
+   "start": "2026-12-15T19:00:00Z"
+  },
+  {
+   "p1": "andrew-gilding",
+   "p2": "lok-yin-lee",
+   "start": "2026-12-13T12:30:00Z"
+  },
+  {
+   "p1": "kim-huybrechts",
+   "p2": "haruki-muramatsu",
+   "start": "2026-12-14T19:00:00Z"
+  },
+  {
+   "p1": "martin-schindler",
+   "p2": "mario-vandenbogaerde",
+   "start": "2026-12-18T12:30:00Z"
+  },
+  {
+   "p1": "karel-sedlacek",
+   "p2": "david-munyua",
+   "start": "2026-12-16T19:00:00Z"
+  },
+  {
+   "p1": "krzysztof-ratajski",
+   "p2": "jim-long",
+   "start": "2026-12-19T12:30:00Z"
+  },
+  {
+   "p1": "sebastian-bialecki",
+   "p2": "christian-perez",
+   "start": "2026-12-16T12:30:00Z"
+  },
+  {
+   "p1": "gian-van-veen",
+   "p2": "fred-krueger",
+   "start": "2026-12-13T19:00:00Z"
+  },
+  {
+   "p1": "peter-wright",
+   "p2": "henry-coates",
+   "start": "2026-12-18T12:30:00Z"
+  },
+  {
+   "p1": "daryl-gurney",
+   "p2": "andras-borbely",
+   "start": "2026-12-15T12:30:00Z"
+  },
+  {
+   "p1": "mensur-suljovic",
+   "p2": "stef-kosters",
+   "start": "2026-12-17T12:30:00Z"
+  },
+  {
+   "p1": "danny-noppert",
+   "p2": "brayden-hall",
+   "start": "2026-12-19T12:30:00Z"
+  },
+  {
+   "p1": "justin-hood",
+   "p2": "daniel-larsson",
+   "start": "2026-12-15T12:30:00Z"
+  },
+  {
+   "p1": "gary-anderson",
+   "p2": "jurjen-van-der-velde",
+   "start": "2026-12-13T19:00:00Z"
+  },
+  {
+   "p1": "michael-smith",
+   "p2": "brody-klinge",
+   "start": "2026-12-14T19:00:00Z"
+  },
+  {
+   "p1": "ross-smith",
+   "p2": "rusty-jake-rodriguez",
+   "start": "2026-12-14T19:00:00Z"
+  },
+  {
+   "p1": "rob-owen",
+   "p2": "david-cameron",
+   "start": "2026-12-16T12:30:00Z"
+  },
+  {
+   "p1": "niels-zonneveld",
+   "p2": "gary-mawson",
+   "start": "2026-12-12T19:00:00Z"
+  },
+  {
+   "p1": "madars-razma",
+   "p2": "paolo-nebrida",
+   "start": "2026-12-13T19:00:00Z"
+  },
+  {
+   "p1": "stephen-bunting",
+   "p2": "motomu-sakai",
+   "start": "2026-12-17T12:30:00Z"
+  },
+  {
+   "p1": "lukas-wenig",
+   "p2": "vicky-pruim",
+   "start": "2026-12-13T19:00:00Z"
+  },
+  {
+   "p1": "dirk-van-duijvenbode",
+   "p2": "rudie-van-staden",
+   "start": "2026-12-17T12:30:00Z"
+  },
+  {
+   "p1": "raymond-van-barneveld",
+   "p2": "gemma-hayter",
+   "start": "2026-12-16T19:00:00Z"
+  },
+  {
+   "p1": "gerwyn-price",
+   "p2": "raymond-smith",
+   "start": "2026-12-17T19:00:00Z"
+  },
+  {
+   "p1": "alan-soutar",
+   "p2": "alexander-merkx",
+   "start": "2026-12-15T12:30:00Z"
+  },
+  {
+   "p1": "niko-springer",
+   "p2": "tom-bissell",
+   "start": "2026-12-16T19:00:00Z"
+  },
+  {
+   "p1": "brendan-dolan",
+   "p2": "ryuta-arihara",
+   "start": "2026-12-18T12:30:00Z"
+  },
+  {
+   "p1": "ryan-searle",
+   "p2": "tom-sykes",
+   "start": "2026-12-15T12:30:00Z"
+  },
+  {
+   "p1": "mickey-mansell",
+   "p2": "cam-crabtree",
+   "start": "2026-12-18T19:00:00Z"
+  },
+  {
+   "p1": "luke-woodhouse",
+   "p2": "ben-robb",
+   "start": "2026-12-19T19:00:00Z"
+  },
+  {
+   "p1": "richard-veenstra",
+   "p2": "man-lok-leung",
+   "start": "2026-12-19T12:30:00Z"
+  },
+  {
+   "p1": "michael-van-gerwen",
+   "p2": "jose-marques",
+   "start": "2026-12-18T19:00:00Z"
+  },
+  {
+   "p1": "keane-barry",
+   "p2": "fallon-sherrock",
+   "start": "2026-12-18T19:00:00Z"
+  },
+  {
+   "p1": "ryan-joyce",
+   "p2": "leon-weber",
+   "start": "2026-12-18T12:30:00Z"
+  },
+  {
+   "p1": "mike-de-decker",
+   "p2": "nitin-kumar",
+   "start": "2026-12-19T19:00:00Z"
+  },
+  {
+   "p1": "wessel-nijman",
+   "p2": "jamai-van-den-herik",
+   "start": "2026-12-12T12:30:00Z"
+  },
+  {
+   "p1": "max-hopp",
+   "p2": "greg-ritchie",
+   "start": "2026-12-11T19:00:00Z"
+  },
+  {
+   "p1": "damon-heta",
+   "p2": "anton-ostlund",
+   "start": "2026-12-15T19:00:00Z"
+  },
+  {
+   "p1": "dave-chisnall",
+   "p2": "lisa-ashton",
+   "start": "2026-12-19T12:30:00Z"
+  }
+ ],
+ "roundStart": {
+  "1": "2026-12-11T19:00:00Z",
+  "2": "2026-12-20T12:30:00Z",
+  "3": "2026-12-27T12:30:00Z",
+  "4": "2026-12-29T19:00:00Z",
+  "5": "2027-01-01T12:30:00Z",
+  "6": "2027-01-02T19:30:00Z",
+  "7": "2027-01-03T20:00:00Z"
+ }
+}
