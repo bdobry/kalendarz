@@ -105,6 +105,11 @@
   .cmt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
   .cmt-form { display: flex; gap: 8px; }
   .cmt-form input { padding: 9px 12px; background: var(--surface); }
+  .chat-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .chat-row .avatar { width: 24px; height: 24px; font-size: 13px; }
+  .udot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .udot.on { background: var(--accent); }
+  .rank-head { display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
   .msum { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
   .new { color: var(--accent); font-weight: 600; }
   nav.tabs button { position: relative; }
@@ -201,7 +206,7 @@ async function load() {
 }
 
 // ---------- comments and reactions ----------
-// Thread 0 is the league-wide one ("Szatnia"), the others belong to a match. `seen` remembers, per thread,
+// Thread 0 is the league-wide one ("Tematy zamykane"), the others belong to a match. `seen` remembers, per thread,
 // the newest comment this browser has shown.
 let seen = {};
 try { seen = JSON.parse(localStorage.getItem(LS.seen)) || {}; } catch {}
@@ -248,13 +253,13 @@ function socialBlock(m) {
 const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
 /** One-line entry on the ranking screen that opens the league-wide thread. */
 function chatCard() {
-  const last = S.comments.find(c => c.m === 0);
+  const last = S.comments.filter(c => c.m === 0).slice(0, 3);
   const fresh = unseen(0);
-  const preview = last
-    ? `<b>${last.u === S.me.id ? 'Ty' : esc(userById(last.u)?.name || '?')}:</b> ${esc(last.text)}`
-    : 'Nikt jeszcze nic nie napisał — zacznij.';
-  return `<button class="card pad row" style="width:100%;text-align:left" data-act="chat"><span class="rule-icon">💬</span>
-    <span class="grow"><span style="display:block;font-weight:600">Szatnia ${fresh ? `<span class="new small">· ${newLabel(fresh)}</span>` : ''}</span><span class="small muted ellipsis" style="display:block">${preview}</span></span><span class="muted">›</span></button>`;
+  const rows = last.map(c => `<span class="chat-row"><i class="udot ${isNew(c) ? 'on' : ''}"></i><span class="avatar">${av(userById(c.u)?.avatar)}</span>
+    <span class="grow ellipsis small"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="${isNew(c) ? '' : 'muted'}">${esc(c.text)}</span></span><span class="muted" style="font-size:11px;flex:none">${fmtAgo(c.at)}</span></span>`).join('');
+  return `<button class="card pad" style="width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:9px" data-act="chat">
+    <span class="row"><span class="grow" style="font-weight:600">💬 Tematy zamykane</span>${fresh ? `<span class="new small">${newLabel(fresh)}</span>` : ''}<span class="muted">›</span></span>
+    ${rows || '<span class="small muted">Nikt jeszcze nic nie napisał. Załóż pierwszy temat.</span>'}</button>`;
 }
 
 // ---------- squad draft ----------
@@ -404,6 +409,7 @@ function viewRank() {
     const d = !r && s.prevRank != null ? s.prevRank - s.rank : 0;
     return d ? `<span class="move ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : '';
   };
+  const hasMove = rows.some(s => s.prevRank != null);
   const list = rows.map(s => `
     <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
       <span class="rank">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}</span>
@@ -419,7 +425,8 @@ function viewRank() {
         <div style="text-align:right"><div class="tiny">${r ? S.rounds[r].name : 'Punkty'}</div><div class="num" style="font-size:20px">${fmtPts(val(me))}</div></div></div>
       ${chatCard()}
       ${chips}
-      <div class="card list">${list}</div>
+      <div class="card list"><div class="rank-head tiny"><span class="rank">#</span><span class="grow">Gracz · w grze · kapitan</span><span>${r ? 'Pkt w rundzie' : `Pkt${hasMove ? ' · ost. dzień' : ''}`}</span></div>${list}</div>
+      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread ? ` 👑 lider${withSquad.length >= 3 ? ', 🥄 ostatnie miejsce' : ''}.` : ''} Dotknij gracza, żeby zobaczyć jego skład.</p>
     </div>`;
 }
 
@@ -629,7 +636,7 @@ function renderSheet() {
       const m = S.matches.find(x => x.id === c.m);
       return `<button class="item" data-act="goto-match" data-id="${c.m}"><span class="tiny" style="display:block">${esc(matchLabel(m))} · ${fmtAgo(c.at)}</span><span class="small ellipsis" style="display:block"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}:</b> ${esc(c.text)}</span></button>`;
     }).join('');
-    return sheetWrap('💬 Szatnia', `<div class="stack">${commentForm(0, 'Napisz coś do wszystkich')}
+    return sheetWrap('💬 Tematy zamykane', `<div class="stack">${commentForm(0, 'Napisz coś do wszystkich')}
       ${own.length ? `<div class="card pad" style="display:grid;gap:14px">${own.map(commentHtml).join('')}</div>` : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}
       ${fromMatches ? `<section><div class="tiny" style="margin:0 2px 6px">Ostatnio pod meczami</div><div class="card list">${fromMatches}</div></section>` : ''}</div>`);
   }
