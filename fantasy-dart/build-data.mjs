@@ -98,8 +98,12 @@ const count = {}; for (const p of players) count[p.cat] = (count[p.cat] || 0) + 
 console.error('categories', count, 'debutants', players.filter(p => p.debut).map(p => p.name).join(', '));
 console.error('roundStart', roundStart);
 
+// Free-licence thumbnails from Wikipedia (see fetch-images.mjs), keyed by display name.
+const images = fs.existsSync(`${dir}/images.json`)
+  ? Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(`${dir}/images.json`, 'utf8'))).map(([n, u]) => [n, u.split('?')[0]]))
+  : {};
 const data = {
-  players: players.map(({ id, name, country, seed, cat }) => ({ id, name, country, seed, cat })),
+  players: players.map(({ id, name, country, seed, cat }) => ({ id, name, country, seed, cat, img: images[name] || null })),
   r1: r1.map(({ p1, p2, start }) => ({ p1, p2, start })),
   roundStart,
 };

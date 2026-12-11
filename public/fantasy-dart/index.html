@@ -48,6 +48,8 @@
   .avatars button { aspect-ratio: 1; font-size: 22px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--line); }
   .avatars button[aria-pressed=true] { border-color: var(--accent); background: #10261e; }
   .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-size: 18px; flex: none; }
+  .face { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--surface2); border: 1px solid var(--line); flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .face.gone { filter: grayscale(1); opacity: .55; }
   .rank { width: 22px; text-align: center; color: var(--muted); font-weight: 600; flex: none; }
   .me { background: #101a16; }
   .chip { display: inline-block; padding: 6px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; white-space: nowrap; color: var(--muted); }
@@ -59,12 +61,12 @@
   .banner.warn { border-color: #5c4a1f; background: #1f1a0f; }
   .tag { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--surface2); color: var(--muted); letter-spacing: .03em; flex: none; }
   .tag.out { color: var(--bad); background: #2a1515; }
-  .role { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); flex: none; }
+  .role { width: 29px; height: 29px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); flex: none; }
   .role.c[aria-pressed=true] { background: var(--gold); color: #2a1f00; border-color: var(--gold); }
   .role.v[aria-pressed=true] { background: var(--silver); color: #10161d; border-color: var(--silver); }
   .role:disabled { cursor: default; }
   .role.static { display: grid; place-items: center; }
-  .x { width: 30px; height: 30px; color: var(--muted); font-size: 18px; flex: none; }
+  .x { width: 24px; height: 30px; color: var(--muted); font-size: 18px; flex: none; }
   .slot-empty { padding: 12px 14px; width: 100%; text-align: left; color: var(--accent); font-weight: 600; }
   .savebar { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); padding: 10px 14px; background: linear-gradient(transparent, var(--bg) 35%); z-index: 5; }
   .savebar > div { max-width: 532px; margin: 0 auto; }
@@ -111,7 +113,7 @@ const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft' };
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'rank', round: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false };
+const ui = { tab: 'rank', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -200,6 +202,10 @@ function playerNote(p) {
   if (m.round === 1) return `${fmtShort(m.start)} · vs ${P(opp).name}`;
   return `${S.rounds[m.round].name}: ${opp ? 'vs ' + P(opp).name : 'czeka na rywala'}`;
 }
+const initials = name => { const w = name.split(/[\s-]+/).filter(Boolean); return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+const face = p => p.img
+  ? `<img class="face ${p.out ? 'gone' : ''}" src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-initials="${esc(initials(p.name))}">`
+  : `<span class="face ${p.out ? 'gone' : ''}">${esc(initials(p.name))}</span>`;
 const seedTag = p => (p.seed ? `<span class="tag">#${p.seed}</span>` : '');
 
 // ---------- views ----------
@@ -232,14 +238,14 @@ function viewAuth() {
       <div><p class="tiny" style="margin-bottom:6px">Twój kod gracza</p><input type="text" name="code" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" required></div>
       <button class="btn">Zaloguj</button>
     </form>
-    <p class="center small" style="margin-top:16px"><button class="link" data-act="auth" data-id="join">Nie mam kodu — dołączam</button></p>`;
+    <button class="btn ghost" style="margin-top:12px" data-act="auth" data-id="join">Nie mam kodu — dołączam</button>`;
   return `${hero}
     <form class="card pad stack" data-form="register">
-      <div><p class="tiny" style="margin-bottom:6px">Imię / ksywka</p><input type="text" name="name" maxlength="20" placeholder="np. Bartek" autocomplete="off" required minlength="2" value="${esc(ui.nameInput || '')}"></div>
+      <div><p class="tiny" style="margin-bottom:6px">Imię / ksywka</p><input type="text" name="name" maxlength="20" placeholder="np. Chlejton" autocomplete="off" required minlength="2" value="${esc(ui.nameInput || '')}"></div>
       <div><p class="tiny" style="margin-bottom:6px">Avatar</p>${avatarGrid(ui.avatar)}</div>
       <button class="btn">Dołącz do ligi</button>
     </form>
-    <p class="center small" style="margin-top:16px"><button class="link" data-act="auth" data-id="login">Mam już kod</button></p>
+    <button class="btn ghost" style="margin-top:12px" data-act="auth" data-id="login">Mam już kod — zaloguj się</button>
     <p class="center small muted" style="margin-top:10px">Graczy w lidze: ${S.standings.length}</p>`;
 }
 
@@ -254,21 +260,37 @@ function viewCode() {
 }
 
 function viewRank() {
-  const me = S.standings.find(s => s.id === S.me.id);
-  const rows = S.standings.map(s => `
+  const r = ui.rankRound; // null = whole tournament
+  const val = s => (r ? s.byRound[r] || 0 : s.total);
+  const rows = [...S.standings].sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, 'pl'));
+  const rankOf = new Map();
+  rows.forEach((s, i) => rankOf.set(s.id, i > 0 && val(rows[i - 1]) === val(s) ? rankOf.get(rows[i - 1].id) : i + 1));
+  const me = rows.find(s => s.id === S.me.id);
+  const played = Object.keys(S.rounds).filter(k => S.matches.some(m => m.round == k && m.done));
+  const chips = played.length
+    ? `<div class="chips"><button class="chip" data-act="rank-round" data-id="" aria-pressed="${!r}">Ogółem</button>${played.map(k => `<button class="chip" data-act="rank-round" data-id="${k}" aria-pressed="${r == k}">${S.rounds[k].name}</button>`).join('')}</div>` : '';
+  const sub = s => {
+    const sq = s.id === S.me.id ? S.me.squad : s.squad;
+    if (!s.hasSquad) return 'bez składu';
+    if (!sq) return 'skład ukryty do startu sesji';
+    const cap = P(sq.captain);
+    return `w grze ${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(-1)[0]}`;
+  };
+  const list = rows.map(s => `
     <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
-      <span class="rank">${s.rank}</span><span class="avatar">${esc(s.avatar)}</span>
-      <span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}${s.hasSquad ? '' : ' <span class="muted small">· bez składu</span>'}</span>
-      <span class="num">${fmtPts(s.total)}</span>
+      <span class="rank">${rankOf.get(s.id)}</span><span class="avatar">${esc(s.avatar)}</span>
+      <span class="grow"><span class="ellipsis" style="display:block">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
+      <span class="num">${fmtPts(val(s))}</span>
     </button>`).join('');
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy</span></header>
     <div class="stack">
       ${!S.me.squad ? `<button class="banner warn" style="width:100%;text-align:left" data-act="tab" data-id="squad">Nie masz jeszcze składu — <span class="link">wybierz zawodników</span>.</button>` : ''}
       ${windowBanner()}
       <div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${esc(S.me.avatar)}</span>
-        <div class="grow"><div class="tiny">Twoje miejsce</div><div style="font-size:20px;font-weight:700">${me.rank}. <span class="muted" style="font-weight:400;font-size:15px">z ${S.standings.length}</span></div></div>
-        <div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(me.total)}</div></div></div>
-      <div class="card list">${rows}</div>
+        <div class="grow"><div class="tiny">Twoje miejsce</div><div style="font-size:20px;font-weight:700">${rankOf.get(me.id)}. <span class="muted" style="font-weight:400;font-size:15px">z ${rows.length}</span></div></div>
+        <div style="text-align:right"><div class="tiny">${r ? S.rounds[r].name : 'Punkty'}</div><div class="num" style="font-size:20px">${fmtPts(val(me))}</div></div></div>
+      ${chips}
+      <div class="card list">${list}</div>
     </div>`;
 }
 
@@ -284,9 +306,10 @@ function squadRow(pid, squad, opts = {}) {
     ? `<button class="role ${r}" data-act="role" data-role="${r}" data-id="${pid}" aria-pressed="${squad[r === 'c' ? 'captain' : 'vice'] === pid}">${letter}</button>`
     : (squad[r === 'c' ? 'captain' : 'vice'] === pid ? `<span class="role ${r} static" aria-pressed="true">${letter}</span>` : '');
   const pts = opts.byPlayer ? opts.byPlayer[pid] : null;
-  return `<div class="item row">
-    <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600;${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${esc(p.name)}</span>${seedTag(p)}${opts.isNew ? '<span class="tag" style="color:var(--accent)">NOWY</span>' : ''}</div>
-      <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${esc(playerNote(p))}</div></div>
+  return `<div class="item row" style="gap:8px">
+    ${face(p)}
+    <div class="grow"><div style="font-weight:600;line-height:1.25;${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${esc(p.name)}${opts.isNew ? ' <span class="tag" style="color:var(--accent)">NOWY</span>' : ''}</div>
+      <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${p.seed ? `<span class="muted">#${p.seed} · </span>` : ''}${esc(playerNote(p))}</div></div>
     ${pts != null ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}
     ${role('c', 'C')}${role('v', 'V')}
     ${edit ? `<button class="x" data-act="remove" data-id="${pid}" aria-label="Usuń">×</button>` : ''}
@@ -316,9 +339,9 @@ function viewSquad() {
   }
   const err = editable() ? draftError() : null;
   const dirty = editable() && draftDirty();
-  const save = editable() ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
+  const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
-    <div class="stack" style="padding-bottom:${editable() ? 64 : 0}px">${banner}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
+    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
     ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
 }
 
@@ -392,7 +415,7 @@ function viewMore() {
         <p><b>Dołączasz później?</b> Pierwszy skład zapiszesz w dowolnym momencie, ale punkty lecą dopiero od kolejnych sesji.</p>
         <p><b>Cudze składy</b> widać dopiero od startu pierwszej sesji, w której grały.</p></div></section>
       <button class="btn ghost" data-act="admin">Panel admina</button>
-      <p class="small muted center">Liga prywatna, bez związku z PDC.</p>
+      <p class="small muted center">Liga prywatna, bez związku z PDC. Zdjęcia zawodników: Wikimedia Commons.</p>
     </div>`;
 }
 
@@ -412,6 +435,7 @@ function renderSheet() {
     const rows = players.map(p => {
       const blocked = p.out && !base.includes(p.id);
       return `<button class="item row" data-act="choose" data-id="${p.id}" ${blocked ? 'disabled style="opacity:.45"' : ''}>
+        ${face(p)}
         <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${esc(p.name)}</span>${seedTag(p)}<span class="tiny">${p.country}</span></div>
         <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${esc(playerNote(p))}</div></div>
         <span class="num small ${cls(p.pts)}">${p.pts ? signed(p.pts) + ' pkt' : ''}</span></button>`;
@@ -470,6 +494,7 @@ const actions = {
   avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
   'code-done': () => { ui.newCode = null; ui.tab = 'squad'; render(); },
+  'rank-round': id => { ui.rankRound = id ? Number(id) : null; render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); render(); },
   user: id => { if (Number(id) === S.me.id) { ui.tab = 'squad'; render(); } else { ui.sheet = { type: 'user', id: Number(id) }; render(); } },
@@ -589,6 +614,15 @@ document.addEventListener('input', e => {
   tmp.innerHTML = renderSheet();
   $('#pick-list').innerHTML = tmp.querySelector('#pick-list').innerHTML;
 });
+
+// A thumbnail that fails to load falls back to initials.
+document.addEventListener('error', e => {
+  const el = e.target;
+  if (el.tagName !== 'IMG' || !el.classList.contains('face')) return;
+  const span = document.createElement('span');
+  span.className = el.className; span.textContent = el.dataset.initials;
+  el.replaceWith(span);
+}, true);
 
 // Refresh quietly while the page is open, without clobbering an unsaved draft or an open form.
 setInterval(() => { if (!document.hidden && S && !ui.sheet && !ui.editProfile && !ui.newCode && S.me) load(); }, 60000);

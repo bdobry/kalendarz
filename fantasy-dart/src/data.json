@@ -5,896 +5,1024 @@
    "name": "Luke Littler",
    "country": "ENG",
    "seed": 1,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93168.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93168.jpg"
   },
   {
    "id": "gian-van-veen",
    "name": "Gian van Veen",
    "country": "NED",
    "seed": 2,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93102.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93102.jpg"
   },
   {
    "id": "gerwyn-price",
    "name": "Gerwyn Price",
    "country": "WAL",
    "seed": 3,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93167.jpg/250px-2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93167.jpg"
   },
   {
    "id": "luke-humphries",
    "name": "Luke Humphries",
    "country": "ENG",
    "seed": 4,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93049.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93049.jpg"
   },
   {
    "id": "jonny-clayton",
    "name": "Jonny Clayton",
    "country": "WAL",
    "seed": 5,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93028_%28cropped%29.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93028_%28cropped%29.jpg"
   },
   {
    "id": "michael-van-gerwen",
    "name": "Michael van Gerwen",
    "country": "NED",
    "seed": 6,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93136.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93136.jpg"
   },
   {
    "id": "ross-smith",
    "name": "Ross Smith",
    "country": "ENG",
    "seed": 7,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/RossSmithEC25.png/250px-RossSmithEC25.png"
   },
   {
    "id": "james-wade",
    "name": "James Wade",
    "country": "ENG",
    "seed": 8,
-   "cat": "fav"
+   "cat": "fav",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/2022-06-13_Play-offs_%282022_Premier_League_Darts%29_by_Sandro_Halank%E2%80%93073.jpg/250px-2022-06-13_Play-offs_%282022_Premier_League_Darts%29_by_Sandro_Halank%E2%80%93073.jpg"
   },
   {
    "id": "nathan-aspinall",
    "name": "Nathan Aspinall",
    "country": "ENG",
    "seed": 9,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93016.jpg/250px-2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93016.jpg"
   },
   {
    "id": "stephen-bunting",
    "name": "Stephen Bunting",
    "country": "ENG",
    "seed": 10,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93056.jpg/250px-2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93056.jpg"
   },
   {
    "id": "wessel-nijman",
    "name": "Wessel Nijman",
    "country": "NED",
    "seed": 11,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Wessel_Nijman_2025_World_Matchplay.png/250px-Wessel_Nijman_2025_World_Matchplay.png"
   },
   {
    "id": "martin-schindler",
    "name": "Martin Schindler",
    "country": "GER",
    "seed": 12,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Martin_Schindler_2024_3.png/250px-Martin_Schindler_2024_3.png"
   },
   {
    "id": "josh-rock",
    "name": "Josh Rock",
    "country": "NIR",
    "seed": 13,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93130.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93130.jpg"
   },
   {
    "id": "ryan-searle",
    "name": "Ryan Searle",
    "country": "ENG",
    "seed": 14,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Ryan_Searle_2025.png/250px-Ryan_Searle_2025.png"
   },
   {
    "id": "danny-noppert",
    "name": "Danny Noppert",
    "country": "NED",
    "seed": 15,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Danny_Noppert_2025.png/250px-Danny_Noppert_2025.png"
   },
   {
    "id": "chris-dobey",
    "name": "Chris Dobey",
    "country": "ENG",
    "seed": 16,
-   "cat": "con"
+   "cat": "con",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93158.jpg/250px-2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93158.jpg"
   },
   {
    "id": "kevin-doets",
    "name": "Kevin Doets",
    "country": "NED",
    "seed": 17,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Kevin_Doets_2026.png/250px-Kevin_Doets_2026.png"
   },
   {
    "id": "gary-anderson",
    "name": "Gary Anderson",
    "country": "SCO",
    "seed": 18,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Gary_Anderson_2024_%28cropped%29.png/250px-Gary_Anderson_2024_%28cropped%29.png"
   },
   {
    "id": "luke-woodhouse",
    "name": "Luke Woodhouse",
    "country": "ENG",
    "seed": 19,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Luke_Woodhouse_WDC_2024.png/250px-Luke_Woodhouse_WDC_2024.png"
   },
   {
    "id": "jermaine-wattimena",
    "name": "Jermaine Wattimena",
    "country": "NED",
    "seed": 20,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Jermaine_Wattimena_Grand_Slam_2024.png/250px-Jermaine_Wattimena_Grand_Slam_2024.png"
   },
   {
    "id": "krzysztof-ratajski",
    "name": "Krzysztof Ratajski",
    "country": "POL",
    "seed": 21,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Michael_van_Gerwen_6-5_Krzysztof_Ratajski_-_Krzysztof_Ratajski_-_2019251191220_2019-09-08_PDC_European_Darts_Matchplay_-_1685_-_AK8I9902_%28cropped%29_%28cropped%29.jpg/250px-Michael_van_Gerwen_6-5_Krzysztof_Ratajski_-_Krzysztof_Ratajski_-_2019251191220_2019-09-08_PDC_European_Darts_Matchplay_-_1685_-_AK8I9902_%28cropped%29_%28cropped%29.jpg"
   },
   {
    "id": "damon-heta",
    "name": "Damon Heta",
    "country": "AUS",
    "seed": 22,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Damon_Heta_2025.png/250px-Damon_Heta_2025.png"
   },
   {
    "id": "dirk-van-duijvenbode",
    "name": "Dirk van Duijvenbode",
    "country": "NED",
    "seed": 23,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Dirk_van_Duijvenbode_%28cropped%29.jpg/250px-Dirk_van_Duijvenbode_%28cropped%29.jpg"
   },
   {
    "id": "rob-cross",
    "name": "Rob Cross",
    "country": "ENG",
    "seed": 24,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93100.jpg/250px-2025-04-03_Premier_League_Darts_Berlin_2025_by_Sandro_Halank%E2%80%93100.jpg"
   },
   {
    "id": "cameron-menzies",
    "name": "Cameron Menzies",
    "country": "SCO",
    "seed": 25,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Cameron_Menzies_2026.png/250px-Cameron_Menzies_2026.png"
   },
   {
    "id": "niels-zonneveld",
    "name": "Niels Zonneveld",
    "country": "NED",
    "seed": 26,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Niels_Zonneveld_2026.png/250px-Niels_Zonneveld_2026.png"
   },
   {
    "id": "ryan-joyce",
    "name": "Ryan Joyce",
    "country": "ENG",
    "seed": 27,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Ryan_Joyce_2025_European_Championship.png/250px-Ryan_Joyce_2025_European_Championship.png"
   },
   {
    "id": "andrew-gilding",
    "name": "Andrew Gilding",
    "country": "ENG",
    "seed": 28,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Andrew_Gilding_2025_World_Matchplay.png/250px-Andrew_Gilding_2025_World_Matchplay.png"
   },
   {
    "id": "william-o-connor",
    "name": "William O'Connor",
    "country": "IRL",
    "seed": 29,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/William_O%27Connor_%28darts_player%29_%28cropped%29.jpg/250px-William_O%27Connor_%28darts_player%29_%28cropped%29.jpg"
   },
   {
    "id": "niko-springer",
    "name": "Niko Springer",
    "country": "GER",
    "seed": 30,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Niko_Springer_Dezember_2024.jpg/250px-Niko_Springer_Dezember_2024.jpg"
   },
   {
    "id": "daryl-gurney",
    "name": "Daryl Gurney",
    "country": "NIR",
    "seed": 31,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Daryl_Gurney_2019_PDC_European_Darts_Matchplay_%28cropped%29.jpg/250px-Daryl_Gurney_2019_PDC_European_Darts_Matchplay_%28cropped%29.jpg"
   },
   {
    "id": "joe-cullen",
    "name": "Joe Cullen",
    "country": "ENG",
    "seed": 32,
-   "cat": "otw"
+   "cat": "otw",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/2022-06-13_Play-offs_%282022_Premier_League_Darts%29_by_Sandro_Halank%E2%80%93053.jpg/250px-2022-06-13_Play-offs_%282022_Premier_League_Darts%29_by_Sandro_Halank%E2%80%93053.jpg"
   },
   {
    "id": "dave-chisnall",
    "name": "Dave Chisnall",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Dave_Chisnall_6-2_Ryan_Meikle_-_Dave_Chisnall_-_2019250131009_2019-09-07_PDC_European_Darts_Matchplay_-_0068_-_B70I6438_%28cropped%29.jpg/250px-Dave_Chisnall_6-2_Ryan_Meikle_-_Dave_Chisnall_-_2019250131009_2019-09-07_PDC_European_Darts_Matchplay_-_0068_-_B70I6438_%28cropped%29.jpg"
   },
   {
    "id": "ricardo-pietreczko",
    "name": "Ricardo Pietreczko",
    "country": "GER",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Ricardo_Pietreczko_2025_%28cropped%29.png/250px-Ricardo_Pietreczko_2025_%28cropped%29.png"
   },
   {
    "id": "mike-de-decker",
    "name": "Mike De Decker",
    "country": "BEL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Mike_de_Decker_2024.png/250px-Mike_de_Decker_2024.png"
   },
   {
    "id": "peter-wright",
    "name": "Peter Wright",
    "country": "SCO",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Peter_Wright_2025.png/250px-Peter_Wright_2025.png"
   },
   {
    "id": "michael-smith",
    "name": "Michael Smith",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Michael_Smith_6-3_Steve_Lennon_-_Michael_Smith_-_2019249215712_2019-09-06_PDC_European_Darts_Matchplay_-_1108_-_B70I6125_%28cropped%29.jpg/250px-Michael_Smith_6-3_Steve_Lennon_-_Michael_Smith_-_2019249215712_2019-09-06_PDC_European_Darts_Matchplay_-_1108_-_B70I6125_%28cropped%29.jpg"
   },
   {
    "id": "karel-sedlacek",
    "name": "Karel Sedláček",
    "country": "CZE",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Karel_Sedlacek_2025.png/250px-Karel_Sedlacek_2025.png"
   },
   {
    "id": "justin-hood",
    "name": "Justin Hood",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Justin_Hood.png/250px-Justin_Hood.png"
   },
   {
    "id": "jeffrey-de-graaf",
    "name": "Jeffrey de Graaf",
    "country": "SWE",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Jeffrey_de_Graaf_-_2024-12-29.png/250px-Jeffrey_de_Graaf_-_2024-12-29.png"
   },
   {
    "id": "cristo-reyes",
    "name": "Cristo Reyes",
    "country": "ESP",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "sebastian-bialecki",
    "name": "Sebastian Białecki",
    "country": "POL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "kim-huybrechts",
    "name": "Kim Huybrechts",
    "country": "BEL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Robert_Thornton_5-6_Kim_Huybrechts_-_Kim_Huybrechts_-_2019249214611_2019-09-06_PDC_European_Darts_Matchplay_-_0892_-_AK8I7790_%28cropped%29.jpg/250px-Robert_Thornton_5-6_Kim_Huybrechts_-_Kim_Huybrechts_-_2019249214611_2019-09-06_PDC_European_Darts_Matchplay_-_0892_-_AK8I7790_%28cropped%29.jpg"
   },
   {
    "id": "beau-greaves",
    "name": "Beau Greaves",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Beau_Greaves_2026.png/250px-Beau_Greaves_2026.png"
   },
   {
    "id": "maik-kuivenhoven",
    "name": "Maik Kuivenhoven",
    "country": "NED",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Maik_Kuivenhoven_2019-09-06_PDC_European_Darts_Matchplay_%28cropped%29.jpg/250px-Maik_Kuivenhoven_2019-09-06_PDC_European_Darts_Matchplay_%28cropped%29.jpg"
   },
   {
    "id": "charlie-manby",
    "name": "Charlie Manby",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "richard-veenstra",
    "name": "Richard Veenstra",
    "country": "NED",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Richard_veenstra-1520889677.jpeg/250px-Richard_veenstra-1520889677.jpeg"
   },
   {
    "id": "tom-bissell",
    "name": "Tom Bissell",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "mickey-mansell",
    "name": "Mickey Mansell",
    "country": "IRL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Mickey_Mansell.png/250px-Mickey_Mansell.png"
   },
   {
    "id": "brendan-dolan",
    "name": "Brendan Dolan",
    "country": "IRL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/BrendanDolan2019.jpg/250px-BrendanDolan2019.jpg"
   },
   {
    "id": "tom-sykes",
    "name": "Tom Sykes",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Tom_Sykes.png/250px-Tom_Sykes.png"
   },
   {
    "id": "mensur-suljovic",
    "name": "Mensur Suljović",
    "country": "AUT",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Mensur_Suljovic_and_Rowby-John_Rodriguez_%28cropped%29.png/250px-Mensur_Suljovic_and_Rowby-John_Rodriguez_%28cropped%29.png"
   },
   {
    "id": "tommy-morris",
    "name": "Tommy Morris",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Tommy_Morris.png/250px-Tommy_Morris.png"
   },
   {
    "id": "rob-owen",
    "name": "Rob Owen",
    "country": "WAL",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Robert_Owen.png/250px-Robert_Owen.png"
   },
   {
    "id": "gabriel-clemens",
    "name": "Gabriel Clemens",
    "country": "GER",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Gabriel_Clemens_2023_%28cropped%29.jpg/250px-Gabriel_Clemens_2023_%28cropped%29.jpg"
   },
   {
    "id": "max-hopp",
    "name": "Max Hopp",
    "country": "GER",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93123.jpg/250px-2026-03-26_Premier_League_Darts_%E2%80%93_Night_8_%E2%80%93_Berlin_2026_by_Sandro_Halank%E2%80%93123.jpg"
   },
   {
    "id": "keane-barry",
    "name": "Keane Barry",
    "country": "IRL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Keane_Barry_2025_%28cropped%29.png/250px-Keane_Barry_2025_%28cropped%29.png"
   },
   {
    "id": "bradley-brooks",
    "name": "Bradley Brooks",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Bradley_Brooks_2019-09-07_PDC_European_Darts_Matchplay_%28cropped%29.jpg/250px-Bradley_Brooks_2019-09-07_PDC_European_Darts_Matchplay_%28cropped%29.jpg"
   },
   {
    "id": "callan-rydz",
    "name": "Callan Rydz",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Callan_Rydz_2024.png/250px-Callan_Rydz_2024.png"
   },
   {
    "id": "james-hurrell",
    "name": "James Hurrell",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/James_Hurrell.png/250px-James_Hurrell.png"
   },
   {
    "id": "connor-scutt",
    "name": "Connor Scutt",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Connor_Scutt_PC.png/250px-Connor_Scutt_PC.png"
   },
   {
    "id": "joe-hunt",
    "name": "Joe Hunt",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "madars-razma",
    "name": "Madars Razma",
    "country": "LVA",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Madars_Razma_2.png/250px-Madars_Razma_2.png"
   },
   {
    "id": "alan-soutar",
    "name": "Alan Soutar",
    "country": "SCO",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Alan_Soutar_2026_2.png/250px-Alan_Soutar_2026_2.png"
   },
   {
    "id": "darius-labanauskas",
    "name": "Darius Labanauskas",
    "country": "LTU",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "scott-williams",
    "name": "Scott Williams",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Scott_Williams_2024.png/250px-Scott_Williams_2024.png"
   },
   {
    "id": "ritchie-edhouse",
    "name": "Ritchie Edhouse",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Ritchie_Edhouse_2024_2.png/250px-Ritchie_Edhouse_2024_2.png"
   },
   {
    "id": "christian-kist",
    "name": "Christian Kist",
    "country": "NED",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Christian_Kist_-_TOTO_Dutch_Open_Darts_2023.jpg/250px-Christian_Kist_-_TOTO_Dutch_Open_Darts_2023.jpg"
   },
   {
    "id": "mario-vandenbogaerde",
    "name": "Mario Vandenbogaerde",
    "country": "BEL",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Mario_Vandenbogaerde.png/250px-Mario_Vandenbogaerde.png"
   },
   {
    "id": "darryl-pilgrim",
    "name": "Darryl Pilgrim",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "jimmy-van-schie",
    "name": "Jimmy van Schie",
    "country": "NED",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Jimmy_van_Schie_%28cropped%29.png/250px-Jimmy_van_Schie_%28cropped%29.png"
   },
   {
    "id": "ian-white",
    "name": "Ian White",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Ian_White_-_2017-09-10_PDC_German_Darts_Grand_Prix_%28cropped%29.jpg/250px-Ian_White_-_2017-09-10_PDC_German_Darts_Grand_Prix_%28cropped%29.jpg"
   },
   {
    "id": "raymond-van-barneveld",
    "name": "Raymond van Barneveld",
    "country": "NED",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Raymond_van_Barneveld_in_2019.png/250px-Raymond_van_Barneveld_in_2019.png"
   },
   {
    "id": "lukas-wenig",
    "name": "Lukas Wenig",
    "country": "GER",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "jim-long",
    "name": "Jim Long",
    "country": "CAN",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "adam-gawlas",
    "name": "Adam Gawlas",
    "country": "CZE",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Adam_Gawlas.jpg/250px-Adam_Gawlas.jpg"
   },
   {
    "id": "alexander-merkx",
    "name": "Alexander Merkx",
    "country": "NED",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Alexander_Merkx.png/250px-Alexander_Merkx.png"
   },
   {
    "id": "owen-bates",
    "name": "Owen Bates",
    "country": "ENG",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": null
   },
   {
    "id": "jurjen-van-der-velde",
    "name": "Jurjen van der Velde",
    "country": "NED",
    "seed": null,
-   "cat": "out"
+   "cat": "out",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Jurjen_van_der_Velde.png/250px-Jurjen_van_der_Velde.png"
   },
   {
    "id": "henry-coates",
    "name": "Henry Coates",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "ryuta-arihara",
    "name": "Ryuta Arihara",
    "country": "JPN",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "lisa-ashton",
    "name": "Lisa Ashton",
    "country": "ENG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Lisa_Ashton_2025.png/250px-Lisa_Ashton_2025.png"
   },
   {
    "id": "kaya-baysal",
    "name": "Kaya Baysal",
    "country": "TUR",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Kaya_Baysal.png/250px-Kaya_Baysal.png"
   },
   {
    "id": "andras-borbely",
    "name": "András Borbély",
    "country": "HUN",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "david-cameron",
    "name": "David Cameron",
    "country": "CAN",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "kam-weng-cheng",
    "name": "Kam Weng Cheng",
    "country": "MAC",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "derek-coulson",
    "name": "Derek Coulson",
    "country": "WAL",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "cam-crabtree",
    "name": "Cam Crabtree",
    "country": "ENG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "mal-cuming",
    "name": "Mal Cuming",
    "country": "AUS",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "cor-dekker",
    "name": "Cor Dekker",
    "country": "NOR",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "jack-drayton",
    "name": "Jack Drayton",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "ricky-evans",
    "name": "Ricky Evans",
    "country": "ENG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Ricky_Evans_2026.png/250px-Ricky_Evans_2026.png"
   },
   {
    "id": "david-fidler",
    "name": "David Fidler",
    "country": "CZE",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "brayden-hall",
    "name": "Brayden Hall",
    "country": "CAN",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "gemma-hayter",
    "name": "Gemma Hayter",
    "country": "ENG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "dawid-herberg",
    "name": "Dawid Herberg",
    "country": "POL",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "jamai-van-den-herik",
    "name": "Jamai van den Herik",
    "country": "NED",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "brody-klinge",
    "name": "Brody Klinge",
    "country": "AUS",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "daniel-klose",
    "name": "Daniel Klose",
    "country": "GER",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "stef-kosters",
    "name": "Stef Kosters",
    "country": "NED",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "paul-krohne",
    "name": "Paul Krohne",
    "country": "GER",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "fred-krueger",
    "name": "Fred Krueger",
    "country": "USA",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "nitin-kumar",
    "name": "Nitin Kumar",
    "country": "IND",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "daniel-larsson",
    "name": "Daniel Larsson",
    "country": "SWE",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Daniel_Larsson_Darts_Actueel_2022.jpg/250px-Daniel_Larsson_Darts_Actueel_2022.jpg"
   },
   {
    "id": "lok-yin-lee",
    "name": "Lok Yin Lee",
    "country": "HKG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Lok_Yin_Lee_2024.jpg/250px-Lok_Yin_Lee_2024.jpg"
   },
   {
    "id": "man-lok-leung",
    "name": "Man Lok Leung",
    "country": "HKG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Hugo_Leung_%28cropped%29.jpg/250px-Hugo_Leung_%28cropped%29.jpg"
   },
   {
    "id": "jose-marques",
    "name": "José Marques",
    "country": "POR",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "gary-mawson",
    "name": "Gary Mawson",
    "country": "USA",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "david-munyua",
    "name": "David Munyua",
    "country": "KEN",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "haruki-muramatsu",
    "name": "Haruki Muramatsu",
    "country": "JPN",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "paolo-nebrida",
    "name": "Paolo Nebrida",
    "country": "PHL",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Paolo_Nebrida_-_22.12.2024.png/250px-Paolo_Nebrida_-_22.12.2024.png"
   },
   {
    "id": "anton-ostlund",
    "name": "Anton Östlund",
    "country": "SWE",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "christian-perez",
    "name": "Christian Perez",
    "country": "PHI",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "vicky-pruim",
    "name": "Vicky Pruim",
    "country": "SWE",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "greg-ritchie",
    "name": "Greg Ritchie",
    "country": "SCO",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "ben-robb",
    "name": "Ben Robb",
    "country": "NZL",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "rusty-jake-rodriguez",
    "name": "Rusty-Jake Rodriguez",
    "country": "AUT",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "motomu-sakai",
    "name": "Motomu Sakai",
    "country": "JPN",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "jesus-salate",
    "name": "Jesús Salate",
    "country": "ARG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "archie-self",
    "name": "Archie Self",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "adam-sevada",
    "name": "Adam Sevada",
    "country": "USA",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "fallon-sherrock",
    "name": "Fallon Sherrock",
    "country": "ENG",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Fallon_Sherrock_-_2022_%28cropped%29.jpg/250px-Fallon_Sherrock_-_2022_%28cropped%29.jpg"
   },
   {
    "id": "raymond-smith",
    "name": "Raymond Smith",
    "country": "AUS",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "rudie-van-staden",
    "name": "Rudie van Staden",
    "country": "RSA",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "leon-weber",
    "name": "Leon Weber",
    "country": "GER",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "lihao-wen",
    "name": "Lihao Wen",
    "country": "CHN",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": null
   },
   {
    "id": "carl-wilson",
    "name": "Carl Wilson",
    "country": "ENG",
    "seed": null,
-   "cat": "deb"
+   "cat": "deb",
+   "img": null
   },
   {
    "id": "jeffrey-de-zwaan",
    "name": "Jeffrey de Zwaan",
    "country": "NED",
    "seed": null,
-   "cat": "long"
+   "cat": "long",
+   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Jeffrey_de_Zwaan_PDC_European_Darts_Matchplay_2019_%28cropped%29.jpg/250px-Jeffrey_de_Zwaan_PDC_European_Darts_Matchplay_2019_%28cropped%29.jpg"
   }
  ],
  "r1": [
