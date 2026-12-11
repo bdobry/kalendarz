@@ -15,13 +15,28 @@ const AVATARS = [
   '🦍', '🐐', '🐒', '🦧', '🦆', '🦝', '🦥', '🐷', '🐔', '🦖', '🦀', '🐌', '🦞', '🐝', '🍆', '🌭',
   '🥒', '🧀', '🥔', '🌵', '🍌', '🥑', '🔥', '💎', '🧨', '🎲', '🎸', '🛸', '⚡', '🍳', '80', '🧻',
 ];
-const REACTIONS = ['🔥', '😂', '💀', '🤡', '🫡', '🍳', '👏', '😭'];
+const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭'];
 const MAX_COMMENT = 280;
 const COMMENTS_SHOWN = 200;
 const MATCH_IDS = new Set(buildMatches(data, {}).map(m => m.id));
 const cleanComment = v => (typeof v === 'string'
   ? [...v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').replace(/\n{3,}/g, '\n\n').trim()].slice(0, MAX_COMMENT).join('')
   : '');
+// Planned start of every first-round match: a session plays its matches in schedule order, about an hour apart.
+// Display only (scoring uses the session start); the `schedule` table overrides it with the published time.
+const PLANNED = {};
+{
+  const sessions = {};
+  data.r1.forEach((m, k) => (sessions[m.start] ||= []).push({ id: 101 + k, no: m.no }));
+  for (const [start, ms] of Object.entries(sessions)) {
+    ms.sort((a, b) => a.no - b.no).forEach((m, i) => { PLANNED[m.id] = new Date(Date.parse(start) + (5 + 60 * i) * 60000).toISOString(); });
+  }
+}
+// "on" = page open in the last couple of minutes, "day" = seen in the last 24 hours.
+const presence = (iso, now) => { const age = iso ? now - Date.parse(iso) : Infinity; return age < 150e3 ? 'on' : age < 864e5 ? 'day' : 'off'; };
+const touch = (env, token, now) => env.DB.prepare('UPDATE users SET last_seen = ? WHERE token = ? AND (last_seen IS NULL OR last_seen < ?)')
+  .bind(new Date(now).toISOString(), token, new Date(now - 45e3).toISOString());
+const bearer = req => (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
 // Open pages poll /api/rev and reload only when this counter has moved.
 const bumpRev = env => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rev', '1') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1");
 const AVATAR_TAKEN = 'Ten avatar jest już zajęty — wybierz inny.';
@@ -46,14 +61,15 @@ const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b 
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
 async function loadLeague(env) {
-  const [users, squads, results, settings, champs, comments, reactions] = await env.DB.batch([
-    env.DB.prepare('SELECT id, name, avatar, code, token FROM users ORDER BY id'),
+  const [users, squads, results, settings, champs, comments, reactions, schedule] = await env.DB.batch([
+    env.DB.prepare('SELECT id, name, avatar, code, token, last_seen FROM users ORDER BY id'),
     env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
     env.DB.prepare('SELECT match_id, s1, s2, stats, updated_at FROM results'),
     env.DB.prepare('SELECT key, value FROM settings'),
     env.DB.prepare('SELECT user_id, player FROM champ_picks'),
     env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
     env.DB.prepare('SELECT target, user_id, emoji FROM reactions'),
+    env.DB.prepare('SELECT match_id, planned FROM schedule'),
   ]);
   const set = Object.fromEntries(settings.results.map(r => [r.key, r.value]));
   const resultMap = Object.fromEntries(results.results.map(r => [r.match_id, { s1: r.s1, s2: r.s2, stats: JSON.parse(r.stats) }]));
@@ -69,7 +85,8 @@ async function loadLeague(env) {
     comments: comments.results.map(c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at })),
     reactions: reactions.results.map(r => ({ t: r.target, u: r.user_id, e: r.emoji })),
   };
-  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, rev: Number(set.rev || 0) };
+  const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
+  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0) };
 }
 
 function buildState(league, me, now) {
@@ -88,6 +105,9 @@ function buildState(league, me, now) {
   const outMatches = matches.map(m => {
     const o = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, start: m.start, done: m.done, s1: m.s1, s2: m.s2 };
     if (m.p1 || m.p2) o.owners = matchOwners(m, users, versions, now, visibleSquad);
+    // planned start of this very match; plannedExact = taken from the published schedule, not estimated
+    o.planned = league.planned[m.id] || PLANNED[m.id] || null;
+    o.plannedExact = !!league.planned[m.id];
     if (m.done) {
       o.stats = m.stats;
       o.partial = !statsComplete(m.stats.p1) || !statsComplete(m.stats.p2);
@@ -111,6 +131,7 @@ function buildState(league, me, now) {
     return {
       id: u.id, name: u.name, avatar: u.avatar, total: score.total + bonus, byPlayer: score.byPlayer, byRound: score.byRound,
       hasSquad: vs.length > 0,
+      presence: me && me.id === u.id ? 'on' : presence(u.last_seen, now),
       squad: shown ? { picks: shown.picks, captain: shown.captain, vice: shown.vice } : null,
       champ: showChamp ? champ[u.id] : null, hasChamp: !!champ[u.id], champBonus: bonus,
       gain: prevRank ? score.total + bonus - prevRank[u.id].total : null,
@@ -154,7 +175,7 @@ const deleteComment = (env, id) => env.DB.batch([
 ]);
 
 async function auth(req, env) {
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const token = bearer(req);
   if (!token) return null;
   return env.DB.prepare('SELECT id, name, avatar, code FROM users WHERE token = ?').bind(token).first();
 }
@@ -170,12 +191,19 @@ async function handle(req, env) {
 
   if (route === 'GET /api/state') {
     const [league, me] = await Promise.all([loadLeague(env), auth(req, env)]);
+    if (me) await touch(env, bearer(req), now).run();
     return json(buildState(league, me, now));
   }
 
   if (route === 'GET /api/rev') {
-    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'").first();
-    return json({ rev: Number(row?.value || 0) });
+    // The poll doubles as the "I am here" signal for the online dots.
+    const token = bearer(req);
+    if (token) await touch(env, token, now).run();
+    const [rev, seen] = await env.DB.batch([
+      env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'"),
+      env.DB.prepare('SELECT id, last_seen FROM users'),
+    ]);
+    return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])) });
   }
 
   if (route === 'POST /api/comment') {
@@ -346,6 +374,21 @@ async function handle(req, env) {
         bumpRev(env),
       ]);
       return json({ ok: true });
+    }
+
+    // Body: { times: { "<matchId>": "<ISO time>", ... } } — the published start of single matches (display only).
+    if (route === 'POST /api/admin/schedule') {
+      const entries = Object.entries(body.times || {});
+      if (!entries.length) return fail('Podaj pole "times".');
+      for (const [id, iso] of entries) {
+        if (!MATCH_IDS.has(Number(id))) return fail(`Nie ma meczu o id ${id}.`);
+        if (typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fail(`Zła data dla meczu ${id}.`);
+      }
+      await env.DB.batch([
+        ...entries.map(([id, iso]) => env.DB.prepare('INSERT INTO schedule (match_id, planned) VALUES (?, ?) ON CONFLICT(match_id) DO UPDATE SET planned = excluded.planned').bind(Number(id), new Date(iso).toISOString())),
+        bumpRev(env),
+      ]);
+      return json({ ok: true, saved: entries.length });
     }
 
     if (route === 'POST /api/admin/comment/delete') {

@@ -105,6 +105,11 @@
   .cmt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
   .cmt-form { display: flex; gap: 8px; }
   .cmt-form input { padding: 9px 12px; background: var(--surface); }
+  .avatar { position: relative; }
+  .pres { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--surface); background: #4b5361; }
+  .pres.on { background: var(--accent); } .pres.day { background: var(--gold); }
+  .match .when { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .flag { width: 18px; height: 13px; object-fit: cover; border-radius: 2px; flex: none; vertical-align: -1px; margin-right: 6px; box-shadow: 0 0 0 1px var(--line); }
   .chat-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .chat-row .avatar { width: 24px; height: 24px; font-size: 13px; }
   .udot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
@@ -168,6 +173,14 @@ const cls = n => (n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted');
 const fmtTime = iso => new Date(iso).toLocaleString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtShort = iso => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const fmtAgo = iso => { const d = new Date(iso), t = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : `${d.getDate()}.${d.getMonth() + 1} ${t}`; };
+const fmtHM = iso => new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const dayLabel = iso => {
+  const d = new Date(iso), n = new Date();
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
+  return diff === 0 ? 'dziś' : diff === 1 ? 'jutro' : d.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+};
+/** When a single match is planned: an estimate ("ok.") unless the published time is known. */
+const plannedLabel = (m, withDay) => (m.planned ? `${withDay ? dayLabel(m.planned) + ', ' : ''}${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : '');
 const P = id => S.players.find(p => p.id === id);
 const catOf = id => S.cats.find(c => c.id === id);
 
@@ -197,13 +210,39 @@ async function load() {
     const untouched = !!(S && S.me && ui.draft && !draftDirty());
     S = state;
     if (S.me && (!ui.draft || untouched)) initDraft();
-    if (ui.round == null) ui.round = (S.matches.find(m => !m.done) || S.matches[S.matches.length - 1]).round;
+    if (ui.round == null) ui.round = currentRound();
+    if (!navReady) { history.replaceState(navState(), ''); navReady = true; }
     if (S.me && openThread() != null) markSeen(openThread());
   } catch (e) {
     if (!S) { $('#app').innerHTML = `<p class="center muted" style="padding-top:30vh">Nie udało się połączyć z ligą.<br>${esc(e.message)}</p><p class="center" style="margin-top:16px"><button class="btn sm ghost" data-act="reload">Spróbuj ponownie</button></p>`; return; }
   }
   render();
 }
+
+/** The stage that is on right now: the latest one that has started, or the next one once all its matches are finished. */
+function currentRound() {
+  const rounds = Object.keys(S.rounds).map(Number).sort((a, b) => a - b);
+  const started = rounds.filter(r => Date.parse(S.roundStart[r]) <= Date.now());
+  const r = started.length ? started[started.length - 1] : rounds[0];
+  const finished = S.matches.filter(m => m.round === r).every(m => m.done);
+  return finished && rounds.includes(r + 1) ? r + 1 : r;
+}
+
+// ---------- back button ----------
+// Every tab change and every opened sheet is a history entry, so the browser's "back" (or the swipe on a phone)
+// closes the sheet or returns to the previous tab instead of leaving the page.
+const navState = () => ({ tab: ui.tab, sheet: ui.sheet });
+let navReady = false;
+function goTab(id) { if (ui.tab === id && !ui.sheet) return; ui.tab = id; ui.sheet = null; history.pushState(navState(), ''); }
+function openSheet(sheet) { ui.sheet = sheet; history.pushState(navState(), ''); }
+function closeSheet() { if (!ui.sheet) return; ui.sheet = null; ui.adminMatch = null; if (history.state && history.state.sheet) history.back(); }
+window.addEventListener('popstate', e => {
+  if (!S) return;
+  const st = e.state || { tab: 'rank', sheet: null };
+  ui.tab = st.tab || 'rank'; ui.sheet = st.sheet || null; ui.adminMatch = null; ui.editProfile = false; ui.reactFor = null;
+  if (S.me && ui.sheet && ui.sheet.type === 'chat') markSeen(0);
+  render();
+});
 
 // ---------- comments and reactions ----------
 // Thread 0 is the league-wide one ("Tematy zamykane"), the others belong to a match. `seen` remembers, per thread,
@@ -321,6 +360,11 @@ const currentOwners = pid => S.standings.map(s => {
   const sq = s.id === S.me.id ? S.me.squad : s.squad;
   return sq && sq.picks.includes(pid) ? { id: s.id, role: sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null } : null;
 }).filter(Boolean);
+// Darts country codes -> flag images (flagcdn.com); the home nations have their own flags.
+const FLAGS = { ARG: 'ar', AUS: 'au', AUT: 'at', BEL: 'be', CAN: 'ca', CHN: 'cn', CZE: 'cz', ENG: 'gb-eng', ESP: 'es', GER: 'de', HKG: 'hk', HUN: 'hu', IND: 'in', IRL: 'ie', JPN: 'jp', KEN: 'ke', LTU: 'lt', LVA: 'lv', MAC: 'mo', NED: 'nl', NIR: 'gb-nir', NOR: 'no', NZL: 'nz', PHI: 'ph', PHL: 'ph', POL: 'pl', POR: 'pt', RSA: 'za', SCO: 'gb-sct', SWE: 'se', TUR: 'tr', USA: 'us', WAL: 'gb-wls' };
+const flag = p => (FLAGS[p.country]
+  ? `<img class="flag" src="https://flagcdn.com/w20/${FLAGS[p.country]}.png" srcset="https://flagcdn.com/w40/${FLAGS[p.country]}.png 2x" alt="${p.country}" title="${p.country}" loading="lazy">`
+  : `<span class="tiny" style="margin-right:6px">${p.country}</span>`);
 const seedTag = p => (p.seed ? `<span class="tag">#${p.seed}</span>` : '');
 
 // ---------- views ----------
@@ -412,11 +456,11 @@ function viewRank() {
   const hasMove = rows.some(s => s.prevRank != null);
   const list = rows.map(s => `
     <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
-      <span class="rank">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}</span>
+      <span class="rank">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}<i class="pres ${s.presence || 'off'}"></i></span>
       <span class="grow"><span class="ellipsis" style="display:block">${esc(s.name)}${badge(s)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
       <span style="text-align:right"><span class="num" style="display:block">${fmtPts(val(s))}</span>${!r && s.gain ? `<span class="small ${cls(s.gain)}" style="display:block;font-size:11px">${signed(s.gain)}</span>` : ''}</span>
     </button>`).join('');
-  return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy</span></header>
+  return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
     <div class="stack">
       ${!S.me.squad ? `<button class="banner warn" style="width:100%;text-align:left" data-act="tab" data-id="squad">Nie masz jeszcze składu — <span class="link">wybierz zawodników</span>.</button>` : ''}
       ${windowBanner()}
@@ -426,7 +470,7 @@ function viewRank() {
       ${chatCard()}
       ${chips}
       <div class="card list"><div class="rank-head tiny"><span class="rank">#</span><span class="grow">Gracz · w grze · kapitan</span><span>${r ? 'Pkt w rundzie' : `Pkt${hasMove ? ' · ost. dzień' : ''}`}</span></div>${list}</div>
-      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread ? ` 👑 lider${withSquad.length >= 3 ? ', 🥄 ostatnie miejsce' : ''}.` : ''} Dotknij gracza, żeby zobaczyć jego skład.</p>
+      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread ? ` 👑 lider${withSquad.length >= 3 ? ', 🥄 ostatnie miejsce' : ''}.` : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego skład.</p>
     </div>`;
 }
 
@@ -444,7 +488,7 @@ function squadRow(pid, squad, opts = {}) {
   const pts = opts.byPlayer ? opts.byPlayer[pid] : null;
   return `<div class="item row" style="gap:8px">
     ${face(p)}
-    <div class="grow"><div style="font-weight:600;line-height:1.25;${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${esc(p.name)}${opts.isNew ? ' <span class="tag" style="color:var(--accent)">NOWY</span>' : ''}</div>
+    <div class="grow"><div style="font-weight:600;line-height:1.25;${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${flag(p)}${esc(p.name)}${opts.isNew ? ' <span class="tag" style="color:var(--accent)">NOWY</span>' : ''}</div>
       <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${p.seed ? `<span class="muted">#${p.seed} · </span>` : ''}${esc(playerNote(p))}</div></div>
     ${pts != null ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}
     ${role('c', 'C')}${role('v', 'V')}
@@ -486,7 +530,7 @@ function champCard(pid, opts = {}) {
   const p = pid && P(pid);
   const scale = `półfinał +${cp.semi} · finał +${cp.final} · mistrz +${cp.winner}`;
   const left = p ? face(p) : '<span class="face" style="font-size:18px">🏆</span>';
-  const title = p ? `<span style="${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${esc(p.name)}</span>` : (opts.edit ? 'Wybierz swojego mistrza' : (opts.hidden ? 'Ukryty do blokady składów' : 'Brak typu'));
+  const title = p ? `<span style="${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${flag(p)}${esc(p.name)}</span>` : (opts.edit ? 'Wybierz swojego mistrza' : (opts.hidden ? 'Ukryty do blokady składów' : 'Brak typu'));
   const right = opts.edit ? `<button class="btn sm ghost" data-act="champ-pick">${p ? 'Zmień' : 'Wybierz'}</button>` : (opts.bonus ? `<span class="num pos">${signed(opts.bonus)}</span>` : (p ? '<span class="muted">🔒</span>' : ''));
   return `<div class="card pad row" style="gap:10px">${left}<div class="grow"><div class="tiny">🏆 Typ na mistrza</div><div style="font-weight:600">${title}</div><div class="small muted">${p && p.out ? '<span class="neg">odpadł</span>' : scale}</div></div>${right}</div>`;
 }
@@ -510,12 +554,14 @@ function viewMatches() {
   const mine = new Set(S.me.squad ? S.me.squad.picks : []);
   const freshRounds = new Set(S.comments.filter(c => c.m !== 0 && isNew(c)).map(c => Math.floor(c.m / 100)));
   const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}${freshRounds.has(Number(r)) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : ''}</button>`).join('');
-  const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id);
+  const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id);
   const groups = new Map();
   for (const m of list) { const k = ui.round == 1 ? m.start : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
-  const name = (pid, m) => pid ? `<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
+  const name = (pid, m) => pid ? `${flag(P(pid))}<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
   const card = m => {
-    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span><span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span></div>`; };
+    // An unplayed match shows its planned start where the score will be.
+    const when = !m.done && m.planned ? `<span class="when">${plannedLabel(m, ui.round != 1)}</span>` : '';
+    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span>${when && side === 'p1' ? when : `<span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span>`}</div>`; };
     const open = ui.openMatch === m.id;
     const detail = open ? (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
     const by = reactionsOf('m' + m.id);
@@ -527,9 +573,28 @@ function viewMatches() {
   const sections = [...groups.entries()].map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${fmtTime(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
-    <div class="stack"><div class="chips">${chips}</div>
+    <div class="stack">${nextMineCard()}<div class="chips">${chips}</div>
     ${ui.round != 1 ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${sections}
     <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik. Liczba po prawej to punkty fantasy za mecz. Dotknij meczu, żeby zareagować albo skomentować.</p></div>`;
+}
+
+/** The next match of a player from my squad, plus the two after it. */
+function nextMineCard() {
+  const picks = S.me.squad ? S.me.squad.picks : [];
+  if (!picks.length) return '';
+  const up = S.matches.filter(m => !m.done && (picks.includes(m.p1) || picks.includes(m.p2)))
+    .sort((a, b) => Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id);
+  if (!up.length) return '';
+  const pair = m => [m.p1, m.p2].map(id => (id ? `<span ${picks.includes(id) ? 'style="color:var(--accent);font-weight:600"' : ''}>${flag(P(id))}${esc(P(id).name)}</span>` : '<span class="muted">do ustalenia</span>')).join(' <span class="muted">vs</span> ');
+  const whenOf = m => {
+    if (!m.planned) return `${S.rounds[m.round].name}, od ${fmtTime(m.start)}`;
+    return Date.parse(m.planned) <= Date.now() ? `trwa albo zaraz się zacznie (plan: ${plannedLabel(m, true)})` : plannedLabel(m, true);
+  };
+  const [first, ...rest] = up;
+  const later = rest.slice(0, 2).map(m => `${esc([m.p1, m.p2].filter(id => picks.includes(id)).map(id => P(id).name.split(' ').slice(1).join(' ')).join(' i '))} — ${m.planned ? plannedLabel(m, true) : S.rounds[m.round].name.toLowerCase()}`).join(' · ');
+  return `<button class="card pad" style="width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:4px" data-act="goto-match" data-id="${first.id}">
+    <span class="tiny">Następny mecz Twojego zawodnika</span><span>${pair(first)}</span><span class="small" style="color:var(--gold)">${whenOf(first)}</span>
+    ${later ? `<span class="small muted ellipsis">Potem: ${later}</span>` : ''}</button>`;
 }
 
 function matchDetail(m) {
@@ -623,7 +688,7 @@ function renderSheet() {
       const blocked = p.out && !base.includes(p.id);
       return `<button class="item row" data-act="choose" data-id="${p.id}" ${blocked ? 'disabled style="opacity:.45"' : ''}>
         ${face(p)}
-        <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${esc(p.name)}</span>${seedTag(p)}<span class="tiny">${p.country}</span></div>
+        <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${flag(p)}${esc(p.name)}</span>${seedTag(p)}</div>
         <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${esc(playerNote(p))}</div></div>
         <span style="display:grid;justify-items:end;gap:3px">${p.pts ? `<span class="num small ${cls(p.pts)}">${signed(p.pts)} pkt</span>` : ''}${ownerChips(currentOwners(p.id), 4)}</span></button>`;
     }).join('');
@@ -644,7 +709,7 @@ function renderSheet() {
     const q = (sh.q || '').toLowerCase();
     const players = S.players.filter(p => !p.out && p.name.toLowerCase().includes(q)).sort((a, b) => (a.seed || 99) - (b.seed || 99) || a.name.localeCompare(b.name, 'pl'));
     const rows = players.map(p => `<button class="item row" data-act="champ-choose" data-id="${p.id}">${face(p)}
-      <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${esc(p.name)}</span>${seedTag(p)}<span class="tiny">${p.country}</span></div>
+      <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis" style="font-weight:600">${flag(p)}${esc(p.name)}</span>${seedTag(p)}</div>
       <div class="small muted ellipsis">${esc(playerNote(p))}</div></div>${p.id === S.me.champ ? '<span class="tag" style="color:var(--accent)">TWÓJ TYP</span>' : ''}</button>`).join('');
     return sheetWrap('🏆 Typ na mistrza', `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
   }
@@ -695,7 +760,7 @@ const sh_adminOk = () => !!adminKey;
 // ---------- actions ----------
 const actions = {
   reload: () => load(),
-  tab: id => { ui.tab = id; ui.editProfile = false; window.scrollTo(0, 0); render(); },
+  tab: id => { goTab(id); ui.editProfile = false; window.scrollTo(0, 0); render(); },
   auth: id => { ui.auth = id; render(); },
   avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
@@ -703,8 +768,8 @@ const actions = {
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
-  chat: () => { ui.sheet = { type: 'chat' }; ui.reactFor = null; markSeen(0); render(); },
-  'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
+  chat: () => { openSheet({ type: 'chat' }); ui.reactFor = null; markSeen(0); render(); },
+  'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
   'react-more': id => { ui.reactFor = id; render(); },
   react: async id => {
     const [target, emoji] = id.split('|');
@@ -718,19 +783,19 @@ const actions = {
     await (own ? api('/api/comment/delete', { id: Number(id) }) : adminApi('/api/admin/comment/delete', { id: Number(id) }));
     await load();
   },
-  user: id => { if (Number(id) === S.me.id) { ui.tab = 'squad'; render(); } else { ui.sheet = { type: 'user', id: Number(id) }; render(); } },
-  close: () => { ui.sheet = null; ui.adminMatch = null; render(); },
-  pick: id => { ui.sheet = { type: 'pick', cat: id, q: '' }; render(); },
+  user: id => { if (Number(id) === S.me.id) goTab('squad'); else openSheet({ type: 'user', id: Number(id) }); render(); },
+  close: () => { closeSheet(); render(); },
+  pick: id => { openSheet({ type: 'pick', cat: id, q: '' }); render(); },
   choose: id => {
     const c = catOf(P(id).cat);
     if (ui.draft.picks.filter(p => P(p).cat === c.id).length >= c.picks) return;
-    ui.draft.picks.push(id); persistDraft(); ui.sheet = null; render();
+    ui.draft.picks.push(id); persistDraft(); closeSheet(); render();
   },
-  'champ-pick': () => { ui.sheet = { type: 'champ', q: '' }; render(); },
+  'champ-pick': () => { openSheet({ type: 'champ', q: '' }); render(); },
   'champ-choose': async id => {
     if (Date.parse(S.now) >= Date.parse(S.lock) && !confirm(`Typ na mistrza: ${P(id).name}. Po zapisaniu już go nie zmienisz. Zapisać?`)) return;
     await api('/api/champion', { player: id });
-    ui.sheet = null;
+    closeSheet();
     await load();
     toast('Typ na mistrza zapisany');
   },
@@ -760,7 +825,7 @@ const actions = {
     if (!confirm(`Wylogować? Żeby wrócić, potrzebujesz kodu: ${S.me.code}`)) return;
     token = null; localStorage.removeItem(LS.token); ui.draft = null; ui.auth = 'login'; load();
   },
-  admin: () => { ui.sheet = { type: 'admin' }; render(); },
+  admin: () => { openSheet({ type: 'admin' }); render(); },
   'admin-match': id => { ui.adminMatch = Number(id); render(); document.querySelector('.sheet').scrollTo(0, 0); },
   'admin-back': () => { ui.adminMatch = null; render(); },
   'admin-logout': () => { adminKey = null; localStorage.removeItem(LS.admin); render(); },
@@ -855,19 +920,29 @@ document.addEventListener('input', e => {
 // A thumbnail that fails to load falls back to initials.
 document.addEventListener('error', e => {
   const el = e.target;
+  if (el.tagName === 'IMG' && el.classList.contains('flag')) { const t = document.createElement('span'); t.className = 'tiny'; t.style.marginRight = '6px'; t.textContent = el.alt; el.replaceWith(t); return; }
   if (el.tagName !== 'IMG' || !el.classList.contains('face')) return;
   const span = document.createElement('span');
   span.className = el.className; span.textContent = el.dataset.initials;
   el.replaceWith(span);
 }, true);
 
-// While the page is visible, ask every 30 s whether anything changed (one cheap request) and reload the
-// league only when it did — never over an open form, a picker or a comment that is being typed.
+// While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
+// online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
 const quiet = () => !document.hidden && S && (!ui.sheet || ui.sheet.type === 'chat') && !ui.editProfile && !ui.newCode && !ui.loading
   && !(document.activeElement && document.activeElement.matches('input'));
 setInterval(async () => {
-  if (!quiet() || !S.me) return;
-  try { const { rev } = await api('/api/rev'); if (rev !== S.rev && quiet()) load(); } catch {}
+  if (document.hidden || !S || !S.me) return;
+  try {
+    const r = await api('/api/rev');
+    if (r.rev !== S.rev) { if (quiet()) load(); return; }
+    let changed = false;
+    for (const u of S.standings) {
+      const p = u.id === S.me.id ? 'on' : r.presence[u.id] || 'off';
+      if (p !== u.presence) { u.presence = p; changed = true; }
+    }
+    if (changed && quiet()) render();
+  } catch {}
 }, 30000);
 document.addEventListener('visibilitychange', () => { if (quiet()) load(); });
 load();

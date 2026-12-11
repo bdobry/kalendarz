@@ -104,7 +104,8 @@ const images = fs.existsSync(`${dir}/images.json`)
   : {};
 const data = {
   players: players.map(({ id, name, country, seed, cat }) => ({ id, name, country, seed, cat, img: images[name] || null })),
-  r1: r1.map(({ p1, p2, start }) => ({ p1, p2, start })),
+  // `no` is the match number in the official schedule, i.e. the order of play within a session.
+  r1: r1.map(({ p1, p2, start, no }) => ({ p1, p2, start, no })),
   roundStart,
 };
 fs.writeFileSync(out, JSON.stringify(data, null, 1));

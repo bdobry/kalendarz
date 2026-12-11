@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS users (
   avatar TEXT NOT NULL,
   code TEXT NOT NULL UNIQUE,
   token TEXT NOT NULL UNIQUE,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  last_seen TEXT -- existing databases: ALTER TABLE users ADD COLUMN last_seen TEXT
 );
 -- Every save is a new row; scoring uses the version saved before each match started.
 CREATE TABLE IF NOT EXISTS squads (
@@ -45,4 +46,9 @@ CREATE TABLE IF NOT EXISTS reactions (
   user_id INTEGER NOT NULL,
   emoji TEXT NOT NULL,
   PRIMARY KEY (target, user_id, emoji)
+);
+-- Published start time of single matches (display only; scoring uses the session / round start).
+CREATE TABLE IF NOT EXISTS schedule (
+  match_id INTEGER PRIMARY KEY,
+  planned TEXT NOT NULL
 );
