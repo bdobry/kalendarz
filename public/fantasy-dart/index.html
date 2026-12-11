@@ -95,6 +95,24 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
   .field input { padding: 9px 10px; }
+  .rule-head { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .rule-icon { width: 34px; height: 34px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; font-size: 17px; flex: none; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .tile-n { font-size: 24px; font-weight: 800; line-height: 1; margin-bottom: 4px; color: var(--accent); }
+  .tile-n span { font-size: 14px; font-weight: 600; margin-left: 1px; }
+  .mult { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .mult > div { display: flex; gap: 10px; align-items: center; background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .score-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .pts { min-width: 44px; text-align: center; padding: 3px 8px; border-radius: 8px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .pts.plus { background: #10261e; color: var(--accent); }
+  .pts.minus { background: #2a1515; color: var(--bad); }
+  .tl { position: relative; display: grid; gap: 14px; }
+  .tl::before { content: ''; position: absolute; left: 16px; top: 10px; bottom: 10px; width: 2px; background: var(--line); }
+  .tl-step { display: flex; gap: 12px; align-items: center; position: relative; }
+  .tl-dot { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); border: 2px solid var(--line); display: grid; place-items: center; font-size: 15px; flex: none; z-index: 1; }
+  .tl-step.on .tl-dot { border-color: var(--accent); background: #10261e; }
+  .tl-step.past { opacity: .45; }
   .center { text-align: center; }
   .hero { padding: 36px 0 20px; text-align: center; }
   .hero .logo { font-size: 54px; line-height: 1; }
@@ -274,7 +292,7 @@ function viewRank() {
     if (!s.hasSquad) return 'bez składu';
     if (!sq) return 'skład ukryty do startu sesji';
     const cap = P(sq.captain);
-    return `w grze ${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(-1)[0]}`;
+    return `w grze ${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(1).join(' ')}`;
   };
   const list = rows.map(s => `
     <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
@@ -397,26 +415,56 @@ function viewMore() {
       </form>`
     : `<div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${esc(S.me.avatar)}</span><div class="grow"><div style="font-weight:700">${esc(S.me.name)}</div><div class="small muted">Kod: <span style="font-family:ui-monospace,monospace;color:var(--text)">${esc(S.me.code)}</span></div></div><button class="btn sm ghost" data-act="edit-profile">Edytuj</button></div>
        <div class="grid2"><button class="btn ghost" data-act="copy" data-id="${esc(S.me.code)}">Skopiuj kod</button><button class="btn ghost" data-act="logout">Wyloguj</button></div>`;
-  const pt = S.points;
-  const rules = [
-    ['Wygrany mecz', pt.win], ['Wygrany set', pt.setWon], ['Przegrany set', pt.setLost], ['Każde 180', pt.t180],
-    ['Checkout 100 lub więcej', pt.co100], ['Checkout 170 (dodatkowo)', pt.co170], ['Skuteczność checkoutów powyżej 66%', pt.coPctHigh],
-    ['Skuteczność checkoutów poniżej 33%', pt.coPctLow], ['Średnia meczu powyżej 99,9', pt.avg], ['9-darter', pt.nine],
-  ];
   return `<header class="top"><h1>Więcej</h1></header>
     <div class="stack">${profile}
-      <section><div class="tiny" style="margin:0 2px 6px">Punktacja</div><div class="card pad"><table>${rules.map(([l, v]) => `<tr><td>${l}</td><td class="num ${cls(v)}">${signed(v)}</td></tr>`).join('')}</table>
-        <p class="small muted" style="margin-top:10px">Kapitan (C) zdobywa punkty ×2, wicekapitan (V) ×1,5 — także ujemne.</p></div></section>
-      <section><div class="tiny" style="margin:0 2px 6px">Zasady</div><div class="card pad stack small">
-        <p><b>Skład:</b> 10 zawodników — ${S.cats.map(c => `${c.picks}× ${c.name} (${c.hint})`).join(', ')}.</p>
-        <p><b>Co się liczy:</b> mecz daje punkty, jeśli zawodnik był w Twoim zapisanym składzie przed startem sesji, w której grał.</p>
-        <p><b>Zmiany:</b> do ${fmtTime(S.lock)} skład można zmieniać dowolnie. Później tylko transfery: po 2 po 1. rundzie, po 2. rundzie i po 4. rundzie — od wpisania ostatniego wyniku etapu do startu kolejnego. Transfer tylko w tej samej kategorii, na zawodnika, który nie odpadł. Niewykorzystane transfery przepadają.</p>
-        <p><b>Kapitan:</b> kapitana i wicekapitana można zmieniać, gdy skład jest otwarty do edycji.</p>
-        <p><b>Dołączasz później?</b> Pierwszy skład zapiszesz w dowolnym momencie, ale punkty lecą dopiero od kolejnych sesji.</p>
-        <p><b>Cudze składy</b> widać dopiero od startu pierwszej sesji, w której grały.</p></div></section>
+      ${rulesHtml()}
       <button class="btn ghost" data-act="admin">Panel admina</button>
       <p class="small muted center">Liga prywatna, bez związku z PDC. Zdjęcia zawodników: Wikimedia Commons.</p>
     </div>`;
+}
+
+function rulesHtml() {
+  const pt = S.points;
+  const now = Date.parse(S.now);
+  const head = (icon, title, sub) => `<div class="rule-head"><span class="rule-icon">${icon}</span><div><div style="font-weight:700">${title}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div></div>`;
+  const pts = v => `<span class="pts ${v > 0 ? 'plus' : 'minus'}">${signed(v)}</span>`;
+  const group = (title, rows) => `<div class="tiny" style="margin:12px 0 4px">${title}</div>${rows.map(([l, v, note]) => `<div class="score-row"><span class="grow">${l}${note ? ` <span class="muted small">${note}</span>` : ''}</span>${pts(v)}</div>`).join('')}`;
+
+  const squad = `<div class="card pad">${head('🎯', 'Skład: 10 zawodników', 'z sześciu koszyków wg rankingu')}
+    <div class="tiles">${S.cats.map(c => `<div class="tile"><div class="tile-n">${c.picks}<span>×</span></div><div style="font-weight:600;font-size:13px">${c.name}</div><div class="muted" style="font-size:11px;line-height:1.3">${c.hint}</div></div>`).join('')}</div>
+    <div class="mult"><div><span class="role c static" aria-pressed="true">C</span><div><b>Kapitan</b><div class="small muted">punkty ×2</div></div></div>
+      <div><span class="role v static" aria-pressed="true">V</span><div><b>Wicekapitan</b><div class="small muted">punkty ×1,5</div></div></div></div>
+    <p class="small muted" style="margin-top:10px">Mnożnik działa też na punkty ujemne.</p></div>`;
+
+  const scoring = `<div class="card pad">${head('🧮', 'Punktacja', 'za każdy mecz zawodnika z Twojego składu')}
+    ${group('Wynik', [['Wygrany mecz', pt.win], ['Wygrany set', pt.setWon], ['Przegrany set', pt.setLost]])}
+    ${group('Rzuty', [['Każde 180', pt.t180], ['Checkout 100 lub więcej', pt.co100], ['Checkout 170', pt.co170, 'dodatkowo'], ['9-darter', pt.nine]])}
+    ${group('Statystyki meczu', [['Skuteczność checkoutów powyżej 66%', pt.coPctHigh], ['Skuteczność checkoutów poniżej 33%', pt.coPctLow], ['Średnia powyżej 99,9', pt.avg]])}</div>`;
+
+  // Timeline: free edits until the lock, then three transfer windows.
+  const lock = Date.parse(S.lock);
+  const steps = [
+    { icon: '✏️', title: 'Dowolne zmiany składu', when: `do ${fmtTime(S.lock)}`, from: 0, to: lock },
+    { icon: '🔒', title: 'Składy zablokowane', when: '1. runda', from: lock, to: Date.parse(S.roundStart[2]) },
+    ...[[1, 2], [2, 3], [4, 5]].map(([after, next]) => ({
+      icon: '🔁', title: `Okno transferowe: 2 transfery`, when: `po etapie „${S.rounds[after].name}” · do ${fmtTime(S.roundStart[next])}`,
+      active: !!S.window && S.window.after === after, past: now >= Date.parse(S.roundStart[next]),
+    })),
+    { icon: '🏆', title: 'Finał', when: fmtTime(S.roundStart[7]), from: Date.parse(S.roundStart[7]), to: Infinity },
+  ].map(st => ({ ...st, active: st.active ?? (now >= st.from && now < st.to && !S.window), past: st.past ?? now >= st.to }));
+  const timeline = `<div class="card pad">${head('🗓️', 'Kiedy można zmieniać skład', '')}
+    <div class="tl">${steps.map(st => `<div class="tl-step ${st.active ? 'on' : ''} ${st.past ? 'past' : ''}"><span class="tl-dot">${st.icon}</span><div><div style="font-weight:600">${st.title}${st.active ? ' <span class="tag" style="color:var(--accent)">TERAZ</span>' : ''}</div><div class="small muted">${st.when}</div></div></div>`).join('')}</div>
+    <p class="small muted" style="margin-top:10px">Okno otwiera się po wpisaniu ostatniego wyniku etapu. Kapitana i wice zmienisz zawsze, gdy skład jest otwarty.</p></div>`;
+
+  const facts = [
+    ['⏱️', 'Co się liczy', 'Mecz daje punkty, jeśli zawodnik był w Twoim zapisanym składzie przed startem sesji, w której grał.'],
+    ['↔️', 'Transfery', 'Tylko w tej samej kategorii i tylko na zawodnika, który nie odpadł. Niewykorzystane przepadają.'],
+    ['🆕', 'Dołączasz później?', 'Pierwszy skład zapiszesz w dowolnym momencie — punkty lecą od kolejnych sesji.'],
+    ['🙈', 'Cudze składy', 'Widać je dopiero od startu pierwszej sesji, w której grały.'],
+  ];
+  const good = `<div class="card list">${facts.map(([i, t, d]) => `<div class="item row" style="align-items:flex-start"><span class="rule-icon">${i}</span><div><div style="font-weight:600">${t}</div><div class="small muted">${d}</div></div></div>`).join('')}</div>`;
+
+  return `<section class="stack"><div class="tiny" style="margin:6px 2px -4px">Zasady</div>${squad}${scoring}${timeline}${good}</section>`;
 }
 
 // ---------- sheets ----------
