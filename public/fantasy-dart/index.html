@@ -156,6 +156,12 @@
   .cr-list { display: grid; gap: 4px; max-height: 34vh; overflow-y: auto; }
   .cmt-tail { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
   .cmt-rxs { margin-top: 4px; }
+  .cmt-line { display: flex; align-items: flex-end; min-width: 0; margin-top: 3px; }
+  .cmt-line > .cmt-tail { flex: none; margin-left: 6px; }
+  .bubble { min-width: 0; padding: 6px 11px; border-radius: 4px 16px 16px 16px; background: var(--surface2); border: 1px solid var(--line); }
+  .cmt.cont .bubble { border-radius: 16px; }
+  .cmt.cont .cmt-line { margin-top: -4px; }
+  .bubble.mine { background: #10261e; border-color: #1f5c45; }
   .cmt-x { width: 18px; height: 24px; color: var(--muted); font-size: 16px; line-height: 1; opacity: .7; }
   .cmt.cont { margin-top: -8px; }
   .cmt.cont > .avatar { visibility: hidden; height: 0; }
@@ -379,20 +385,23 @@ function showRxPop(target, btn) {
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left))}px`;
   pop.style.top = `${r.bottom + 6 + h > innerHeight - 70 && r.top - h - 6 > 8 ? r.top - h - 6 : r.bottom + 6}px`;
 }
-/** One comment; `cont` = a follow-up of the same author shortly after, drawn without avatar and name like in other chats. */
-function commentHtml(c, cont) {
+/** One comment; `bubbles` = text in a chat bubble; `cont` = a follow-up of the same author shortly after, drawn without avatar and name like in other chats. */
+function commentHtml(c, cont, bubbles) {
   const u = userById(c.u);
   const mine = c.u === S.me.id;
   const rxs = reactBar('c' + c.id, true, true);
+  const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}${cont && (mine || adminKey) ? `<button class="cmt-x" data-act="comment-del" data-id="${c.id}" title="usuń" aria-label="Usuń wiadomość">×</button>` : ''}</span>`;
   const del = mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : '';
   return `<div class="cmt ${cont ? 'cont' : ''}"><span class="avatar">${av(u?.avatar)}</span><div class="grow">
     ${cont ? '' : `<div class="small"><b>${mine ? 'Ty' : esc(u?.name || '?')}</b> <span class="muted cmt-when">${fmtAgo(c.at)}</span>${del}</div>`}
-    <div class="cmt-text" title="${fmtAgo(c.at)}">${richText(c.text)}<span class="cmt-tail">${plusBtn('c' + c.id, true)}${cont && del ? `<button class="cmt-x" data-act="comment-del" data-id="${c.id}" title="usuń" aria-label="Usuń wiadomość">×</button>` : ''}</span></div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
+    ${bubbles ? `<div class="cmt-line"><div class="cmt-text bubble ${mine ? 'mine' : ''}" title="${fmtAgo(c.at)}">${richText(c.text)}</div>${tail}</div>`
+      : `<div class="cmt-text" title="${fmtAgo(c.at)}">${richText(c.text)}${tail}</div>`}${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
 }
 const GROUP_GAP = 5 * 60e3;   // messages of one author closer than this share one header
-const commentsHtml = list => list.map((c, i) => {
+/** A thread; the league-wide chat draws messages in bubbles, the comments under a match without. */
+const commentsHtml = (list, bubbles) => list.map((c, i) => {
   const p = list[i - 1];
-  return commentHtml(c, !!p && p.u === c.u && Date.parse(c.at) - Date.parse(p.at) < GROUP_GAP);
+  return commentHtml(c, !!p && p.u === c.u && Date.parse(c.at) - Date.parse(p.at) < GROUP_GAP, bubbles);
 }).join('');
 const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}
   <form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
@@ -834,7 +843,7 @@ function renderSheet() {
     }).join('');
     const older = chatMore === false ? (own.length > 8 ? '<div class="chat-older">To już wszystko</div>' : '') : '<div class="chat-older">Ładowanie starszych…</div>';
     return sheetWrap('💬 Tematy zamykane', `${fromMatches ? `<section class="chat-recent"><div class="cr-head"><span class="tiny">📋 Ostatnio pod meczami</span>${recent.length > 1 ? `<button data-act="chat-recent">${ui.chatRecent ? 'zwiń' : `jeszcze ${recent.length - 1} ›`}</button>` : ''}</div><div class="cr-list">${fromMatches}</div></section>` : ''}
-      <div class="card pad chat-box" id="chat-box">${own.length ? older + commentsHtml(own) : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}</div>
+      <div class="card pad chat-box" id="chat-box">${own.length ? older + commentsHtml(own, true) : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}</div>
       <div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`, 'chat');
   }
   if (sh.type === 'champ') {
