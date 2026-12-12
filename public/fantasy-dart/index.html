@@ -405,12 +405,13 @@ function viewAuth() {
     </form>
     <button class="btn ghost" style="margin-top:12px" data-act="auth" data-id="join">Nie mam kodu — dołączam</button>`;
   return `${hero}
+    <button class="btn ghost" style="margin-bottom:12px" data-act="auth" data-id="login">Mam już kod — zaloguj się</button>
+    <p class="tiny" style="margin:0 0 6px 2px">Nowy gracz</p>
     <form class="card pad stack" data-form="register">
       <div><p class="tiny" style="margin-bottom:6px">Imię / ksywka</p><input type="text" name="name" maxlength="20" placeholder="np. Chlejton" autocomplete="off" required minlength="2" value="${esc(ui.nameInput || '')}"></div>
       <div><p class="tiny" style="margin-bottom:6px">Avatar</p>${avatarGrid(ui.avatar)}</div>
       <button class="btn">Dołącz do ligi</button>
     </form>
-    <button class="btn ghost" style="margin-top:12px" data-act="auth" data-id="login">Mam już kod — zaloguj się</button>
     <p class="center small muted" style="margin-top:10px">Graczy w lidze: ${S.standings.length}</p>`;
 }
 
