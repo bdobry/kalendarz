@@ -198,6 +198,8 @@
   .udot.on { background: var(--accent); }
   .rank-head { display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
   .all-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; text-align: left; }
+  .sec-split { display: flex; align-items: center; gap: 10px; padding-top: 10px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .sec-split::before, .sec-split::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .all-link .owners { padding-left: 0; }
   details.pl > summary { list-style: none; cursor: pointer; }
   details.pl > summary::-webkit-details-marker { display: none; }
@@ -701,16 +703,16 @@ function viewSquad() {
   const dirty = editable() && draftDirty();
   const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
-    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
-    ${formerPlayers(myRow, ui.draft.picks)}${allPlayersLink()}</div>${save}`;
+    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${allPlayersLink()}<div class="sec-split"><span>Twój skład</span></div>${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
+    ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
 }
 
 /** Entry point at the bottom of my squad: every player and who has them. */
 function allPlayersLink() {
   const picked = new Set(S.standings.flatMap(s => { const sq = s.id === S.me.id ? S.me.squad : s.squad; return sq ? sq.picks : []; }));
   const faces = S.standings.filter(s => s.id === S.me.id ? S.me.squad : s.squad).map(s => ({ id: s.id }));
-  return `<button class="card all-link" data-act="all-players"><span class="grow"><span style="display:block;font-weight:600">Wszyscy zawodnicy</span>
-    <span class="small muted">${picked.size ? `${picked.size} z ${S.players.length} w czyichś składach` : 'kto kogo wybrał'}</span></span>${ownerChips(faces, 4)}<span class="muted" style="font-size:18px">›</span></button>`;
+  return `<section><div class="tiny" style="margin:0 2px 6px">Cała liga</div><button class="card all-link" data-act="all-players"><span style="font-size:20px;flex:none">👥</span><span class="grow"><span style="display:block;font-weight:600">Wszyscy zawodnicy</span>
+    <span class="small muted ellipsis" style="display:block">${picked.size ? `kto kogo wybrał · ${picked.size}/${S.players.length}` : 'kto kogo wybrał'}</span></span>${ownerChips(faces, 4)}<span class="muted" style="font-size:18px">›</span></button></section>`;
 }
 
 /** Every player, grouped by category, with the avatars of the users who have them (gold ring: captain, silver: vice). */
