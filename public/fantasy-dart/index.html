@@ -96,6 +96,9 @@
   .match .sets { width: 18px; text-align: center; }
   .match .fp { width: 44px; text-align: right; font-size: 13px; }
   .social { background: var(--surface2); display: grid; gap: 10px; border-top: 1px solid var(--line); }
+  .social-top { display: flex; align-items: center; gap: 10px; }
+  .fs-link { margin-left: auto; flex: none; font-size: 12.5px; color: var(--muted); text-decoration: none; }
+  .fs-link:hover, .fs-link:focus-visible { color: var(--text); text-decoration: underline; }
   .rxs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .rx { height: 32px; min-width: 40px; padding: 0 9px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
   .rx { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -439,7 +442,9 @@ const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="em
 function socialBlock(m) {
   const by = reactionsOf('m' + m.id);
   const who = S.reactionEmoji.filter(e => by[e]).map(e => `${emo(e)} ${by[e].map(id => (id === S.me.id ? 'Ty' : esc(userById(id)?.name || '?'))).join(', ')}`).join(' · ');
-  return `<div class="pad social">${reactBar('m' + m.id)}${who ? `<div class="small muted">${who}</div>` : ''}
+  const a = P(m.p1), b = P(m.p2);
+  const fs = a?.fs && b?.fs ? `<a class="fs-link" href="https://www.flashscore.pl/mecz/dart/${a.fs}/${b.fs}/" target="_blank" rel="noopener">Flashscore ↗</a>` : '';
+  return `<div class="pad social"><div class="social-top">${reactBar('m' + m.id)}${fs}</div>${who ? `<div class="small muted">${who}</div>` : ''}
     ${commentsHtml(thread(m.id))}${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
 }
 const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
