@@ -95,10 +95,11 @@
   .match .sets { width: 18px; text-align: center; }
   .match .fp { width: 44px; text-align: right; font-size: 13px; }
   .social { background: var(--surface2); display: grid; gap: 10px; border-top: 1px solid var(--line); }
-  .rxs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rxs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .rx { height: 32px; min-width: 40px; padding: 0 9px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
   .rx { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
   .rx b { font-size: 12px; font-weight: 600; }
+  .rxsep { width: 1px; height: 20px; background: var(--muted); opacity: .5; margin: 0 3px; flex: none; }
   .rxtip { position: fixed; z-index: 40; max-width: min(280px, 92vw); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: pre-wrap; box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; }
   .rx.on { border-color: var(--accent); background: #10261e; color: var(--accent); }
   .rx.sm { height: 24px; min-width: 0; padding: 0 7px; font-size: 12px; }
@@ -269,10 +270,14 @@ function reactionsOf(target) {
 function reactBar(target, compact) {
   const by = reactionsOf(target);
   const all = !compact || ui.reactFor === target;
-  const pills = S.reactionEmoji.filter(e => all || by[e]).map(e => {
+  const pill = e => {
     const who = by[e] || [];
     return `<button class="rx ${compact ? 'sm' : ''} ${who.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}" title="${esc(who.map(id => userById(id)?.name || '?').join(', '))}">${e}${who.length ? `<b>${who.length}</b>` : ''}</button>`;
-  }).join('');
+  };
+  // Reactions already given come first (most popular on the left), then a divider and the rest.
+  const used = S.reactionEmoji.filter(e => by[e]).sort((a, b) => by[b].length - by[a].length);
+  const rest = all ? S.reactionEmoji.filter(e => !by[e]) : [];
+  const pills = used.map(pill).join('') + (used.length && rest.length ? '<i class="rxsep"></i>' : '') + rest.map(pill).join('');
   return `<div class="rxs">${pills}${compact && !all ? `<button class="rx sm" data-act="react-more" data-id="${target}" aria-label="Dodaj reakcję">＋</button>` : ''}</div>`;
 }
 function commentHtml(c) {
