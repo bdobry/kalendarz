@@ -100,10 +100,10 @@
   .rx { height: 32px; min-width: 40px; padding: 0 9px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
   .rx { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
   .rx b { font-size: 12px; font-weight: 600; }
-  .emote { height: 1.45em; width: auto; vertical-align: -.36em; border-radius: 3px; }
-  .rx .emote { height: 22px; vertical-align: middle; } .rx.sm .emote { height: 17px; }
-  .cmt-text .emote { height: 30px; vertical-align: -9px; } .msum .emote { height: 17px; vertical-align: -4px; }
-  .cemo { position: relative; display: inline-grid; place-items: center; width: 1em; height: 1em; font-size: 1.3em; line-height: 1; vertical-align: -.2em; border-radius: 22%; overflow: hidden; }
+  .emote { height: 1.45em; width: auto; vertical-align: middle; border-radius: 3px; }
+  .rx .emote { height: 22px; } .rx.sm .emote { height: 17px; }
+  .cmt-text .emote { height: 30px; } .msum .emote { height: 17px; }
+  .cemo { position: relative; display: inline-grid; place-items: center; width: 1em; height: 1em; font-size: 1.3em; line-height: 1; vertical-align: middle; border-radius: 22%; overflow: hidden; }
   .cemo b { font: 900 .5em/1 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: 0; }
   .cemo.t180 { background: radial-gradient(circle at 30% 22%, #ff6a5c, #b00020 75%); box-shadow: inset 0 0 0 .05em #ffd54a; }
   .cemo.t180 b { color: #ffe14d; text-shadow: 0 .05em 0 #6a0010, 0 0 .12em #000; animation: e-pop .45s ease-in-out infinite alternate, e-hue 1.6s linear infinite; }
@@ -111,15 +111,17 @@
   .cemo.t26 b { font-size: .56em; color: #aab4c8; text-shadow: 0 .05em 0 #000; transform: rotate(-9deg); animation: e-droop 1.8s ease-in-out infinite alternate; }
   .cemo.ph { border-radius: 50%; } .cemo.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cemo.ph i { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(#fff 50%, #dc143c 50%); -webkit-mask: radial-gradient(circle, transparent 61%, #000 62%); mask: radial-gradient(circle, transparent 61%, #000 62%); }
-  .avatar > .cemo { font-size: 1.86em; border-radius: 50%; vertical-align: 0; }
-  .rx .cemo { font-size: 22px; vertical-align: middle; } .rx.sm .cemo { font-size: 17px; }
-  .cmt-text .cemo { font-size: 30px; vertical-align: -9px; }
+  .avatar > .cemo { font-size: 1.86em; border-radius: 50%; }
+  .rx .cemo { font-size: 22px; } .rx.sm .cemo { font-size: 17px; }
+  .cmt-text .cemo { font-size: 30px; }
   @keyframes e-pop { from { transform: rotate(-8deg) scale(.92) } to { transform: rotate(-8deg) scale(1.12) } }
   @keyframes e-hue { to { filter: hue-rotate(360deg) } } @keyframes e-droop { to { transform: rotate(-9deg) translateY(.05em) } }
   @media (prefers-reduced-motion: reduce) { .cemo b { animation: none !important; } }
   .emo-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .emo-pick button { height: 34px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); display: inline-flex; align-items: center; }
   .emo-pick .emote { height: 24px; } .emo-pick .cemo { font-size: 24px; }
+  .rxpop { position: fixed; z-index: 35; width: min(318px, calc(100vw - 16px)); padding: 10px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0,0,0,.6); display: flex; flex-wrap: wrap; gap: 6px; }
+  .rxpop .rx { min-width: 42px; height: 36px; }
   .rxsep { width: 1px; height: 20px; background: var(--muted); opacity: .5; margin: 0 3px; flex: none; }
   .rxtip { position: fixed; z-index: 40; max-width: min(280px, 92vw); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: pre-wrap; box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; }
   .rx.on { border-color: var(--accent); background: #10261e; color: var(--accent); }
@@ -315,16 +317,25 @@ function reactionsOf(target) {
 }
 function reactBar(target, compact) {
   const by = reactionsOf(target);
-  const all = ui.reactFor === target;
-  const pill = e => {
-    const who = by[e] || [];
-    return `<button class="rx ${compact ? 'sm' : ''} ${who.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}" title="${esc(who.map(id => userById(id)?.name || '?').join(', '))}">${emo(e)}${who.length ? `<b>${who.length}</b>` : ''}</button>`;
-  };
-  // Reactions already given come first (most popular on the left), then a divider and the rest.
-  const used = S.reactionEmoji.filter(e => by[e]).sort((a, b) => by[b].length - by[a].length);
-  const rest = all ? S.reactionEmoji.filter(e => !by[e]) : [];
-  const pills = used.map(pill).join('') + (used.length && rest.length ? '<i class="rxsep"></i>' : '') + rest.map(pill).join('');
-  return `<div class="rxs">${pills}${all ? '' : `<button class="rx ${compact ? 'sm' : ''}" data-act="react-more" data-id="${target}" aria-label="Dodaj reakcję">＋</button>`}</div>`;
+  // Reactions already given, most popular first; "+" opens a small window with all of them.
+  const pills = S.reactionEmoji.filter(e => by[e]).sort((x, y) => by[y].length - by[x].length).map(e => {
+    const who = by[e];
+    return `<button class="rx ${compact ? 'sm' : ''} ${who.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}" title="${esc(who.map(id => userById(id)?.name || '?').join(', '))}">${emo(e)}<b>${who.length}</b></button>`;
+  }).join('');
+  return `<div class="rxs">${pills}<button class="rx ${compact ? 'sm' : ''}" data-act="react-more" data-id="${target}" aria-label="Dodaj reakcję">＋</button></div>`;
+}
+function hideRxPop() { document.querySelector('.rxpop')?.remove(); }
+/** The reaction picker: a small floating window next to the "+" that opened it. */
+function showRxPop(target, btn) {
+  hideRxPop();
+  const by = reactionsOf(target);
+  const pop = document.createElement('div');
+  pop.className = 'rxpop'; pop.dataset.for = target;
+  pop.innerHTML = S.reactionEmoji.map(e => `<button class="rx ${(by[e] || []).includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}">${emo(e)}</button>`).join('');
+  document.body.append(pop);
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left))}px`;
+  pop.style.top = `${r.bottom + 6 + h > innerHeight - 70 && r.top - h - 6 > 8 ? r.top - h - 6 : r.bottom + 6}px`;
 }
 function commentHtml(c) {
   const u = userById(c.u);
@@ -826,7 +837,7 @@ const actions = {
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
   chat: () => { openSheet({ type: 'chat' }); ui.reactFor = null; markSeen(0); render(); },
   'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
-  'react-more': id => { ui.reactFor = id; render(); },
+  'react-more': (id, el) => { if (document.querySelector('.rxpop')?.dataset.for === id) hideRxPop(); else showRxPop(id, el); },
   'emote-pick': id => { ui.emoFor = ui.emoFor === Number(id) ? null : Number(id); render(); },
   'emote-add': id => {
     const [mid, key] = id.split('|');
@@ -840,8 +851,8 @@ const actions = {
   },
   react: async id => {
     const [target, emoji] = id.split('|');
+    hideRxPop();
     await api('/api/react', { target, emoji });
-    ui.reactFor = null;
     await load();
   },
   'comment-del': async id => {
@@ -985,6 +996,7 @@ function showRxTip(el) {
 const cancelPress = () => clearTimeout(pressTimer);
 document.addEventListener('pointerdown', e => {
   cancelPress(); pressed = false; hideRxTip();
+  if (!e.target.closest('.rxpop, [data-act="react-more"]')) hideRxPop();
   const el = e.target.closest('.rx[data-act="react"]');
   if (!el) return;
   pressAt = [e.clientX, e.clientY];
@@ -993,7 +1005,8 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => { if (pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 10) cancelPress(); });
 document.addEventListener('pointerup', cancelPress);
 document.addEventListener('pointercancel', cancelPress);
-document.addEventListener('scroll', () => { cancelPress(); hideRxTip(); }, true);
+document.addEventListener('scroll', () => { cancelPress(); hideRxTip(); hideRxPop(); }, true);
+window.addEventListener('popstate', hideRxPop);
 // Android opens a context menu on a long press: show the names instead.
 document.addEventListener('contextmenu', e => {
   const el = e.target.closest('.rx[data-act="react"]');
