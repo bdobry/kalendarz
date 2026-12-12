@@ -197,6 +197,15 @@
   .chat-row .udot { position: absolute; left: -10px; top: 50%; margin-top: -3.5px; }
   .udot.on { background: var(--accent); }
   .rank-head { display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
+  .all-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; text-align: left; }
+  .all-link .owners { padding-left: 0; }
+  details.pl > summary { list-style: none; cursor: pointer; }
+  details.pl > summary::-webkit-details-marker { display: none; }
+  details.pl[open] > summary { background: var(--surface2); }
+  .pl-who { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 14px 12px 60px; background: var(--surface2); }
+  .pl-who span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; }
+  .pl-who .own { margin: 0; width: 19px; height: 19px; }
+  .pl-mine { color: var(--accent); }
   .msum { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
   .new { color: var(--accent); font-weight: 600; }
   nav.tabs button { position: relative; }
@@ -693,7 +702,48 @@ function viewSquad() {
   const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
     <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
-    ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
+    ${formerPlayers(myRow, ui.draft.picks)}${allPlayersLink()}</div>${save}`;
+}
+
+/** Entry point at the bottom of my squad: every player and who has them. */
+function allPlayersLink() {
+  const picked = new Set(S.standings.flatMap(s => { const sq = s.id === S.me.id ? S.me.squad : s.squad; return sq ? sq.picks : []; }));
+  const faces = S.standings.filter(s => s.id === S.me.id ? S.me.squad : s.squad).map(s => ({ id: s.id }));
+  return `<button class="card all-link" data-act="all-players"><span class="grow"><span style="display:block;font-weight:600">Wszyscy zawodnicy</span>
+    <span class="small muted">${picked.size ? `${picked.size} z ${S.players.length} w czyichś składach` : 'kto kogo wybrał'}</span></span>${ownerChips(faces, 4)}<span class="muted" style="font-size:18px">›</span></button>`;
+}
+
+/** Every player, grouped by category, with the avatars of the users who have them (gold ring: captain, silver: vice). */
+function allPlayersSheet(sh) {
+  const q = (sh.q || '').toLowerCase();
+  const f = sh.f || 'all';
+  const mine = new Set(S.me.squad ? S.me.squad.picks : []);
+  const hidden = S.standings.filter(s => s.id !== S.me.id && s.hasSquad && !s.squad).length;
+  const chips = [['all', 'Wszyscy'], ['picked', 'Wybrani'], ['free', 'Nikt'], ['mine', 'Moi']]
+    .map(([id, label]) => `<button class="chip" data-act="all-filter" data-id="${id}" aria-pressed="${f === id}">${label}</button>`).join('');
+  const sections = S.cats.map(c => {
+    const list = S.players.filter(p => p.cat === c.id && p.name.toLowerCase().includes(q))
+      .map(p => ({ p, own: currentOwners(p.id) }))
+      .filter(({ p, own }) => f === 'all' || (f === 'picked' ? own.length : f === 'free' ? !own.length : mine.has(p.id)))
+      .sort((a, b) => b.own.length - a.own.length || (b.p.pts || 0) - (a.p.pts || 0) || (a.p.seed || 99) - (b.p.seed || 99) || a.p.name.localeCompare(b.p.name, 'pl'));
+    if (!list.length) return '';
+    const total = S.players.filter(p => p.cat === c.id);
+    const rows = list.map(({ p, own }) => {
+      const head = `<div class="item row" style="gap:8px">${face(p)}
+        <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis ${mine.has(p.id) ? 'pl-mine' : ''}" style="font-weight:600;${p.out ? 'text-decoration:line-through;opacity:.6' : ''}">${flag(p)}${esc(p.name)}</span>${seedTag(p)}</div>
+        <div class="small muted ellipsis">${own.length ? `${own.length} ${own.length === 1 ? 'gracz' : [2, 3, 4].includes(own.length % 10) && ![12, 13, 14].includes(own.length % 100) ? 'gracze' : 'graczy'}` : 'nikt'}${p.pts ? ` · <span class="${cls(p.pts)}">${signed(p.pts)} pkt</span>` : ''}${p.out ? ' · <span class="neg">odpadł</span>' : ''}</div></div>
+        ${ownerChips(own, 4)}</div>`;
+      if (!own.length) return head;
+      const who = own.map(o => { const u = userById(o.id); return `<span><i class="own">${av(u?.avatar)}</i>${o.id === S.me.id ? 'Ty' : esc(u?.name || '?')}${o.role ? ` <i class="role ${o.role} mini" aria-pressed="true">${o.role.toUpperCase()}</i>` : ''}</span>`; }).join('');
+      return `<details class="pl"><summary>${head}</summary><div class="pl-who">${who}</div></details>`;
+    }).join('');
+    const taken = total.filter(p => currentOwners(p.id).length).length;
+    return `<section><div class="row" style="margin:0 2px 6px"><span class="tiny grow">${c.name}</span><span class="tiny">wybranych ${taken}/${total.length}</span></div><div class="card list">${rows}</div></section>`;
+  }).join('');
+  return `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}">
+    <div class="chips">${chips}</div>
+    <div class="stack" id="pick-list">${sections || '<p class="pad muted center">Brak zawodników.</p>'}</div>
+    <p class="small muted">Dotknij zawodnika, żeby zobaczyć, kto go ma. Złota obwódka — kapitan, srebrna — wice.${hidden ? ` Składy ${hidden} ${hidden === 1 ? 'gracza' : 'graczy'} będą widoczne od startu najbliższej sesji.` : ''}</p></div>`;
 }
 
 function champCard(pid, opts = {}) {
@@ -976,6 +1026,7 @@ function renderSheet() {
       `<div class="stack">${head}${me && S.me.squad && u.squad ? compareBlock(u, me) : ''}
       ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${champCard(u.champ, { bonus: u.champBonus, hidden: u.hasChamp && !u.champ })}${body}</div>`);
   }
+  if (sh.type === 'all') return sheetWrap('Wszyscy zawodnicy', allPlayersSheet(sh));
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
 }
@@ -1056,6 +1107,8 @@ const actions = {
     if (ui.draft.picks.filter(p => P(p).cat === c.id).length >= c.picks) return;
     ui.draft.picks.push(id); persistDraft(); closeSheet(); render();
   },
+  'all-players': () => { openSheet({ type: 'all', q: '', f: 'all' }); render(); },
+  'all-filter': id => { ui.sheet.f = id; render(); },
   'champ-pick': () => { openSheet({ type: 'champ', q: '' }); render(); },
   'champ-choose': async id => {
     if (Date.parse(S.now) >= Date.parse(S.lock) && !confirm(`Typ na mistrza: ${P(id).name}. Po zapisaniu już go nie zmienisz. Zapisać?`)) return;
