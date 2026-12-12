@@ -97,7 +97,9 @@
   .social { background: var(--surface2); display: grid; gap: 10px; border-top: 1px solid var(--line); }
   .rxs { display: flex; flex-wrap: wrap; gap: 6px; }
   .rx { height: 32px; min-width: 40px; padding: 0 9px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
+  .rx { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
   .rx b { font-size: 12px; font-weight: 600; }
+  .rxtip { position: fixed; z-index: 40; max-width: min(280px, 92vw); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: pre-wrap; box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; }
   .rx.on { border-color: var(--accent); background: #10261e; color: var(--accent); }
   .rx.sm { height: 24px; min-width: 0; padding: 0 7px; font-size: 12px; }
   .cmt { display: flex; gap: 8px; align-items: flex-start; }
@@ -897,7 +899,46 @@ async function run(fn) {
   try { await fn(); } catch (e) { toast(e.message || 'Coś poszło nie tak', true); if (e.status === 401 && !String(e.message).includes('admina')) load(); }
   finally { ui.loading = false; }
 }
+// Holding a reaction shows who gave it (a tap still toggles my own).
+let pressTimer, pressAt, pressed = false;
+function hideRxTip() { document.querySelector('.rxtip')?.remove(); }
+function showRxTip(el) {
+  const [target, emoji] = el.dataset.id.split('|');
+  const who = reactionsOf(target)[emoji] || [];
+  if (!who.length) return false;
+  hideRxTip();
+  const tip = document.createElement('div');
+  tip.className = 'rxtip';
+  tip.textContent = `${emoji}  ${who.map(id => (id === S.me.id ? 'Ty' : userById(id)?.name || '?')).join(', ')}`;
+  document.body.append(tip);
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+  tip.style.top = `${r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8}px`;
+  clearTimeout(showRxTip.t);
+  showRxTip.t = setTimeout(hideRxTip, 3500);
+  return true;
+}
+const cancelPress = () => clearTimeout(pressTimer);
+document.addEventListener('pointerdown', e => {
+  cancelPress(); pressed = false; hideRxTip();
+  const el = e.target.closest('.rx[data-act="react"]');
+  if (!el) return;
+  pressAt = [e.clientX, e.clientY];
+  pressTimer = setTimeout(() => { if (el.isConnected) pressed = showRxTip(el); }, 420);
+});
+document.addEventListener('pointermove', e => { if (pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 10) cancelPress(); });
+document.addEventListener('pointerup', cancelPress);
+document.addEventListener('pointercancel', cancelPress);
+document.addEventListener('scroll', () => { cancelPress(); hideRxTip(); }, true);
+// Android opens a context menu on a long press: show the names instead.
+document.addEventListener('contextmenu', e => {
+  const el = e.target.closest('.rx[data-act="react"]');
+  if (!el) return;
+  e.preventDefault(); cancelPress();
+  if (showRxTip(el)) pressed = true;
+});
 document.addEventListener('click', e => {
+  if (pressed) { pressed = false; e.preventDefault(); return; }
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const fn = actions[el.dataset.act];
