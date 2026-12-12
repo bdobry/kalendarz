@@ -14,8 +14,11 @@ const AVATARS = [
   '🗿', '💀', '🤡', '👽', '🤖', '👻', '💩', '🤠', '🥸', '😎', '🥶', '🤯', '🫡', '🫠', '🧌', '🧠',
   '🦍', '🐐', '🐒', '🦧', '🦆', '🦝', '🦥', '🐷', '🐔', '🦖', '🦀', '🐌', '🦞', '🐝', '🍆', '🌭',
   '🥒', '🧀', '🥔', '🌵', '🍌', '🥑', '🔥', '💎', '🧨', '🎲', '🎸', '🛸', '⚡', '🍳', '80', '🧻',
+  ':180:', ':26:', ':polish-eagle:',
 ];
-const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭'];
+// Unicode reactions, then custom ones (":name:" keys that the page draws itself: 7TV emotes and our own).
+const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭',
+  ':180:', ':26:', ':polish-eagle:', ':bigfish:', ':littler:', ':bunting:', ':price:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
 const MAX_COMMENT = 280;
 const COMMENTS_SHOWN = 200;
 const MATCH_IDS = new Set(buildMatches(data, {}).map(m => m.id));
