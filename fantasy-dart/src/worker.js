@@ -20,7 +20,10 @@ const AVATARS = [
 const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭',
   ':180:', ':26:', ':polish-eagle:', ':bigfish:', ':littler:', ':bunting:', ':price:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
 const MAX_COMMENT = 280;
-const COMMENTS_SHOWN = 200;
+const COMMENTS_SHOWN = 200;   // latest comments under matches in the state
+const CHAT_SHOWN = 150;       // latest messages of the league-wide thread in the state; older ones come in pages of CHAT_PAGE
+const CHAT_PAGE = 150;
+const outComment = c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at });
 const MATCH_IDS = new Set(buildMatches(data, {}).map(m => m.id));
 const cleanComment = v => (typeof v === 'string'
   ? [...v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').replace(/\n{3,}/g, '\n\n').trim()].slice(0, MAX_COMMENT).join('')
@@ -64,13 +67,14 @@ const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b 
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
 async function loadLeague(env) {
-  const [users, squads, results, settings, champs, comments, reactions, schedule] = await env.DB.batch([
+  const [users, squads, results, settings, champs, comments, chat, reactions, schedule] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, avatar, code, token, last_seen FROM users ORDER BY id'),
     env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
     env.DB.prepare('SELECT match_id, s1, s2, stats, updated_at FROM results'),
     env.DB.prepare('SELECT key, value FROM settings'),
     env.DB.prepare('SELECT user_id, player FROM champ_picks'),
-    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
+    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id <> 0 ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
+    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 ORDER BY id DESC LIMIT ?').bind(CHAT_SHOWN),
     env.DB.prepare('SELECT target, user_id, emoji FROM reactions'),
     env.DB.prepare('SELECT match_id, planned FROM schedule'),
   ]);
@@ -85,7 +89,7 @@ async function loadLeague(env) {
   const prevMatches = latest && buildMatches(data, Object.fromEntries(Object.entries(resultMap).filter(([id]) => !latest.includes(Number(id)))));
   const champ = Object.fromEntries(champs.results.map(c => [c.user_id, c.player]));
   const social = {
-    comments: comments.results.map(c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at })),
+    comments: [...comments.results, ...chat.results].sort((a, b) => b.id - a.id).map(outComment),
     reactions: reactions.results.map(r => ({ t: r.target, u: r.user_id, e: r.emoji })),
   };
   const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
@@ -165,7 +169,7 @@ function buildState(league, me, now) {
     window: window && { id: window.id, after: window.after, closeAt: window.closeAt, transfers: window.transfers },
     players: data.players.map(p => ({ ...p, out: eliminated.has(p.id), pts: playerPts[p.id] || 0 })),
     matches: outMatches, standings, me: meOut,
-    rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT,
+    rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT, chatShown: CHAT_SHOWN,
     // Comments and reactions are for league members only.
     comments: me ? league.social.comments : [], reactions: me ? league.social.reactions : [],
   };
@@ -207,6 +211,15 @@ async function handle(req, env) {
       env.DB.prepare('SELECT id, last_seen FROM users'),
     ]);
     return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])) });
+  }
+
+  // Older messages of the league-wide thread, newest first: GET /api/comments?before=<id>
+  if (route === 'GET /api/comments') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    const before = Number(url.searchParams.get('before')) || Number.MAX_SAFE_INTEGER;
+    const { results } = await env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 AND id < ? ORDER BY id DESC LIMIT ?').bind(before, CHAT_PAGE).all();
+    return json({ comments: results.map(outComment), more: results.length === CHAT_PAGE });
   }
 
   if (route === 'POST /api/comment') {

@@ -136,7 +136,21 @@
   .pres.on { background: var(--accent); } .pres.day { background: var(--gold); }
   .match .when { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
   .flag { width: 15px; height: 11px; object-fit: cover; border-radius: 2px; flex: none; vertical-align: -0.5px; margin-right: 5px; box-shadow: 0 0 0 1px var(--line); }
-  .chat-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .chat-row { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; text-align: left; }
+  .cmt-when { margin-left: 6px; }
+  .chat-mini { display: grid; gap: 9px; }
+  .chat-mini-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; width: 100%; }
+  .chat-mini-head > :last-child { justify-self: end; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .chat-fake { width: 100%; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 14px; }
+  .sheet.chat { display: flex; flex-direction: column; overflow: hidden; }
+  .sheet.chat > .wrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .chat-box { flex: 1 1 auto; min-height: 0; max-height: 760px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; }
+  .chat-box > * { flex: none; }
+  .chat-box > :first-child { margin-top: auto; }
+  .chat-older { text-align: center; font-size: 12px; color: var(--muted); }
+  .chat-recent summary { cursor: pointer; list-style: none; font-size: 12px; color: var(--muted); }
+  .chat-recent summary::-webkit-details-marker { display: none; }
+  .chat-recent .list { margin-top: 6px; max-height: 40vh; overflow-y: auto; }
   .chat-row .avatar { width: 24px; height: 24px; font-size: 13px; }
   .udot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .udot.on { background: var(--accent); }
@@ -235,6 +249,7 @@ async function load() {
     if (token && !state.me) { token = null; localStorage.removeItem(LS.token); }
     const untouched = !!(S && S.me && ui.draft && !draftDirty());
     S = state;
+    syncChat();
     if (S.me && (!ui.draft || untouched)) initDraft();
     if (ui.round == null) ui.round = currentRound();
     if (!navReady) { history.replaceState(navState(), ''); navReady = true; }
@@ -275,7 +290,22 @@ window.addEventListener('popstate', e => {
 // the newest comment this browser has shown.
 let seen = {};
 try { seen = JSON.parse(localStorage.getItem(LS.seen)) || {}; } catch {}
-const thread = mid => S.comments.filter(c => c.m === mid).sort((a, b) => a.id - b.id);
+// The state holds only the latest messages of thread 0; older ones scrolled into view are kept in `chatOlder`.
+// Every message of thread 0 the page has seen goes there too, so new messages pushing old ones out of the
+// state leave no gap; inside the state's range the state wins (deleted ones disappear).
+const chatOlder = new Map();
+function syncChat() {
+  const own = S.comments.filter(c => c.m === 0);
+  const min = Math.min(...own.map(c => c.id));
+  for (const id of chatOlder.keys()) if (id >= min) chatOlder.delete(id);
+  for (const c of own) chatOlder.set(c.id, c);
+}
+let chatMore = null;          // null = not known yet, then whether the server has still older messages
+const thread = mid => {
+  const own = S.comments.filter(c => c.m === mid);
+  if (mid === 0) { const ids = new Set(own.map(c => c.id)); for (const c of chatOlder.values()) if (!ids.has(c.id)) own.push(c); }
+  return own.sort((a, b) => a.id - b.id);
+};
 const isNew = c => c.u !== S.me.id && c.id > (seen[c.m] || 0);
 const unseen = mid => S.comments.filter(c => c.m === mid && isNew(c)).length;
 function markSeen(mid) {
@@ -341,7 +371,7 @@ function commentHtml(c) {
   const u = userById(c.u);
   const mine = c.u === S.me.id;
   return `<div class="cmt"><span class="avatar">${av(u?.avatar)}</span><div class="grow">
-    <div class="small"><b>${mine ? 'Ty' : esc(u?.name || '?')}</b> <span class="muted">${fmtAgo(c.at)}</span>${mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : ''}</div>
+    <div class="small"><b>${mine ? 'Ty' : esc(u?.name || '?')}</b> <span class="muted cmt-when">${fmtAgo(c.at)}</span>${mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : ''}</div>
     <div class="cmt-text">${richText(c.text)}</div><div style="margin-top:4px">${reactBar('c' + c.id, true)}</div></div></div>`;
 }
 const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}
@@ -356,15 +386,16 @@ function socialBlock(m) {
     ${thread(m.id).map(commentHtml).join('')}${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
 }
 const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
-/** One-line entry on the ranking screen that opens the league-wide thread. */
+/** Mini chat on the ranking screen: the latest few messages and a field that opens the full thread. */
 function chatCard() {
-  const last = S.comments.filter(c => c.m === 0).slice(0, 3);
+  const last = S.comments.filter(c => c.m === 0).slice(0, 3).reverse();
   const fresh = unseen(0);
-  const rows = last.map(c => `<span class="chat-row"><i class="udot ${isNew(c) ? 'on' : ''}"></i><span class="avatar">${av(userById(c.u)?.avatar)}</span>
-    <span class="grow ellipsis small"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="${isNew(c) ? '' : 'muted'}">${richText(c.text)}</span></span><span class="muted" style="font-size:11px;flex:none">${fmtAgo(c.at)}</span></span>`).join('');
-  return `<button class="card pad" style="width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:9px" data-act="chat">
-    <span class="row"><span class="grow" style="font-weight:600">💬 Tematy zamykane</span>${fresh ? `<span class="new small">${newLabel(fresh)}</span>` : ''}<span class="muted">›</span></span>
-    ${rows || '<span class="small muted">Nikt jeszcze nic nie napisał. Załóż pierwszy temat.</span>'}</button>`;
+  const rows = last.map(c => `<button class="chat-row" data-act="chat"><i class="udot ${isNew(c) ? 'on' : ''}"></i><span class="avatar">${av(userById(c.u)?.avatar)}</span>
+    <span class="grow ellipsis small"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="${isNew(c) ? '' : 'muted'}">${richText(c.text)}</span></span><span class="muted" style="font-size:11px;flex:none">${fmtAgo(c.at)}</span></button>`).join('');
+  return `<div class="card pad chat-mini">
+    <button class="chat-mini-head" data-act="chat"><span></span><span style="font-weight:600">💬 Tematy zamykane</span><span>${fresh ? `<span class="new small">${newLabel(fresh)}</span>` : ''}<span class="muted">›</span></span></button>
+    ${rows || '<span class="small muted center">Nikt jeszcze nic nie napisał. Załóż pierwszy temat.</span>'}
+    <button class="chat-fake" data-act="chat-write">Napisz coś do wszystkich…</button></div>`;
 }
 
 // ---------- squad draft ----------
@@ -443,7 +474,18 @@ function render() {
     const view = { rank: viewRank, squad: viewSquad, matches: viewMatches, more: viewMore }[ui.tab]();
     app.innerHTML = view + tabs();
   }
+  const box = $('#chat-box');
+  const keep = box && { top: box.scrollTop, fromBottom: box.scrollHeight - box.scrollTop };
   $('#sheet').innerHTML = ui.sheet ? renderSheet() : '';
+  const nbox = $('#chat-box');
+  if (nbox) {
+    // Messenger-like: stay at the newest message unless the reader scrolled up; after older ones were added
+    // on top, keep the same message in view.
+    if (!keep || chatStick) nbox.scrollTop = nbox.scrollHeight;
+    else nbox.scrollTop = ui.chatPrepended ? nbox.scrollHeight - keep.fromBottom : keep.top;
+    ui.chatPrepended = false;
+    if (chatMore == null) chatMore = S.comments.filter(c => c.m === 0).length >= S.chatShown;
+  }
   document.body.style.overflow = ui.sheet ? 'hidden' : '';
 }
 
@@ -739,8 +781,8 @@ function rulesHtml() {
 }
 
 // ---------- sheets ----------
-function sheetWrap(title, body) {
-  return `<div class="sheet"><div class="sheet-head"><div class="row"><h2 class="grow ellipsis" style="font-size:17px">${title}</h2><button class="btn sm ghost" data-act="close">Zamknij</button></div></div><div class="wrap">${body}</div></div>`;
+function sheetWrap(title, body, cls = '') {
+  return `<div class="sheet ${cls}"><div class="sheet-head"><div class="row"><h2 class="grow ellipsis" style="font-size:17px">${title}</h2><button class="btn sm ghost" data-act="close">Zamknij</button></div></div><div class="wrap">${body}</div></div>`;
 }
 
 function renderSheet() {
@@ -763,14 +805,15 @@ function renderSheet() {
       `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
   }
   if (sh.type === 'chat') {
-    const own = thread(0).reverse();
+    const own = thread(0);
     const fromMatches = S.comments.filter(c => c.m !== 0).slice(0, 6).map(c => {
       const m = S.matches.find(x => x.id === c.m);
       return `<button class="item" data-act="goto-match" data-id="${c.m}"><span class="tiny" style="display:block">${esc(matchLabel(m))} · ${fmtAgo(c.at)}</span><span class="small ellipsis" style="display:block"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}:</b> ${richText(c.text)}</span></button>`;
     }).join('');
-    return sheetWrap('💬 Tematy zamykane', `<div class="stack">${commentForm(0, 'Napisz coś do wszystkich')}
-      ${own.length ? `<div class="card pad" style="display:grid;gap:14px">${own.map(commentHtml).join('')}</div>` : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}
-      ${fromMatches ? `<section><div class="tiny" style="margin:0 2px 6px">Ostatnio pod meczami</div><div class="card list">${fromMatches}</div></section>` : ''}</div>`);
+    const older = chatMore === false ? (own.length > 8 ? '<div class="chat-older">To już wszystko</div>' : '') : '<div class="chat-older">Ładowanie starszych…</div>';
+    return sheetWrap('💬 Tematy zamykane', `${fromMatches ? `<details class="chat-recent" ${ui.chatRecent ? 'open' : ''}><summary>📋 Ostatnio pod meczami ›</summary><div class="card list">${fromMatches}</div></details>` : ''}
+      <div class="card pad chat-box" id="chat-box">${own.length ? older + own.map(commentHtml).join('') : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}</div>
+      <div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`, 'chat');
   }
   if (sh.type === 'champ') {
     const q = (sh.q || '').toLowerCase();
@@ -835,7 +878,8 @@ const actions = {
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
-  chat: () => { openSheet({ type: 'chat' }); ui.reactFor = null; markSeen(0); render(); },
+  chat: () => { openSheet({ type: 'chat' }); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
+  'chat-write': () => { actions.chat(); document.querySelector('input[data-input="comment"][data-id="0"]')?.focus(); },
   'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
   'react-more': (id, el) => { if (document.querySelector('.rxpop')?.dataset.for === id) hideRxPop(); else showRxPop(id, el); },
   'emote-pick': id => { ui.emoFor = ui.emoFor === Number(id) ? null : Number(id); render(); },
@@ -859,6 +903,7 @@ const actions = {
     if (!confirm('Usunąć ten komentarz?')) return;
     const own = S.comments.find(c => c.id === Number(id))?.u === S.me.id;
     await (own ? api('/api/comment/delete', { id: Number(id) }) : adminApi('/api/admin/comment/delete', { id: Number(id) }));
+    chatOlder.delete(Number(id));
     await load();
   },
   user: id => { if (Number(id) === S.me.id) goTab('squad'); else openSheet({ type: 'user', id: Number(id) }); render(); },
@@ -926,6 +971,7 @@ const forms = {
     if (!f.text.value.trim()) return toast('Napisz coś najpierw', true);
     await api('/api/comment', { match: mid, text: f.text.value });
     ui.cdraft[mid] = ''; ui.emoFor = null;
+    if (mid === 0) chatStick = true;
     await load();
   },
   register: async f => {
@@ -1035,6 +1081,35 @@ document.addEventListener('input', e => {
   tmp.innerHTML = renderSheet();
   $('#pick-list').innerHTML = tmp.querySelector('#pick-list').innerHTML;
 });
+
+// ---------- full chat: sticking to the bottom and loading older messages ----------
+let chatStick = true, chatLoading = false;
+async function loadOlderChat() {
+  if (chatLoading || chatMore !== true) return;
+  chatLoading = true;
+  try {
+    const oldest = thread(0)[0];
+    const r = await api('/api/comments?before=' + (oldest ? oldest.id : ''));
+    for (const c of r.comments) chatOlder.set(c.id, c);
+    chatMore = r.more;
+    ui.chatPrepended = true;
+    if (ui.sheet?.type === 'chat') render();
+  } catch (e) { toast(e.message, true); }
+  finally { chatLoading = false; }
+}
+document.addEventListener('scroll', e => {
+  if (e.target.id !== 'chat-box') return;
+  const b = e.target;
+  chatStick = b.scrollHeight - b.scrollTop - b.clientHeight < 40;
+  if (b.scrollTop < 300) loadOlderChat();
+}, true);
+// Emotes and photos load after the messages are drawn: keep the newest one in view while they grow.
+document.addEventListener('load', e => {
+  if (e.target.tagName !== 'IMG' || !chatStick) return;
+  const b = e.target.closest('#chat-box');
+  if (b) b.scrollTop = b.scrollHeight;
+}, true);
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('chat-recent')) ui.chatRecent = e.target.open; }, true);
 
 // A thumbnail that fails to load falls back to initials.
 document.addEventListener('error', e => {
