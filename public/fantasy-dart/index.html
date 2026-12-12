@@ -128,6 +128,22 @@
   .emo-pick .emote { height: 24px; } .emo-pick .cemo { font-size: 24px; }
   .rxpop { position: fixed; z-index: 35; width: min(318px, calc(100vw - 16px)); padding: 10px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0,0,0,.6); display: flex; flex-wrap: wrap; gap: 6px; }
   .rxpop .rx { min-width: 42px; height: 36px; }
+  .duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
+  .duel b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .vs-row { display: grid; grid-template-columns: 1fr 48px 48px 1fr; align-items: center; padding: 0 12px; min-height: 36px; font-size: 14px; }
+  .vs-row > * { min-width: 0; }
+  .vs-row > :nth-child(2) { text-align: right; padding-right: 10px; }
+  .vs-row > :nth-child(3) { padding-left: 10px; border-left: 1px solid var(--line); align-self: stretch; display: grid; align-items: center; }
+  .vs-row > :nth-child(4) { text-align: right; }
+  .vs-row .n { font-weight: 600; }
+  .gone { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+  .vs-row .hi { font-weight: 700; } .vs-row .lo { color: var(--muted); }
+  .vs-head { min-height: 50px; line-height: 1.25; }
+  .vs-head b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .vs-cat { position: relative; height: 0; border-top: 1px solid var(--line); }
+  .vs-cat span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); background: var(--surface); padding: 0 7px; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .vs-foot { border-top: 1px solid var(--line); padding: 9px 12px; font-size: 13px; }
+  .role.mini { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; font-size: 10px; font-style: normal; vertical-align: 1px; }
   .rxsep { width: 1px; height: 20px; background: var(--muted); opacity: .5; margin: 0 3px; flex: none; }
   .rxtip { position: fixed; z-index: 40; max-width: min(280px, 92vw); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: pre-wrap; box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; }
   .rx.on { border-color: var(--accent); background: #10261e; color: var(--accent); }
@@ -700,6 +716,78 @@ function formerPlayers(row, picks) {
   return `<section><div class="tiny" style="margin:0 2px 6px">Punkty byłych zawodników</div><div class="card list">${former.map(id => `<div class="item row"><span class="grow muted">${esc(P(id).name)}</span><span class="num ${cls(row.byPlayer[id])}">${signed(row.byPlayer[id])}</span></div>`).join('')}</div></section>`;
 }
 
+/** Surname only; an initial is added when two players share it (the three Smiths). */
+function shortName(id) {
+  const [first, ...rest] = P(id).name.split(' ');
+  const last = rest.join(' ') || first;
+  return S.players.filter(q => (q.name.split(' ').slice(1).join(' ') || q.name) === last).length > 1 ? `${first[0]}. ${last}` : last;
+}
+/**
+ * My squad against another user's: players only one of us has (paired within a category), the shared ones,
+ * and what is left over. Every section shows my points minus theirs, and the sections add up to the gap
+ * in the ranking, because a user's total is the sum of byPlayer plus the champion bonus.
+ */
+function compareBlock(u, me) {
+  const mine = S.me.squad, theirs = u.squad;
+  const role = (sq, id) => (sq.captain === id ? 'c' : sq.vice === id ? 'v' : '');
+  const badge = r => (r ? `<i class="role ${r} mini" aria-pressed="true">${r.toUpperCase()}</i>` : '');
+  const sum = (row, ids) => ids.reduce((t, id) => t + (row.byPlayer[id] || 0), 0);
+  const plain = n => (n < 0 ? '−' : '') + fmtPts(Math.abs(n));
+  const alive = ids => ids.filter(id => !P(id).out).length;
+  const net = n => `<span class="num small ${cls(n)}">${n ? signed(n) : '0'}</span>`;
+  const A = mine.picks.filter(id => !theirs.picks.includes(id));
+  const B = theirs.picks.filter(id => !mine.picks.includes(id));
+  const shared = mine.picks.filter(id => theirs.picks.includes(id));
+  const name = esc(u.name);
+  let out = '';
+
+  if (A.length || B.length) {
+    const cell = (row, id, other) => {
+      if (!id) return '<span></span>';
+      const v = row.byPlayer[id];
+      if (v === undefined) return '<span class="num lo">—</span>';
+      return `<span class="num ${other === undefined || v === other ? '' : v > other ? 'hi' : 'lo'}">${signed(v)}</span>`;
+    };
+    const who = (sq, id, left) => (id
+      ? `<span class="n ellipsis ${P(id).out ? 'gone' : ''}">${left ? '' : badge(role(sq, id)) + ' '}${esc(shortName(id))}${left ? ' ' + badge(role(sq, id)) : ''}</span>`
+      : '<span></span>');
+    const rows = S.cats.map(c => {
+      const side = (ids, row) => ids.filter(id => P(id).cat === c.id).sort((x, y) => (row.byPlayer[y] || 0) - (row.byPlayer[x] || 0));
+      const a = side(A, me), b = side(B, u);
+      if (!a.length && !b.length) return '';
+      return `<div class="vs-cat"><span>${esc(c.name)}</span></div>` + Array.from({ length: Math.max(a.length, b.length) }, (_, i) =>
+        `<div class="vs-row">${who(mine, a[i], true)}${cell(me, a[i], b[i] && u.byPlayer[b[i]])}${cell(u, b[i], a[i] && me.byPlayer[a[i]])}${who(theirs, b[i], false)}</div>`).join('');
+    }).join('');
+    // Matches still to play where my player meets theirs.
+    const clashes = S.matches.filter(m => !m.done && m.p1 && m.p2 && ((A.includes(m.p1) && B.includes(m.p2)) || (A.includes(m.p2) && B.includes(m.p1))))
+      .sort((x, y) => (x.planned || '9').localeCompare(y.planned || '9') || x.id - y.id).slice(0, 2)
+      .map(m => {
+        const [x, y] = A.includes(m.p1) ? [m.p1, m.p2] : [m.p2, m.p1];
+        return `<div class="vs-foot">⚔️ <b>${esc(shortName(x))} – ${esc(shortName(y))}</b> <span class="muted">· ${esc(S.rounds[m.round].name)}${m.planned ? ', ' + plannedLabel(m, true) : ''}</span></div>`;
+      }).join('');
+    out += `<section><div class="row" style="margin:0 2px 6px"><span class="tiny grow">Różnice · ${Math.max(A.length, B.length)} z ${mine.picks.length}</span>${net(sum(me, A) - sum(u, B))}</div>
+      <div class="card"><div class="vs-row vs-head"><span><span class="tiny">Tylko Ty</span><br><span class="small muted">w grze ${alive(A)} z ${A.length}</span></span><b>${plain(sum(me, A))}</b><b>${plain(sum(u, B))}</b><span class="ellipsis"><span class="tiny">Tylko ${name}</span><br><span class="small muted">w grze ${alive(B)} z ${B.length}</span></span></div>${rows}${clashes}</div></section>`;
+  }
+
+  if (shared.length) {
+    const items = [...shared].sort((x, y) => P(x).out - P(y).out).map(id => {
+      const rm = role(mine, id), rt = role(theirs, id);
+      const roles = rm === rt ? badge(rm) : `${rm ? `<span class="muted">Ty</span> ${badge(rm)}` : ''}${rm && rt ? ' <span class="muted">·</span> ' : ''}${rt ? `<span class="muted">${name}</span> ${badge(rt)}` : ''}`;
+      return `<span style="white-space:nowrap">${P(id).out ? `<span class="gone">${esc(shortName(id))}</span>` : `<b>${esc(shortName(id))}</b>`}${roles ? ' ' + roles : ''}</span>`;
+    }).join(' <span class="muted">&nbsp;·&nbsp;</span> ');
+    out += `<section><div class="row" style="margin:0 2px 6px"><span class="tiny grow">Wspólni · ${shared.length}</span>${net(sum(me, shared) - sum(u, shared))}</div>
+      <div class="card small" style="padding:10px 12px;line-height:1.7">${items}</div></section>`;
+  }
+
+  const former = (row, sq) => sum(row, Object.keys(row.byPlayer).filter(id => !sq.picks.includes(id)));
+  const extra = [['Byli zawodnicy', former(me, mine), former(u, theirs)], ['Typ na mistrza', me.champBonus || 0, u.champBonus || 0]]
+    .filter(([, x, y]) => x || y)
+    .map(([label, x, y]) => `<div class="item row" style="padding:9px 12px"><span class="grow">${label} <span class="muted">&nbsp;${plain(x)} : ${plain(y)}</span></span>${net(x - y)}</div>`).join('');
+  if (extra) out += `<div class="card list small">${extra}</div>`;
+  if (S.window) out += '<div class="small muted" style="margin:0 2px">Trwa okno transferowe — zmiany w składzie rywala zobaczysz od startu następnej sesji.</div>';
+  return out;
+}
+
 function viewMatches() {
   const mine = new Set(S.me.squad ? S.me.squad.picks : []);
   const freshRounds = new Set(S.comments.filter(c => c.m !== 0 && isNew(c)).map(c => Math.floor(c.m / 100)));
@@ -874,8 +962,13 @@ function renderSheet() {
     const body = u.squad
       ? squadCard(u.squad, { byPlayer: u.byPlayer }) + formerPlayers(u, u.squad.picks)
       : `<div class="banner">${u.hasSquad ? 'Skład będzie widoczny od startu najbliższej sesji.' : 'Ten gracz nie wybrał jeszcze składu.'}</div>`;
+    const me = S.me && u.id !== S.me.id ? S.standings.find(s => s.id === S.me.id) : null;
+    const gap = me ? me.total - u.total : 0;
+    const head = me
+      ? `<div class="card pad duel"><div><div class="tiny">Ty · ${me.rank}.</div><b>${fmtPts(me.total)}</b></div><div style="text-align:center"><div class="tiny">Różnica</div><b class="${cls(gap)}">${gap ? signed(gap) : '0'}</b></div><div style="text-align:right;min-width:0"><div class="tiny ellipsis">${esc(u.name)} · ${u.rank}.</div><b>${fmtPts(u.total)}</b></div></div>`
+      : `<div class="card pad row"><div class="grow"><div class="tiny">Miejsce</div><div style="font-size:20px;font-weight:700">${u.rank}.</div></div><div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(u.total)}</div></div></div>`;
     return sheetWrap(`${av(u.avatar)} ${esc(u.name)}`,
-      `<div class="stack"><div class="card pad row"><div class="grow"><div class="tiny">Miejsce</div><div style="font-size:20px;font-weight:700">${u.rank}.</div></div><div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(u.total)}</div></div></div>
+      `<div class="stack">${head}${me && S.me.squad && u.squad ? compareBlock(u, me) : ''}
       ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${champCard(u.champ, { bonus: u.champBonus, hidden: u.hasChamp && !u.champ })}${body}</div>`);
   }
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
