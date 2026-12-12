@@ -114,6 +114,12 @@
   .avatar > .cemo { font-size: 1.86em; border-radius: 50%; }
   .rx .cemo { font-size: 22px; } .rx.sm .cemo { font-size: 17px; }
   .cmt-text .cemo { font-size: 30px; }
+  /* 30 px emotes centred on the letters (the centre of 14 px text sits ~5 px above the baseline) */
+  .cmt-text .cemo, .cmt-text .emote { vertical-align: -9px; }
+  /* as an inline-block with overflow hidden its baseline is the bottom edge, like an image's */
+  .cmt-text .cemo { display: inline-block; line-height: 1em; text-align: center; }
+  .cmt-text .cemo b { display: inline-block; vertical-align: middle; line-height: 1; }
+  .cmt-text.jumbo .cemo, .cmt-text.jumbo .emote { vertical-align: middle; }
   @keyframes e-pop { from { transform: rotate(-8deg) scale(.92) } to { transform: rotate(-8deg) scale(1.12) } }
   @keyframes e-hue { to { filter: hue-rotate(360deg) } } @keyframes e-droop { to { transform: rotate(-9deg) translateY(.05em) } }
   @media (prefers-reduced-motion: reduce) { .cemo b { animation: none !important; } }
@@ -406,7 +412,9 @@ const GROUP_GAP = 5 * 60e3;   // messages of one author closer than this share o
 /** A thread; the league-wide chat draws messages in bubbles, the comments under a match without. */
 const commentsHtml = (list, bubbles) => list.map((c, i) => {
   const p = list[i - 1];
-  return commentHtml(c, !!p && p.u === c.u && Date.parse(c.at) - Date.parse(p.at) < GROUP_GAP, bubbles);
+  // In the chat an emoji-only message (no bubble) and a bubble never share one header.
+  const same = !!p && p.u === c.u && Date.parse(c.at) - Date.parse(p.at) < GROUP_GAP && (!bubbles || onlyEmoji(p.text) === onlyEmoji(c.text));
+  return commentHtml(c, same, bubbles);
 }).join('');
 const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}
   <form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
