@@ -375,8 +375,8 @@ function markSeen(mid) {
 }
 const newLabel = n => `${n} ${n === 1 ? 'nowy' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'nowe' : 'nowych'}`;
 const openThread = () => (ui.sheet?.type === 'chat' ? 0 : ui.tab === 'matches' && !ui.sheet ? ui.openMatch : null);
-// Custom emoji next to the Unicode ones: 7TV emotes (loaded from 7TV's CDN, `w` = width/height), two animated
-// text ones and one photo. The API only stores and returns the key, e.g. ":bigfish:".
+// Custom emoji next to the Unicode ones: 7TV emotes (loaded from 7TV's CDN, `w` = width/height), animated
+// text ones, one photo and Tenor GIFs (`gif`, cropped to `w` around `pos`). The API only stores and returns the key, e.g. ":bigfish:".
 const EMOTES = {
   ':180:': { text: '180', cls: 't180' },
   ':170:': { text: '170', cls: 't170' },
@@ -389,6 +389,7 @@ const EMOTES = {
   ':bunting3:': { tv: '01JR92W2C6TZCKYD5W04X9CCGD', w: 1 },
   ':price:': { tv: '01KF3WWXA2ZZ0QFRRCHC3WT5RX', w: 1.41 },
   ':gezzy-huh:': { tv: '01K7SAJFGNY5FHBGAJVKXK4T93', w: 1.53 },
+  ':price-cant-hear:': { gif: 'https://media.tenor.com/TsuNvK6w1S8AAAAM/gerwyn-price-i-cant-hear-you.gif', w: 1.2, pos: '45% 30%' },
   ':whistle:': { tv: '01JM2T29PY1JS7J3W30NSDRZNX', w: 1 },
   ':cinema:': { tv: '01KDJNHNCGZHECSM2675DMNE6M', w: 1.22 },
   ':dartstime:': { tv: '01J1ZD6RP80009PBJ1SYSJ50WJ', w: 2.63 },
@@ -399,6 +400,7 @@ function emo(e) {
   const c = EMOTES[e];
   if (!c) return esc(e || '?');
   if (c.text) return `<span class="cemo ${c.cls}" title="${e}"><b>${c.text}</b></span>`;
+  if (c.gif) return `<img class="emote" src="${c.gif}" alt="${e}" title="${e}" style="aspect-ratio:${c.w};object-fit:cover;object-position:${c.pos}" loading="lazy">`;
   if (c.photo) return `<span class="cemo ph" title="${e}"><img src="${c.photo}" alt="${e}"><i></i></span>`;
   return `<img class="emote" src="https://cdn.7tv.app/emote/${c.tv}/2x.webp" alt="${e}" title="${e}" style="aspect-ratio:${c.w}" loading="lazy">`;
 }
