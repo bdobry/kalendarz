@@ -110,6 +110,8 @@
   .cemo b { font: 900 .5em/1 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: 0; }
   .cemo.t180 { background: radial-gradient(circle at 30% 22%, #ff6a5c, #b00020 75%); box-shadow: inset 0 0 0 .05em #ffd54a; }
   .cemo.t180 b { color: #ffe14d; text-shadow: 0 .05em 0 #6a0010, 0 0 .12em #000; animation: e-pop .45s ease-in-out infinite alternate, e-hue 1.6s linear infinite; }
+  .cemo.t170 { background: radial-gradient(circle at 30% 22%, #4fd1ff, #0b4f8a 75%); box-shadow: inset 0 0 0 .05em #9be7ff; }
+  .cemo.t170 b { color: #fff; text-shadow: 0 .05em 0 #052a4a, 0 0 .12em #000; animation: e-pop .6s ease-in-out infinite alternate; }
   .cemo.t26 { background: linear-gradient(#3b4252, #1f232d); box-shadow: inset 0 0 0 .05em #596275; }
   .cemo.t26 b { font-size: .56em; color: #aab4c8; text-shadow: 0 .05em 0 #000; transform: rotate(-9deg); animation: e-droop 1.8s ease-in-out infinite alternate; }
   .cemo.ph { border-radius: 50%; } .cemo.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -377,12 +379,15 @@ const openThread = () => (ui.sheet?.type === 'chat' ? 0 : ui.tab === 'matches' &
 // text ones and one photo. The API only stores and returns the key, e.g. ":bigfish:".
 const EMOTES = {
   ':180:': { text: '180', cls: 't180' },
+  ':170:': { text: '170', cls: 't170' },
   ':26:': { text: '26', cls: 't26' },
   ':polish-eagle:': { photo: 'emoji/polish-eagle.jpg' },
   ':bigfish:': { tv: '01KEQ17VCQJV2YFA018R21E454', w: 1 },
   ':littler:': { tv: '01HWTSJ2C80004AH9BBRNT1WF9', w: 1 },
+  ':mvg:': { tv: '01H69SYS300005NKPTGWCCS7JA', w: 1.19 },
   ':bunting:': { tv: '01KDGW5CAVM8HY1R40THQQAYN9', w: .84 },
   ':price:': { tv: '01KF3WWXA2ZZ0QFRRCHC3WT5RX', w: 1.41 },
+  ':gezzy-huh:': { tv: '01K7SAJFGNY5FHBGAJVKXK4T93', w: 1.53 },
   ':whistle:': { tv: '01JM2T29PY1JS7J3W30NSDRZNX', w: 1 },
   ':cinema:': { tv: '01KDJNHNCGZHECSM2675DMNE6M', w: 1.22 },
   ':dartstime:': { tv: '01J1ZD6RP80009PBJ1SYSJ50WJ', w: 2.63 },

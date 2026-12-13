@@ -17,8 +17,8 @@ const AVATARS = [
   ':180:', ':26:', ':polish-eagle:',
 ];
 // Unicode reactions, then custom ones (":name:" keys that the page draws itself: 7TV emotes and our own).
-const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭',
-  ':180:', ':26:', ':polish-eagle:', ':bigfish:', ':littler:', ':bunting:', ':price:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
+const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭', '🐐', '🇵🇱',
+  ':180:', ':170:', ':26:', ':polish-eagle:', ':bigfish:', ':littler:', ':mvg:', ':bunting:', ':price:', ':gezzy-huh:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
 const MAX_COMMENT = 280;
 const COMMENTS_SHOWN = 200;   // latest comments under matches in the state
 const CHAT_SHOWN = 150;       // latest messages of the league-wide thread in the state; older ones come in pages of CHAT_PAGE
