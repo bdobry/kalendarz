@@ -135,6 +135,8 @@
   .emo-pick .emote { height: 24px; } .emo-pick .cemo { font-size: 24px; }
   .rxpop { position: fixed; z-index: 35; width: min(318px, calc(100vw - 16px)); padding: 10px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0,0,0,.6); display: flex; flex-wrap: wrap; gap: 6px; }
   .rxpop .rx { min-width: 42px; height: 36px; }
+  .rxpop-del { flex: 1 0 100%; margin-top: 2px; padding: 9px 0 3px; border-top: 1px solid var(--line); color: var(--red, #f87171); font-size: 14px; font-weight: 600; text-align: center; }
+  @media (pointer: coarse) { .chat-box .cmt-line > .cmt-text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
   .duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
   .duel b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
   .vs-row { display: grid; grid-template-columns: 1fr 48px 48px 1fr; align-items: center; padding: 0 12px; min-height: 36px; font-size: 14px; }
@@ -821,6 +823,9 @@ function showRxPop(target, btn) {
   const pop = document.createElement('div');
   pop.className = 'rxpop'; pop.dataset.for = target;
   pop.innerHTML = S.reactionEmoji.map(e => `<button class="rx ${(by[e] || []).includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}">${emo(e)}</button>`).join('');
+  // a message of mine (or any, for the admin) is deleted from here, not with a button next to the bubble
+  const c = target[0] === 'c' && S.comments.concat([...chatOlder.values()]).find(x => x.id === Number(target.slice(1)));
+  if (c && (c.u === S.me.id || adminKey)) pop.innerHTML += `<button class="rxpop-del" data-act="comment-del" data-id="${c.id}">Usuń wiadomość</button>`;
   document.body.append(pop);
   const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left))}px`;
@@ -837,7 +842,7 @@ function commentHtml(c, cont, bubbles) {
   const x = `<button class="cmt-x" data-act="comment-del" data-id="${c.id}" title="usuń" aria-label="Usuń wiadomość">×</button>`;
   if (bubbles) {
     // the league chat: a messenger — mine on the right without avatar and name, the day stands on a divider so the time is enough
-    const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}${mine || adminKey ? x : ''}</span>`;
+    const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}</span>`;
     const head = cont ? '' : mine ? `<div class="cmt-me">${fmtHM(c.at)}</div>` : `<div class="small"><b>${esc(u?.name || '?')}</b> <span class="muted cmt-when">${fmtHM(c.at)}</span></div>`;
     return `<div class="cmt ${cont ? 'cont' : ''} ${mine ? 'mine' : ''}" data-cid="${c.id}">${mine ? '' : `<span class="avatar">${av(u?.avatar)}</span>`}<div class="grow">${head}
       <div class="cmt-line"><div class="cmt-text ${onlyEmoji(c.text) ? 'jumbo' : `bubble ${mine ? 'mine' : ''}`}" title="${fmtAgo(c.at)}">${richText(c.text, true)}</div>${tail}</div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
@@ -2278,6 +2283,7 @@ const actions = {
     await load();
   },
   'comment-del': async id => {
+    hideRxPop();
     if (!confirm('Usunąć ten komentarz?')) return;
     const own = S.comments.find(c => c.id === Number(id))?.u === S.me.id;
     await (own ? api('/api/comment/delete', { id: Number(id) }) : adminApi('/api/admin/comment/delete', { id: Number(id) }));
@@ -2423,6 +2429,13 @@ const cancelPress = () => clearTimeout(pressTimer);
 document.addEventListener('pointerdown', e => {
   cancelPress(); pressed = false; hideRxTip();
   if (!e.target.closest('.rxpop, [data-act="react-more"]')) hideRxPop();
+  // holding a chat message opens its menu: the reactions and, for my own, deleting
+  const msg = !e.target.closest('a') && e.target.closest('.chat-box .cmt-line > .cmt-text');
+  if (msg) {
+    pressAt = [e.clientX, e.clientY];
+    pressTimer = setTimeout(() => { if (msg.isConnected) { showRxPop('c' + msg.closest('.cmt').dataset.cid, msg); pressed = true; } }, 450);
+    return;
+  }
   const el = e.target.closest('.rx[data-act="react"]');
   if (!el) return;
   pressAt = [e.clientX, e.clientY];
@@ -2435,6 +2448,8 @@ document.addEventListener('scroll', () => { cancelPress(); hideRxTip(); hideRxPo
 window.addEventListener('popstate', hideRxPop);
 // Android opens a context menu on a long press: show the names instead.
 document.addEventListener('contextmenu', e => {
+  const msg = !e.target.closest('a') && e.target.closest('.chat-box .cmt-line > .cmt-text');
+  if (msg) { e.preventDefault(); cancelPress(); showRxPop('c' + msg.closest('.cmt').dataset.cid, msg); return; }
   const el = e.target.closest('.rx[data-act="react"]');
   if (!el) return;
   e.preventDefault(); cancelPress();
