@@ -275,6 +275,7 @@
   .place-rank small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
   .spark { display: block; }
   .nm-row { display: grid; gap: 2px; }
+  .past-toggle { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--line); background: var(--surface); color: var(--muted); font-size: 13.5px; font-weight: 600; }
   .nm-day { padding: 6px 14px 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface2); }
   .card.list > .nm-day + .nm-row { border-top: 0; }
   .cpill { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px; font-size: 10px; font-weight: 800; background: var(--gold); color: #2a1f00; vertical-align: 1px; margin-left: 4px; }
@@ -1431,7 +1432,9 @@ function viewMatches() {
   const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}${freshRounds.has(Number(r)) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : ''}</button>`).join('');
   const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id);
   const groups = new Map();
-  for (const m of list) { const k = ui.round == 1 ? m.start : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+  // Round 1 is split into sessions; later rounds into days by the planned start (when it is known).
+  const localDay = iso => { const d = new Date(iso); return `d:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  for (const m of list) { const k = ui.round == 1 ? m.start : m.planned ? localDay(m.planned) : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
   const name = (pid, m) => pid ? `${flag(P(pid))}<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
   const card = m => {
     // An unplayed match shows its planned start where the score will be.
@@ -1445,7 +1448,16 @@ function viewMatches() {
     const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? `<span class="${fresh ? 'new' : ''}">💬 ${nC}${fresh ? ` · ${newLabel(fresh)}` : ''}</span>` : ''}</div>` : '';
     return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}${sum}</button>${detail}`;
   };
-  const sections = [...groups.entries()].map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${fmtTime(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
+  // Finished sessions from earlier days fold away; the latest finished one always stays (and so does an opened match).
+  const groupDate = k => (k === 'all' ? null : k.startsWith('d:') ? new Date(k.slice(2) + 'T12:00:00') : new Date(k));
+  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+  const entries = [...groups.entries()];
+  const past = entries.filter(([k, ms]) => { const d = groupDate(k); return d && d < todayStart && ms.every(m => m.done); });
+  const hidden = new Set(ui.showPast ? [] : past.slice(0, -1).filter(([, ms]) => !ms.some(m => m.id === ui.openMatch)).map(([k]) => k));
+  const nPast = past.length - 1;
+  const label = k => (k.startsWith('d:') ? groupDate(k).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' }) : fmtTime(k));
+  const toggle = nPast > 0 ? `<button class="past-toggle" data-act="past-toggle">${ui.showPast ? 'Zwiń wcześniejsze sesje' : `Pokaż wcześniejsze sesje (${nPast})`} <span aria-hidden="true">${ui.showPast ? '▴' : '▾'}</span></button>` : '';
+  const sections = toggle + entries.filter(([k]) => !hidden.has(k)).map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${label(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
     <div class="stack">${nextMineCard()}<div class="chips">${chips}</div>
@@ -1648,6 +1660,7 @@ const actions = {
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
+  'past-toggle': () => { ui.showPast = !ui.showPast; render(); },
   'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; render(); },
   me: () => { markMeSeen(); openSheet({ type: 'me' }); render(); },
   chart: () => { openSheet({ type: 'chart', mode: 'pts', hl: null }); render(); },
