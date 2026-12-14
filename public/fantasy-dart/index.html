@@ -290,7 +290,9 @@
     background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 45%, transparent), color-mix(in srgb, var(--tone) 12%, transparent) 70%);
     box-shadow: inset 0 0 0 1.5px var(--tone), inset 0 0 0 3.5px color-mix(in srgb, var(--tone) 18%, transparent); }
   .aw-ico .cemo { font-size: 19px; }
-  .aw-e { display: block; width: 1em; text-align: center; line-height: 1; }
+  .aw-ico { color: var(--tone); }
+  .aw-svg { display: block; width: 20px; height: 20px; }
+  .lg-awards .aw-svg { width: 18px; height: 18px; }
   .aw-txt { display: grid; min-width: 0; line-height: 1.25; }
   .aw-t { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tone); }
   .aw-n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -933,20 +935,28 @@ function myMatchesCard() {
 }
 
 /** The highlights of one match day as [icon, title, name, detail, tone]. */
+/** Medallion icons drawn as SVG in the medallion's colour: emoji fonts differ per system and never sit in the exact centre. */
+const svgIco = (body, fill) => `<svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${fill ? 0 : 2}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const svgTxt = t => `<svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="12.5" text-anchor="middle" dominant-baseline="central" fill="currentColor" font-size="${t.length > 2 ? 9.5 : 14}" font-weight="900" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" letter-spacing="-.3">${t}</text></svg>`;
+const ICO = {
+  manager: svgIco('<rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7M3 12.5h18M12 11.5v2"/>'),
+  mvp: svgIco('<path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>', true),
+  flop: svgIco('<path d="M12 2l1.9 5.2 5.3-2.4-2.4 5.3L22 12l-5.2 1.9 2.4 5.3-5.3-2.4L12 22l-1.9-5.2-5.3 2.4 2.4-5.3L2 12l5.2-1.9-2.4-5.3 5.3 2.4z"/>', true),
+  gem: svgIco('<path d="M6.5 4h11l4 5.5L12 20.5 2.5 9.5z"/><path d="M2.5 9.5h19M9 4l3 5.5L15 4M8.5 9.5l3.5 11 3.5-11"/>'),
+  t180: svgTxt('180'), co170: svgTxt('170'), nine: svgTxt('9'),
+};
 function recapItems(rc) {
   const out = [];
-  if (rc.manager) out.push(['👔', 'Manager dnia', unames(rc.manager.users), `${signed(rc.manager.pts)} pkt`, 'gold']);
-  if (rc.mvp) out.push(['⭐', 'MVP dnia', shortName(rc.mvp.pid), `${signed(rc.mvp.pts)} pkt · ${rc.mvp.users.length ? unames(rc.mvp.users) : 'nikt go nie miał'}`, 'mint']);
-  if (rc.flop) out.push(['💥', 'Wtopa dnia', uname(rc.flop.user), `${roleWord(rc.flop.role)}${shortName(rc.flop.pid)} ${signed(rc.flop.pts)} pkt${rc.flop.role ? ` (${signed(rc.flop.base)} × ${rc.flop.role === 'c' ? 2 : '1,5'})` : ''}`, 'red']);
-  if (rc.gem) out.push(['💎', 'Perełka', uname(rc.gem.user), `${shortName(rc.gem.pid)} ${signed(rc.gem.pts)} · nikt inny go nie miał`, 'cyan']);
-  if (rc.t180) out.push([emo(':180:'), 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180`, 'orange']);
-  if (rc.co170.length) out.push([emo(':170:'), 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), 'maks. checkout', 'blue']);
-  if (rc.nine.length) out.push(['9️⃣', '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg', 'violet']);
+  if (rc.manager) out.push([ICO.manager, 'Manager dnia', unames(rc.manager.users), `${signed(rc.manager.pts)} pkt`, 'gold']);
+  if (rc.mvp) out.push([ICO.mvp, 'MVP dnia', shortName(rc.mvp.pid), `${signed(rc.mvp.pts)} pkt · ${rc.mvp.users.length ? unames(rc.mvp.users) : 'nikt go nie miał'}`, 'mint']);
+  if (rc.flop) out.push([ICO.flop, 'Wtopa dnia', uname(rc.flop.user), `${roleWord(rc.flop.role)}${shortName(rc.flop.pid)} ${signed(rc.flop.pts)} pkt${rc.flop.role ? ` (${signed(rc.flop.base)} × ${rc.flop.role === 'c' ? 2 : '1,5'})` : ''}`, 'red']);
+  if (rc.gem) out.push([ICO.gem, 'Perełka', uname(rc.gem.user), `${shortName(rc.gem.pid)} ${signed(rc.gem.pts)} · nikt inny go nie miał`, 'cyan']);
+  if (rc.t180) out.push([ICO.t180, 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180`, 'orange']);
+  if (rc.co170.length) out.push([ICO.co170, 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), 'maks. checkout', 'blue']);
+  if (rc.nine.length) out.push([ICO.nine, '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg', 'violet']);
   return out;
 }
-/** Chrome draws colour emoji ~2 px left of their box; a 1em block with centred text puts them in the middle of a medallion. */
-const awIco = ico => (ico.includes('<') ? ico : `<span class="aw-e">${ico}</span>`);
-const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${awIco(ico)}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
+const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
 const lastRecap = () => S.recaps.length - 1;
 function recapStrip() {
   const i = lastRecap();
@@ -966,7 +976,7 @@ function recapSheet(sh) {
   const i = Math.max(0, Math.min(lastRecap(), sh.day ?? lastRecap()));
   const rc = S.recaps[i];
   if (!rc) return '<p class="muted">Jeszcze nie było żadnego dnia meczowego.</p>';
-  const items = recapItems(rc).map(([ico, title, name, sub, tone]) => `<div class="aw-row aw-${tone}"><span class="aw-ico">${awIco(ico)}</span><div class="grow" style="min-width:0"><div class="aw-t">${title}</div><div class="aw-line"><b>${esc(name)}</b> <span class="muted">${esc(sub)}</span></div></div></div>`).join('');
+  const items = recapItems(rc).map(([ico, title, name, sub, tone]) => `<div class="aw-row aw-${tone}"><span class="aw-ico">${ico}</span><div class="grow" style="min-width:0"><div class="aw-t">${title}</div><div class="aw-line"><b>${esc(name)}</b> <span class="muted">${esc(sub)}</span></div></div></div>`).join('');
   const day = S.standings.map(s => ({ s, p: seriesOf(s.id).pts[i] || 0, r: seriesOf(s.id).rank[i] })).sort((a, b) => b.p - a.p);
   const table = day.map(({ s, p, r }) => `<button class="item row" data-act="user" data-id="${s.id}"><span class="avatar" style="width:28px;height:28px;font-size:15px">${av(s.avatar)}</span><span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted">po dniu: ${r}.</span><span class="num ${cls(p)}" style="min-width:48px;text-align:right">${signed(p)}</span></button>`).join('');
   return `<div class="stack"><div class="daynav"><button class="dn-btn" data-act="recap-nav" data-id="-1" ${i === 0 ? 'disabled' : ''} aria-label="Poprzedni dzień">‹</button>
@@ -1137,7 +1147,7 @@ const recapCardHtml = i => {
   const items = recapItems(rc);
   const pick = ['Manager dnia', 'MVP dnia', 'Wtopa dnia', 'Perełka'].map(t => items.find(x => x[1] === t)).filter(Boolean).slice(0, 3);
   const short = { 'Manager dnia': 'Manager', 'MVP dnia': 'MVP', 'Wtopa dnia': 'Wtopa', 'Perełka': 'Perełka' };
-  const awards = pick.map(([ico, title, name, , tone]) => `<span class="aw-${tone}"><span class="aw-ico">${awIco(ico)}</span><span class="aw-t">${short[title]}</span><b class="lg-name ellipsis">${esc(name)}</b></span>`).join('');
+  const awards = pick.map(([ico, title, name, , tone]) => `<span class="aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-t">${short[title]}</span><b class="lg-name ellipsis">${esc(name)}</b></span>`).join('');
   return `<button class="lg-card" data-act="recap" data-id="${i}"><span class="lg-head">Liga · ${dayLong(rc.key)}</span>${awards ? `<span class="lg-awards">${awards}</span>` : ''}<span class="lg-more">Podsumowanie dnia meczowego ›</span></button>`;
 };
 const windowEventHtml = w => `<div class="lg-card gold"><span class="lg-head">Liga · okno transferowe</span><span class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</span></div>`;
