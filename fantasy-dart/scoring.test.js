@@ -4,6 +4,7 @@ import {
   CATS, ROUNDS, buildMatches, matchId, validSetScore, cleanStats, playerPoints, scoreUser, versionAt,
   eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
   championBonus, championEditable, championPickError, matchOwners, latestDayIds,
+  matchDays, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, BADGES,
 } from './src/scoring.js';
 
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
@@ -318,5 +319,126 @@ describe('match days', () => {
     expect(latestDayIds({})).toBeNull();
     expect(latestDayIds({ 101: '2026-12-11T20:02:00.000Z', 103: '2026-12-12T00:20:00.000Z' })).toBeNull();
     expect(latestDayIds({ 101: '2026-12-11T20:02:00.000Z', 103: '2026-12-12T00:20:00.000Z', 105: '2026-12-12T14:20:00.000Z', 106: '2026-12-12T23:20:00.000Z' })).toEqual([105, 106]);
+  });
+});
+
+describe('season story', () => {
+  const [m101, , m103] = data.r1; // both start 11 Dec 19:00Z
+  const at = '2026-12-11T10:00:00.000Z';
+  const users = [{ id: 1, name: 'Ala' }, { id: 2, name: 'Bob' }, { id: 3, name: 'Cyd' }];
+  const versionsByUser = {
+    1: [{ savedAt: at, picks: [m101.p1, m103.p2], captain: m101.p1, vice: m103.p2 }],
+    2: [{ savedAt: at, picks: [m101.p1, m103.p1], captain: m103.p1, vice: m101.p1 }],
+    3: [{ savedAt: at, picks: [m101.p2], captain: m101.p2, vice: 'x' }],
+  };
+  // day 1: 101 (Littler 3:0, 2×180 -> 8, Kist -3); day 2: 103 (Cullen 3:1 with a 170 and a nine-darter -> 3+3-1+2+3+15 = 25, Morris 1-3 = -2)
+  const results = { 101: res(3, 0, { t180: 2 }), 103: res(3, 1, { co100: 1, co170: 1, nine: 1 }) };
+  const updatedAtById = { 101: '2026-12-11T21:00:00.000Z', 103: '2026-12-13T01:00:00.000Z' };
+  const matches = buildMatches(data, results);
+  const tl = leagueTimeline({ users, versionsByUser, matches, updatedAtById });
+
+  it('groups results into match days', () => {
+    expect(matchDays(updatedAtById).map(d => [d.key, d.ids])).toEqual([['2026-12-11', [101]], ['2026-12-12', [103]]]);
+  });
+  it('gives per-match contributions with multipliers', () => {
+    expect(matchContribs(versionsByUser[2], matches[0])).toEqual([{ pid: m101.p1, side: 1, role: 'v', base: 8, pts: 12 }]);
+  });
+  it('builds per-day and cumulative points that add up to the totals', () => {
+    expect(tl.series[1].pts).toEqual([16, -3]);   // C Littler 8×2, then V Morris -2×1.5
+    expect(tl.series[2].pts).toEqual([12, 50]);   // V Littler 8×1.5, then C Cullen 25×2
+    expect(tl.series[3].pts).toEqual([-6, 0]);    // C Kist -3×2
+    for (const u of users) expect(tl.series[u.id].cum[1]).toBe(scoreUser(versionsByUser[u.id], matches).total);
+    expect(tl.series[1].rank).toEqual([1, 2]);
+    expect(tl.series[2].rank).toEqual([2, 1]);
+  });
+  it('adds the champion bonus on the day it was earned', () => {
+    const all = sweep([1, 2, 3, 4, 5]);
+    const ms = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, Number(id) >= 500 ? '2027-01-01T20:00:00.000Z' : '2026-12-30T20:00:00.000Z']));
+    const t = leagueTimeline({ users: [{ id: 1, name: 'A' }], versionsByUser: {}, matches: ms, updatedAtById: upd, champ: { 1: m101.p1 } });
+    expect(t.series[1].pts).toEqual([0, 8]);
+    expect(t.series[1].bonus).toEqual([0, 8]);
+  });
+  it('recaps a match day', () => {
+    const [d1, d2] = dayRecaps(tl, matches);
+    expect(d1.manager).toEqual({ users: [1], pts: 16 });
+    expect(d1.mvp).toMatchObject({ pid: m101.p1, pts: 8, users: [1, 2] });
+    expect(d1.flop).toMatchObject({ user: 3, pid: m101.p2, pts: -6, role: 'c' });
+    expect(d1.gem).toBeNull(); // Littler was owned by two users, Kist scored negative
+    expect(d1.t180).toEqual({ pid: m101.p1, n: 2 });
+    expect(d2.gem).toMatchObject({ user: 2, pid: m103.p1, pts: 50 });
+    expect(d2.flop).toMatchObject({ user: 1, pid: m103.p2, pts: -3 });
+    expect(d2.co170).toEqual([{ pid: m103.p1, n: 1 }]);
+    expect(d2.nine).toEqual([{ pid: m103.p1, n: 1 }]);
+  });
+  it('awards badges', () => {
+    const b = computeBadges({ users, versionsByUser, matches, timeline: tl, commentCounts: { 1: 50, 2: 7 } });
+    const get = (uid, id) => b[uid].find(x => x.id === id);
+    expect(b[1]).toHaveLength(BADGES.length);
+    expect(get(2, 'nine').n).toBe(1);
+    expect(get(1, 'nine').n).toBe(0);
+    expect(get(2, 'gem')).toMatchObject({ n: 1, day: 1 });
+    expect(get(1, 'manager').n).toBe(1);
+    expect(get(2, 'manager')).toMatchObject({ n: 1, day: 1 });
+    expect(get(1, 'leader').n).toBe(1);
+    expect(get(2, 'leader').n).toBe(1);
+    expect(get(3, 'lantern').n).toBe(2);
+    expect(get(1, 'chatty')).toMatchObject({ n: 1, prog: 50 });
+    expect(get(2, 'chatty')).toMatchObject({ n: 0, prog: 7 });
+    expect(get(1, 'machine')).toMatchObject({ n: 0, prog: 2 });
+    expect(get(2, 'goldcap').n).toBe(0); // round 1 not finished yet
+  });
+  it('awards the golden captain once a round is finished', () => {
+    const all = sweep([1]);
+    const ms = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-19T20:00:00.000Z']));
+    const t = leagueTimeline({ users, versionsByUser, matches: ms, updatedAtById: upd });
+    const b = computeBadges({ users, versionsByUser, matches: ms, timeline: t });
+    // user 1: C Littler 6×2 = 12, user 2: C Cullen 6×2 = 12, user 3: C Kist -3×2
+    expect(b[1].find(x => x.id === 'goldcap').n).toBe(1);
+    expect(b[2].find(x => x.id === 'goldcap').n).toBe(1);
+    expect(b[3].find(x => x.id === 'goldcap').n).toBe(0);
+  });
+  it('finds transfers of a window and awards the sniper', () => {
+    const all = { ...sweep([1]), 201: res(3, 0, { t180: 20 }) }; // 201: winner of 101 (Littler) vs winner of 102
+    const ms = buildMatches(data, all);
+    const r2 = ms.find(m => m.id === 201);
+    const vs = [
+      { savedAt: at, picks: [m103.p1, 'a'], captain: 'a', vice: 'b' },
+      { savedAt: '2026-12-19T22:00:00.000Z', picks: [r2.p1, 'a'], captain: r2.p1, vice: 'b' },
+    ];
+    const openedAt = { w1: '2026-12-19T20:00:00.000Z' };
+    const tr = userTransfers(vs, openedAt, data.roundStart, playersById);
+    expect(tr).toEqual([{ window: 'w1', rounds: [2], pairs: [{ in: r2.p1, out: m103.p1 }] }]);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, id === '201' ? '2026-12-20T20:00:00.000Z' : '2026-12-19T20:00:00.000Z']));
+    const u = [{ id: 1, name: 'A' }];
+    const t = leagueTimeline({ users: u, versionsByUser: { 1: vs }, matches: ms, updatedAtById: upd, openedAt });
+    expect(t.windows).toEqual([{ id: 'w1', after: 1, at: openedAt.w1, day: 0 }]);
+    const b = computeBadges({ users: u, versionsByUser: { 1: vs }, matches: ms, openedAt, roundStart: data.roundStart, timeline: t });
+    expect(b[1].find(x => x.id === 'sniper')).toMatchObject({ n: 1, day: 1 }); // (3 + 3 + 20) × 2 captain
+    const w = wrapUp({ me: 1, users: u, versionsByUser: { 1: vs }, matches: ms, openedAt, roundStart: data.roundStart, timeline: t,
+      standings: [{ id: 1, rank: 1, total: t.series[1].cum[1], champBonus: 0, hasSquad: true }], playersById });
+    expect(w.ready).toBe(false);
+    expect(w.me.transfers).toBe(1);
+    expect(w.me.bestTransfer).toMatchObject({ in: r2.p1, out: m103.p1, inPts: 26, outPts: 0 });
+    expect(w.me.n180).toBe(20);
+    expect(w.me.players).toBe(3);
+  });
+  it('wraps up a user and the league', () => {
+    const w = wrapUp({ me: 2, users, versionsByUser, matches, timeline: tl, commentCounts: { 1: 50, 2: 7 },
+      standings: [{ id: 2, rank: 1, total: 62, champBonus: 0 }, { id: 1, rank: 2, total: 13, champBonus: 0 }, { id: 3, rank: 3, total: -6, champBonus: 0 }] });
+    expect(w.me.mvp).toMatchObject({ pid: m103.p1, pts: 50, cap: 1, share: 81 });
+    // round 1: best base is Cullen 25 = the captain -> hit; nothing missed
+    expect(w.me.capHits).toBe(1);
+    expect(w.me.capRounds).toBe(1);
+    expect(w.me.capMissed).toBe(0);
+    const w1 = wrapUp({ me: 1, users, versionsByUser, matches, timeline: tl, standings: [] });
+    // user 1: C Littler (8) was better than Morris (-2) -> hit
+    expect(w1.me.capHits).toBe(1);
+    expect(w.league.champion).toEqual([2]);
+    expect(w.league.bestDay).toEqual({ user: 2, pts: 50, day: 1 });
+    expect(w.league.chatty).toEqual({ users: [1], n: 50 });
+    expect(w.league.unlucky).toMatchObject({ user: 3, losses: 1, neg: -6 });
+    expect(w.league.messages).toBe(57);
   });
 });

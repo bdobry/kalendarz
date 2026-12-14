@@ -4,6 +4,7 @@ import {
   CATS, ROUNDS, WINDOWS, POINTS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints,
   versionAt, scoreUser, eliminatedSet, openWindow, squadStatus, squadSaveError, rank,
   CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
+  leagueTimeline, dayRecaps, computeBadges, wrapUp, BADGES,
 } from './scoring.js';
 
 const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
@@ -67,7 +68,7 @@ const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b 
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
 async function loadLeague(env) {
-  const [users, squads, results, settings, champs, comments, chat, reactions, schedule] = await env.DB.batch([
+  const [users, squads, results, settings, champs, comments, chat, reactions, schedule, counts] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, avatar, code, token, last_seen FROM users ORDER BY id'),
     env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
     env.DB.prepare('SELECT match_id, s1, s2, stats, updated_at FROM results'),
@@ -77,6 +78,7 @@ async function loadLeague(env) {
     env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 ORDER BY id DESC LIMIT ?').bind(CHAT_SHOWN),
     env.DB.prepare('SELECT target, user_id, emoji FROM reactions'),
     env.DB.prepare('SELECT match_id, planned FROM schedule'),
+    env.DB.prepare('SELECT user_id, COUNT(*) AS n FROM comments GROUP BY user_id'),
   ]);
   const set = Object.fromEntries(settings.results.map(r => [r.key, r.value]));
   const resultMap = Object.fromEntries(results.results.map(r => [r.match_id, { s1: r.s1, s2: r.s2, stats: JSON.parse(r.stats) }]));
@@ -85,7 +87,8 @@ async function loadLeague(env) {
   const matches = buildMatches(data, resultMap);
   const openedAt = Object.fromEntries(WINDOWS.map(w => [w.id, set[`${w.id}_open`]]));
   // Standings as they were before the latest match day, for the rank-movement arrows.
-  const latest = latestDayIds(Object.fromEntries(results.results.map(r => [r.match_id, r.updated_at])));
+  const updatedAt = Object.fromEntries(results.results.map(r => [r.match_id, r.updated_at]));
+  const latest = latestDayIds(updatedAt);
   const prevMatches = latest && buildMatches(data, Object.fromEntries(Object.entries(resultMap).filter(([id]) => !latest.includes(Number(id)))));
   const champ = Object.fromEntries(champs.results.map(c => [c.user_id, c.player]));
   const social = {
@@ -93,7 +96,8 @@ async function loadLeague(env) {
     reactions: reactions.results.map(r => ({ t: r.target, u: r.user_id, e: r.emoji })),
   };
   const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
-  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0) };
+  const commentCounts = Object.fromEntries(counts.results.map(r => [r.user_id, r.n]));
+  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), updatedAt, commentCounts };
 }
 
 function buildState(league, me, now) {
@@ -146,6 +150,12 @@ function buildState(league, me, now) {
     };
   }));
 
+  // Season story: points per match day (chart, sparkline), day recaps, badges and the tournament wrap-up.
+  const story = { users, versionsByUser: versions, matches, champ, openedAt, roundStart: data.roundStart, commentCounts: league.commentCounts };
+  const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
+  const badges = computeBadges({ ...story, timeline });
+  const wrap = wrapUp({ ...story, timeline, standings, playersById, me: me ? me.id : null });
+
   let meOut = null;
   if (me) {
     const vs = versions[me.id] || [];
@@ -172,6 +182,11 @@ function buildState(league, me, now) {
     rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT, chatShown: CHAT_SHOWN,
     // Comments and reactions are for league members only.
     comments: me ? league.social.comments : [], reactions: me ? league.social.reactions : [],
+    timeline: {
+      days: timeline.days.map(d => ({ key: d.key, at: d.at })), windows: timeline.windows,
+      series: Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank }])),
+    },
+    recaps: dayRecaps(timeline, matches), badgeDefs: BADGES, badges, wrap,
   };
 }
 

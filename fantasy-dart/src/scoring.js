@@ -124,23 +124,32 @@ export function versionAt(versions, t) {
   return found;
 }
 
+/** What one user got from one finished match: an entry per own player in it (squad version at the match start). */
+export function matchContribs(versions, m) {
+  if (!m.done) return [];
+  const v = versionAt(versions, m.start);
+  if (!v) return [];
+  const out = [];
+  for (const side of [1, 2]) {
+    const pid = side === 1 ? m.p1 : m.p2;
+    if (!v.picks.includes(pid)) continue;
+    const role = v.captain === pid ? 'c' : v.vice === pid ? 'v' : null;
+    const base = playerPoints(m, side).total;
+    out.push({ pid, side, role, base, pts: base * (role === 'c' ? CAPTAIN_MULT : role === 'v' ? VICE_MULT : 1) });
+  }
+  return out;
+}
+
 /** A match counts for a user when the player was in the squad saved before the match's session started. */
 export function scoreUser(versions, matches) {
   const byPlayer = {};
   const byRound = {};
   let total = 0;
   for (const m of matches) {
-    if (!m.done) continue;
-    const v = versionAt(versions, m.start);
-    if (!v) continue;
-    for (const side of [1, 2]) {
-      const pid = side === 1 ? m.p1 : m.p2;
-      if (!v.picks.includes(pid)) continue;
-      const mult = v.captain === pid ? CAPTAIN_MULT : v.vice === pid ? VICE_MULT : 1;
-      const pts = playerPoints(m, side).total * mult;
-      byPlayer[pid] = (byPlayer[pid] || 0) + pts;
-      byRound[m.round] = (byRound[m.round] || 0) + pts;
-      total += pts;
+    for (const c of matchContribs(versions, m)) {
+      byPlayer[c.pid] = (byPlayer[c.pid] || 0) + c.pts;
+      byRound[m.round] = (byRound[m.round] || 0) + c.pts;
+      total += c.pts;
     }
   }
   return { total, byPlayer, byRound };
@@ -254,15 +263,291 @@ export function matchOwners(m, users, versionsByUser, now, fallback) {
   return out;
 }
 
-/**
- * Results grouped into "match days" by the time they were entered (a day runs 06:00–06:00 UTC, so a late
- * evening session entered after midnight stays with its day). Returns the ids entered on the latest day,
- * or null when there is no earlier day to compare with.
- */
-export function latestDayIds(updatedAtById) {
-  const day = iso => new Date(ts(iso) - 6 * 3600e3).toISOString().slice(0, 10);
+/** The match day of a result entry: a day runs 06:00–06:00 UTC, so a late session entered after midnight stays with its evening. */
+export const dayKey = iso => new Date(ts(iso) - 6 * 3600e3).toISOString().slice(0, 10);
+
+/** Results grouped into match days by entry time, oldest first: [{ key, ids, at }] (`at` = the day's latest entry). */
+export function matchDays(updatedAtById) {
   const days = {};
-  for (const [id, iso] of Object.entries(updatedAtById)) (days[day(iso)] ||= []).push(Number(id));
-  const keys = Object.keys(days).sort();
-  return keys.length < 2 ? null : days[keys[keys.length - 1]];
+  for (const [id, iso] of Object.entries(updatedAtById)) {
+    const d = (days[dayKey(iso)] ||= { key: dayKey(iso), ids: [], at: iso });
+    d.ids.push(Number(id));
+    if (ts(iso) > ts(d.at)) d.at = iso;
+  }
+  return Object.values(days).sort((a, b) => a.key.localeCompare(b.key)).map(d => ({ ...d, ids: d.ids.sort((a, b) => a - b) }));
+}
+
+/** The ids entered on the latest match day, or null when there is no earlier day to compare with. */
+export function latestDayIds(updatedAtById) {
+  const days = matchDays(updatedAtById);
+  return days.length < 2 ? null : days[days.length - 1].ids;
+}
+
+// ---------- season story: per-day series, day recaps, badges, wrap-up ----------
+// Everything below is derived from results, squads and comment counts; nothing extra is stored.
+
+/**
+ * Points of every user per match day (same rules as scoreUser, plus the champion bonus on the day it was earned),
+ * cumulative totals and ranks after each day. Also returns every counted contribution tagged with its day.
+ * league: { users, versionsByUser, matches, updatedAtById, champ, openedAt }
+ */
+export function leagueTimeline({ users, versionsByUser, matches, updatedAtById, champ = {}, openedAt = {} }) {
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  const days = matchDays(Object.fromEntries(Object.entries(updatedAtById).filter(([id]) => byId[id]?.done)));
+  const series = Object.fromEntries(users.map(u => [u.id, { pts: [], cum: [], rank: [], bonus: [], active: [] }]));
+  const contribs = [];
+  const doneSoFar = [];
+  const lastBonus = {};
+  days.forEach((d, i) => {
+    for (const id of d.ids) doneSoFar.push(byId[id]);
+    const rows = users.map(u => {
+      const vs = versionsByUser[u.id] || [];
+      let p = 0;
+      for (const id of d.ids) {
+        for (const c of matchContribs(vs, byId[id])) {
+          contribs.push({ ...c, user: u.id, mid: id, round: byId[id].round, day: i });
+          p += c.pts;
+        }
+      }
+      const bonus = championBonus(champ[u.id], doneSoFar);
+      const gained = bonus - (lastBonus[u.id] || 0);
+      lastBonus[u.id] = bonus;
+      const s = series[u.id];
+      s.pts.push(p + gained);
+      s.bonus.push(gained);
+      s.cum.push((s.cum[i - 1] || 0) + p + gained);
+      s.active.push(vs.some(v => ts(v.savedAt) <= ts(d.at)));
+      return { id: u.id, name: u.name || '', total: s.cum[i] };
+    });
+    for (const r of rank(rows)) series[r.id].rank.push(r.rank);
+  });
+  const windows = WINDOWS.filter(w => openedAt[w.id]).map(w => ({ id: w.id, after: w.after, at: openedAt[w.id], day: days.findIndex(d => d.key === dayKey(openedAt[w.id])) }));
+  return { days, series, contribs, windows };
+}
+
+const maxBy = (list, f) => {
+  let best = null, bestV = -Infinity;
+  for (const x of list) { const v = f(x); if (v > bestV) { best = x; bestV = v; } }
+  return best;
+};
+/** Users who counted a player in a match (from the timeline's contributions). */
+const ownersOf = (contribs, mid, pid) => contribs.filter(c => c.mid === mid && c.pid === pid);
+
+/**
+ * Highlights of every match day: manager (most points), MVP (most base points + who had him), wtopa (biggest
+ * negative contribution), perełka (most points from a player only one user had), most 180s and the 170s.
+ */
+export function dayRecaps(timeline, matches) {
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  return timeline.days.map((d, i) => {
+    const contribs = timeline.contribs.filter(c => c.day === i);
+    const active = Object.entries(timeline.series).filter(([, s]) => s.active[i]).map(([id, s]) => ({ id: Number(id), pts: s.pts[i] }));
+    const top = active.length ? Math.max(...active.map(a => a.pts)) : null;
+    const manager = active.length ? { users: active.filter(a => a.pts === top).map(a => a.id), pts: top } : null;
+    // every player who played that day with base points and stats
+    const lines = d.ids.flatMap(id => {
+      const m = byId[id];
+      return [1, 2].map(side => ({ pid: side === 1 ? m.p1 : m.p2, mid: id, base: playerPoints(m, side).total, st: m.stats?.[side === 1 ? 'p1' : 'p2'] || {}, won: m.winner === (side === 1 ? m.p1 : m.p2) }));
+    });
+    const best = maxBy(lines, l => l.base);
+    const mvp = best && { pid: best.pid, mid: best.mid, pts: best.base, users: ownersOf(contribs, best.mid, best.pid).map(c => c.user) };
+    const worst = maxBy(contribs.filter(c => c.pts < 0), c => -c.pts);
+    const flop = worst && { user: worst.user, pid: worst.pid, mid: worst.mid, pts: worst.pts, base: worst.base, role: worst.role };
+    const solo = maxBy(contribs.filter(c => c.pts > 0 && ownersOf(contribs, c.mid, c.pid).length === 1), c => c.pts);
+    const gem = solo && { user: solo.user, pid: solo.pid, mid: solo.mid, pts: solo.pts, role: solo.role };
+    const most180 = maxBy(lines.filter(l => l.st.t180 > 0), l => l.st.t180);
+    const t180 = most180 && { pid: most180.pid, n: most180.st.t180 };
+    const co170 = lines.filter(l => l.st.co170 > 0).map(l => ({ pid: l.pid, n: l.st.co170 }));
+    const nine = lines.filter(l => l.st.nine > 0).map(l => ({ pid: l.pid, n: l.st.nine }));
+    return { key: d.key, at: d.at, matches: d.ids.length, manager, mvp, flop, gem, t180, co170, nine };
+  });
+}
+
+// One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
+export const BADGES = [
+  { id: 'nine', name: 'Dziewiątka', tier: 'gold', glyph: '9', desc: 'Zawodnik z Twojego składu rzucił 9-dartera.' },
+  { id: 'goldcap', name: 'Złoty kapitan', tier: 'gold', glyph: 'C', desc: 'Najwięcej punktów z kapitana w całej rundzie.' },
+  { id: 'leader', name: 'Lider', tier: 'gold', glyph: '1', desc: 'Pierwsze miejsce po dniu meczowym.' },
+  { id: 'visionary', name: 'Wizjoner', tier: 'gold', glyph: '👁', desc: 'Twój typ na mistrza doszedł do półfinału.' },
+  { id: 'manager', name: 'Manager dnia', tier: 'silver', glyph: '★', desc: 'Najlepszy wynik dnia meczowego.', multi: true },
+  { id: 'sniper', name: 'Snajper', tier: 'silver', glyph: '◎', desc: 'Zawodnik wzięty w oknie zdobył dla Ciebie 20+ pkt przed kolejnym oknem.' },
+  { id: 'gem', name: 'Perełka', tier: 'silver', glyph: '◆', desc: '10+ pkt z zawodnika, którego nikt inny nie miał w tym meczu.' },
+  { id: 'machine', name: 'Maszyna', tier: 'bronze', glyph: '180', desc: '100 × 180 rzuconych przez Twoich zawodników.', goal: 100 },
+  { id: 'chatty', name: 'Gaduła', tier: 'bronze', glyph: '💬', desc: '50 wiadomości na czacie i pod meczami.', goal: 50 },
+  { id: 'lantern', name: 'Czerwona latarnia', tier: 'joke', glyph: '🏮', desc: 'Ostatnie miejsce po dniu meczowym.' },
+];
+export const SNIPER_PTS = 20;
+export const GEM_PTS = 10;
+
+/** Rounds of play that follow a transfer window, up to the next window. */
+const windowRounds = w => {
+  const next = WINDOWS[WINDOWS.indexOf(w) + 1];
+  const out = [];
+  for (let r = w.after + 1; r <= (next ? next.after : 7); r++) out.push(r);
+  return out;
+};
+
+/** Transfers of one user per opened window: ins/outs (paired by category) and the rounds they played for. */
+export function userTransfers(versions, openedAt, roundStart, playersById = {}) {
+  const out = [];
+  for (const w of WINDOWS) {
+    if (!openedAt[w.id]) continue;
+    const before = versionAt(versions, openedAt[w.id]);
+    const after = versionAt(versions, roundStart[w.after + 1]);
+    if (!before || !after) continue;
+    const ins = after.picks.filter(p => !before.picks.includes(p));
+    const outs = before.picks.filter(p => !after.picks.includes(p));
+    const cat = p => playersById[p]?.cat;
+    const left = [...outs];
+    const pairs = ins.map(p => {
+      const k = left.findIndex(o => cat(o) === cat(p));
+      return { in: p, out: k >= 0 ? left.splice(k, 1)[0] : left.shift() || null };
+    });
+    out.push({ window: w.id, rounds: windowRounds(w), pairs });
+  }
+  return out;
+}
+
+/** A player's base points in the given rounds. */
+const playerRoundPts = (matches, pid, rounds) => matches.filter(m => m.done && rounds.includes(m.round) && (m.p1 === pid || m.p2 === pid))
+  .reduce((t, m) => t + playerPoints(m, m.p1 === pid ? 1 : 2).total, 0);
+
+/**
+ * Badges of every user: { [userId]: [{ id, n, day, prog }] } — n = times earned (0 = locked), day = index of the
+ * latest match day it was earned on (for "most recent"), prog = progress towards `goal`.
+ */
+export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline }) {
+  const tl = timeline;
+  const out = {};
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  const dayOf = Object.fromEntries(tl.days.flatMap((d, i) => d.ids.map(id => [id, i])));
+  const last = Math.max(0, tl.days.length - 1);
+  const earn = (uid, id, day, prog) => {
+    const b = out[uid].find(x => x.id === id);
+    if (day != null) { b.n++; b.day = Math.max(b.day ?? -1, day); }
+    if (prog != null) b.prog = prog;
+  };
+  for (const u of users) out[u.id] = BADGES.map(b => ({ id: b.id, n: 0, day: null, prog: b.goal ? 0 : null }));
+
+  // ranking after each day: leader, last place (only once the points differ), manager of the day
+  tl.days.forEach((d, i) => {
+    const act = users.filter(u => tl.series[u.id].active[i]);
+    if (act.length < 2) return;
+    const cum = u => tl.series[u.id].cum[i];
+    const hi = Math.max(...act.map(cum)), lo = Math.min(...act.map(cum));
+    if (hi !== lo) {
+      for (const u of act) if (cum(u) === hi) earn(u.id, 'leader', i);
+      if (act.length >= 3) for (const u of act) if (cum(u) === lo) earn(u.id, 'lantern', i);
+    }
+    const dp = u => tl.series[u.id].pts[i];
+    const top = Math.max(...act.map(dp));
+    if (top > 0) for (const u of act) if (dp(u) === top) earn(u.id, 'manager', i);
+  });
+
+  for (const u of users) {
+    const mine = tl.contribs.filter(c => c.user === u.id);
+    // nine-darter and the 180s of own counted players
+    let n180 = 0, machineDay = null;
+    for (const c of mine) {
+      const st = byId[c.mid].stats?.[c.side === 1 ? 'p1' : 'p2'] || {};
+      n180 += st.t180 || 0;
+      if (machineDay == null && n180 >= 100) machineDay = c.day;
+      if (st.nine > 0) earn(u.id, 'nine', c.day);
+      if (c.pts >= GEM_PTS && ownersOf(tl.contribs, c.mid, c.pid).length === 1) earn(u.id, 'gem', c.day);
+    }
+    earn(u.id, 'machine', machineDay, n180);
+    // sniper: a player taken in a window brought 20+ points before the next window
+    for (const t of userTransfers(versionsByUser[u.id] || [], openedAt, roundStart)) {
+      for (const p of t.pairs) {
+        const got = mine.filter(c => c.pid === p.in && t.rounds.includes(c.round));
+        if (got.reduce((s, c) => s + c.pts, 0) >= SNIPER_PTS) earn(u.id, 'sniper', Math.max(...got.map(c => c.day)));
+      }
+    }
+    // champion tip reached the semi-final (won a quarter-final)
+    const qf = matches.find(m => m.round === 5 && m.done && m.winner === champ[u.id]);
+    if (qf) earn(u.id, 'visionary', dayOf[qf.id] ?? last);
+    const msgs = commentCounts[u.id] || 0;
+    earn(u.id, 'chatty', msgs >= 50 ? 0 : null, msgs);
+  }
+
+  // golden captain: most captain points of a finished round
+  for (const r of Object.keys(ROUNDS).map(Number)) {
+    const ms = matches.filter(m => m.round === r);
+    if (!ms.every(m => m.done)) continue;
+    const cap = {};
+    for (const c of tl.contribs) if (c.round === r && c.role === 'c') cap[c.user] = (cap[c.user] || 0) + c.pts;
+    const top = Math.max(0, ...Object.values(cap));
+    if (top <= 0) continue;
+    const day = Math.max(...ms.map(m => dayOf[m.id] ?? -1));
+    for (const [uid, v] of Object.entries(cap)) if (v === top) earn(uid, 'goldcap', day);
+  }
+  return out;
+}
+
+/**
+ * Tournament wrap-up of one user plus the league awards. `standings` = ranked rows with total and champBonus.
+ */
+export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, standings, playersById = {} }) {
+  const tl = timeline;
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  const ready = !!byId[701]?.done;
+  const league = (() => {
+    const rows = standings.filter(s => s.hasSquad !== false);
+    const champion = rows.filter(s => s.rank === 1).map(s => s.id);
+    const topBonus = Math.max(0, ...standings.map(s => s.champBonus || 0));
+    const visionary = topBonus > 0 ? { users: standings.filter(s => s.champBonus === topBonus).map(s => s.id), pts: topBonus } : null;
+    let bestDay = null;
+    for (const u of users) tl.series[u.id].pts.forEach((p, i) => { if (!bestDay || p > bestDay.pts) bestDay = { user: u.id, pts: p, day: i }; });
+    const msgTop = Math.max(0, ...Object.values(commentCounts));
+    const chatty = msgTop > 0 ? { users: Object.keys(commentCounts).filter(id => commentCounts[id] === msgTop).map(Number), n: msgTop } : null;
+    // bad luck: the most captain losses, then the most negative captain points
+    const pech = users.map(u => {
+      const caps = tl.contribs.filter(c => c.user === u.id && c.role === 'c');
+      return { user: u.id, losses: caps.filter(c => byId[c.mid].loser === c.pid).length, neg: caps.filter(c => c.pts < 0).reduce((t, c) => t + c.pts, 0) };
+    }).filter(p => p.losses || p.neg).sort((a, b) => b.losses - a.losses || a.neg - b.neg)[0] || null;
+    const messages = Object.values(commentCounts).reduce((t, n) => t + n, 0);
+    return { champion, visionary, bestDay, chatty, unlucky: pech, messages };
+  })();
+  if (!me) return { ready, league, me: null };
+
+  const vs = versionsByUser[me] || [];
+  const mine = tl.contribs.filter(c => c.user === me);
+  const total = standings.find(s => s.id === me)?.total || 0;
+  const used = new Set();
+  for (const m of matches) if (m.done) { const v = versionAt(vs, m.start); if (v) v.picks.forEach(p => used.add(p)); }
+  const n180 = mine.reduce((t, c) => t + (byId[c.mid].stats?.[c.side === 1 ? 'p1' : 'p2']?.t180 || 0), 0);
+  // MVP: the most points incl. multipliers
+  const perPlayer = {};
+  for (const c of mine) {
+    const p = (perPlayer[c.pid] ||= { pid: c.pid, pts: 0, cap: 0 });
+    p.pts += c.pts; if (c.role === 'c') p.cap++;
+  }
+  const mvpRow = maxBy(Object.values(perPlayer), p => p.pts);
+  const mvp = mvpRow && { ...mvpRow, share: total ? Math.round((mvpRow.pts / total) * 100) : 0 };
+  // transfers: base points of the incoming vs the outgoing player until the next window (or the end)
+  const transfers = userTransfers(vs, openedAt, roundStart, playersById).flatMap(t => t.pairs.map(p => ({
+    window: t.window, in: p.in, out: p.out,
+    inPts: playerRoundPts(matches, p.in, t.rounds), outPts: p.out ? playerRoundPts(matches, p.out, t.rounds) : 0,
+  })));
+  const delta = t => t.inPts - t.outPts;
+  const bestTransfer = transfers.length ? maxBy(transfers, delta) : null;
+  const worstTransfer = transfers.length > 1 ? maxBy(transfers.filter(t => t !== bestTransfer), t => -delta(t)) : null;
+  // captain: rounds where the captain was the best scorer of the squad, and what an always-perfect pick would add
+  let capHits = 0, capRounds = 0, capMissed = 0;
+  for (const r of Object.keys(ROUNDS).map(Number)) {
+    const rc = mine.filter(c => c.round === r);
+    if (!rc.length) continue;
+    capRounds++;
+    const base = {};
+    for (const c of rc) base[c.pid] = (base[c.pid] || 0) + c.base;
+    const best = Math.max(...Object.values(base));
+    const caps = [...new Set(rc.filter(c => c.role === 'c').map(c => c.pid))];
+    if (caps.some(p => base[p] === best)) capHits++;
+    const extra = rc.filter(c => c.role === 'c').reduce((t, c) => t + c.base * (CAPTAIN_MULT - 1), 0);
+    capMissed += Math.max(0, best) * (CAPTAIN_MULT - 1) - extra;
+  }
+  return {
+    ready, league,
+    me: { players: used.size, transfers: transfers.length, n180, mvp, bestTransfer, worstTransfer, capHits, capRounds, capMissed: Math.max(0, capMissed) },
+  };
 }
