@@ -2379,12 +2379,29 @@ function cardEnter() {
   };
   requestAnimationFrame(tick);
 }
+// The phone's pose when the card opens counts as "flat": only turning away from it leans the card. Done with rotation
+// matrices, not by subtracting beta/gamma, which go wrong (and gamma jumps by 180°) when the phone is held upright.
+const DEG = Math.PI / 180;
+function orientMatrix(a, b, g) { // W3C: R = Rz(alpha) · Rx(beta) · Ry(gamma), rows of a 3×3
+  const [ca, sa, cb, sb, cg, sg] = [Math.cos(a * DEG), Math.sin(a * DEG), Math.cos(b * DEG), Math.sin(b * DEG), Math.cos(g * DEG), Math.sin(g * DEG)];
+  return [
+    [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg],
+    [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg],
+    [-cb * sg, sb, cb * cg],
+  ];
+}
 if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
   addEventListener('deviceorientation', e => {
     if (e.beta == null || e.gamma == null || calm() || !document.querySelector('.fcard')) return;
-    if (!cardTilt.base) cardTilt.base = { b: e.beta, g: e.gamma };
-    setTilt((cardTilt.base.b - e.beta) * 0.6, (e.gamma - cardTilt.base.g) * 0.6);
+    const R = orientMatrix(e.alpha || 0, e.beta, e.gamma);
+    if (!cardTilt.base) { cardTilt.base = R; return; }
+    // The screen's normal now (R·ez), seen from the starting pose (Rbase^T·…): x leans sideways, y forward/back.
+    const B = cardTilt.base, n = [0, 1, 2].map(i => B[0][i] * R[0][2] + B[1][i] * R[1][2] + B[2][i] * R[2][2]);
+    const asinD = v => Math.asin(Math.max(-1, Math.min(1, v))) / DEG;
+    const dead = v => Math.sign(v) * Math.max(0, Math.abs(v) - 1.5); // hand jitter does not move it
+    setTilt(dead(asinD(n[1])) * 0.6, dead(asinD(n[0])) * 0.6);
   });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { cardTilt.base = null; setTilt(0, 0); } });
 }
 document.addEventListener('pointermove', e => {
   const c = e.target.closest?.('.fcard');
@@ -2393,7 +2410,8 @@ document.addEventListener('pointermove', e => {
   setTilt(((e.clientY - r.top) / r.height - 0.5) * -22, ((e.clientX - r.left) / r.width - 0.5) * 22);
 });
 ['pointerup', 'pointercancel', 'pointerout'].forEach(t => document.addEventListener(t, e => {
-  if (e.target.closest?.('.fcard') && !e.relatedTarget?.closest?.('.fcard')) { cardTilt.base = null; setTilt(0, 0); }
+  // A finger leaving the card must not re-centre the phone's tilt: only the mouse puts the card back.
+  if (e.pointerType === 'mouse' && e.target.closest?.('.fcard') && !e.relatedTarget?.closest?.('.fcard')) setTilt(0, 0);
 }));
 const SHARE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 const LOCK_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
