@@ -254,6 +254,8 @@
   .hero h1 { font-size: 28px; margin-top: 10px; letter-spacing: -.02em; }
   /* start screen */
   header.home { align-items: center; }
+  .home-name { display: block; max-width: 100%; font-size: 20px; font-weight: 700; letter-spacing: -.01em; text-align: left; }
+  .home-name .muted { font-weight: 400; }
   .me-btn { width: 40px; height: 40px; font-size: 21px; border: 1px solid var(--line); }
   .sec-head { margin: 0 2px 6px; }
   .sec-head .more-link { font-size: 12.5px; color: var(--muted); }
@@ -271,6 +273,21 @@
   .rtile .ri .cemo { font-size: 20px; }
   .rtile b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rtile span { font-size: 11.5px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .aw { display: flex; align-items: center; gap: 9px; min-width: 0; text-align: left; padding: 8px 10px 8px 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); --tone: var(--muted); }
+  .strip .aw { flex: none; width: 168px; scroll-snap-align: start; }
+  .aw-ico { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 16px; line-height: 1;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 45%, transparent), color-mix(in srgb, var(--tone) 12%, transparent) 70%);
+    box-shadow: inset 0 0 0 1.5px var(--tone), inset 0 0 0 3.5px color-mix(in srgb, var(--tone) 18%, transparent); }
+  .aw-ico .cemo { font-size: 19px; }
+  .aw-txt { display: grid; min-width: 0; line-height: 1.25; }
+  .aw-t { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tone); }
+  .aw-n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aw-s { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aw-grid .aw { align-items: flex-start; }
+  .aw-grid .aw-s { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .aw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .aw-gold { --tone: #fbbf24; } .aw-mint { --tone: #34d399; } .aw-red { --tone: #f87171; } .aw-cyan { --tone: #67e8f9; }
+  .aw-orange { --tone: #fb923c; } .aw-blue { --tone: #60a5fa; } .aw-violet { --tone: #a78bfa; }
   .wrap-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 14px; background: #1d1636; border: 1px solid #4c3d8f; }
   /* recap */
   .rc-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
@@ -761,12 +778,11 @@ function viewRank() {
     const cap = P(sq.captain);
     return `w grze ${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(1).join(' ')}`;
   };
-  // Crown for the leader and a wooden spoon for the last squad — only once the points actually differ.
+  // A wooden spoon for the last squad — only once the points actually differ.
   const withSquad = rows.filter(s => s.hasSquad);
   const spread = !r && withSquad.length >= 2 && withSquad[0].total !== withSquad[withSquad.length - 1].total;
   const badge = s => {
     if (!spread || !s.hasSquad) return '';
-    if (s.total === withSquad[0].total) return ' 👑';
     return withSquad.length >= 3 && s.total === withSquad[withSquad.length - 1].total ? ' 🥄' : '';
   };
   const move = s => {
@@ -785,7 +801,7 @@ function viewRank() {
       ${chips}
       <div class="card list"><div class="rank-head tiny"><span class="rank">#</span><span class="grow">Gracz · w grze · kapitan</span><span>${r ? 'Pkt w rundzie' : `Pkt${hasMove ? ' · ost. dzień' : ''}`}</span></div>${list}</div>
       ${recapLink()}
-      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread ? ` 👑 lider${withSquad.length >= 3 ? ', 🥄 ostatnie miejsce' : ''}.` : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Obok imienia: 3 ostatnio zdobyte odznaki. Dotknij gracza, żeby zobaczyć jego skład i odznaki.</p>
+      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread && withSquad.length >= 3 ? ' 🥄 ostatnie miejsce.' : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Obok imienia: 3 ostatnio zdobyte odznaki. Dotknij gracza, żeby zobaczyć jego skład i odznaki.</p>
     </div>`;
 }
 
@@ -817,7 +833,7 @@ function viewHome() {
   const me = S.standings.find(s => s.id === S.me.id);
   const round = S.rounds[currentRound()];
   const today = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<header class="top home"><div><h1>Fantasy Dart</h1><div class="small muted">${round.name} · ${today}</div></div>
+  return `<header class="top home"><div class="grow" style="min-width:0"><button class="home-name ellipsis" data-act="me" aria-label="Twój profil">${esc(S.me.name)} <span class="muted">›</span></button><div class="small muted">${round.name} · ${today}</div></div>
       <button class="avatar me-btn" data-act="me" aria-label="Profil, zasady i ustawienia">${av(S.me.avatar)}</button></header>
     <div class="stack">${homeBanners()}
       ${S.wrap.ready ? `<button class="wrap-cta" data-act="wrap"><span style="font-size:26px">🏁</span><span class="grow"><b style="display:block">Podsumowanie turnieju jest gotowe</b><span class="small muted">Twój turniej, Twoje decyzje i nagrody ligi</span></span><span class="muted" style="font-size:18px">›</span></button>` : ''}
@@ -871,31 +887,32 @@ function myMatchesCard() {
     const also = others(m.owners?.[side]), rival = others(m.owners?.[oside]);
     const both = opp && sq.picks.includes(opp);
     const when = m.planned ? (Date.parse(m.planned) <= Date.now() ? 'trwa albo zaraz' : plannedLabel(m, true)) : S.rounds[m.round].name;
-    const social = [also.length ? `też ma: ${also.join(', ')}` : '', rival.length ? `rywala ma: ${rival.join(', ')}` : '', both ? 'oba Twoje' : ''].filter(Boolean).join(' · ');
+    const social = [also.length ? `też ma: ${also.join(', ')}` : '', rival.length ? `vs ${rival.join(', ')}` : '', both ? 'oba Twoje' : ''].filter(Boolean).join(' · ');
     return `<button class="item nm-row" data-act="goto-match" data-id="${m.id}"><span class="ellipsis">${flag(P(pid))}<b style="color:var(--accent)">${esc(shortName(pid))}</b>${rolePill(role)} <span class="muted">vs</span> ${opp ? esc(shortName(opp)) : '<span class="muted">do ustalenia</span>'}</span>
       <span class="small ellipsis"><span style="color:var(--gold)">${when}</span>${social ? ` <span class="muted">· ${social}</span>` : ''}</span></button>`;
   }).join('');
   return `<section><div class="row sec-head"><span class="tiny grow">${todayOnly ? 'Dziś grają Twoi' : 'Najbliżej grają Twoi'}</span><button class="more-link" data-act="tab" data-id="matches">wszystkie mecze ›</button></div><div class="card list">${rows}</div></section>`;
 }
 
-/** The highlights of one match day as [icon, title, name, detail]. */
+/** The highlights of one match day as [icon, title, name, detail, tone]. */
 function recapItems(rc) {
   const out = [];
-  if (rc.manager) out.push(['👔', 'Manager dnia', unames(rc.manager.users), `${signed(rc.manager.pts)} pkt`]);
-  if (rc.mvp) out.push(['⭐', 'MVP dnia', shortName(rc.mvp.pid), `${signed(rc.mvp.pts)} pkt · ${rc.mvp.users.length ? 'miał(a): ' + unames(rc.mvp.users) : 'nikt go nie miał'}`]);
-  if (rc.flop) out.push(['💥', 'Wtopa dnia', uname(rc.flop.user), `${roleWord(rc.flop.role)}${shortName(rc.flop.pid)} ${signed(rc.flop.pts)} pkt${rc.flop.role ? ` (${signed(rc.flop.base)} × ${rc.flop.role === 'c' ? 2 : '1,5'})` : ''}`]);
-  if (rc.gem) out.push(['💎', 'Perełka', uname(rc.gem.user), `${shortName(rc.gem.pid)} ${signed(rc.gem.pts)} pkt · nikt inny go nie miał`]);
-  if (rc.t180) out.push([emo(':180:'), 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180`]);
-  if (rc.co170.length) out.push([emo(':170:'), 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), 'maksymalny checkout']);
-  if (rc.nine.length) out.push(['9️⃣', '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg']);
+  if (rc.manager) out.push(['👔', 'Manager dnia', unames(rc.manager.users), `${signed(rc.manager.pts)} pkt`, 'gold']);
+  if (rc.mvp) out.push(['⭐', 'MVP dnia', shortName(rc.mvp.pid), `${signed(rc.mvp.pts)} pkt · ${rc.mvp.users.length ? unames(rc.mvp.users) : 'nikt go nie miał'}`, 'mint']);
+  if (rc.flop) out.push(['💥', 'Wtopa dnia', uname(rc.flop.user), `${roleWord(rc.flop.role)}${shortName(rc.flop.pid)} ${signed(rc.flop.pts)} pkt${rc.flop.role ? ` (${signed(rc.flop.base)} × ${rc.flop.role === 'c' ? 2 : '1,5'})` : ''}`, 'red']);
+  if (rc.gem) out.push(['💎', 'Perełka', uname(rc.gem.user), `${shortName(rc.gem.pid)} ${signed(rc.gem.pts)} · nikt inny go nie miał`, 'cyan']);
+  if (rc.t180) out.push([emo(':180:'), 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180`, 'orange']);
+  if (rc.co170.length) out.push([emo(':170:'), 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), 'maks. checkout', 'blue']);
+  if (rc.nine.length) out.push(['9️⃣', '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg', 'violet']);
   return out;
 }
+const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
 const lastRecap = () => S.recaps.length - 1;
 function recapStrip() {
   const i = lastRecap();
   if (i < 0) return '';
   const rc = S.recaps[i];
-  const tiles = recapItems(rc).map(([ico, title, name, sub]) => `<button class="rtile" data-act="recap" data-id="${i}"><span class="ri">${ico}</span><span style="font-size:10.5px;text-transform:uppercase;letter-spacing:.05em">${title}</span><b>${esc(name)}</b><span>${esc(sub)}</span></button>`).join('');
+  const tiles = recapItems(rc).map(it => awTile(it, { i })).join('');
   return `<section><div class="row sec-head"><span class="tiny grow">Dzień meczowy · ${dayLong(rc.key)}</span><button class="more-link" data-act="recap" data-id="${i}">podsumowanie ›</button></div><div class="strip">${tiles}</div></section>`;
 }
 const recapLine = rc => [rc.manager && `Manager: ${esc(unames(rc.manager.users))} ${signed(rc.manager.pts)}`, rc.mvp && `MVP: ${esc(shortName(rc.mvp.pid))}`, rc.flop && `Wtopa: ${esc(uname(rc.flop.user))}`].filter(Boolean).join(' · ');
@@ -909,13 +926,13 @@ function recapSheet(sh) {
   const i = Math.max(0, Math.min(lastRecap(), sh.day ?? lastRecap()));
   const rc = S.recaps[i];
   if (!rc) return '<p class="muted">Jeszcze nie było żadnego dnia meczowego.</p>';
-  const items = recapItems(rc).map(([ico, title, name, sub]) => `<div class="rc-row"><span class="rc-ico">${ico}</span><div class="grow" style="min-width:0"><div class="tiny">${title}</div><div style="font-weight:700">${esc(name)}</div><div class="small muted">${esc(sub)}</div></div></div>`).join('');
+  const items = recapItems(rc).map(it => awTile(it)).join('');
   const day = S.standings.map(s => ({ s, p: seriesOf(s.id).pts[i] || 0, r: seriesOf(s.id).rank[i] })).sort((a, b) => b.p - a.p);
   const table = day.map(({ s, p, r }) => `<button class="item row" data-act="user" data-id="${s.id}"><span class="avatar" style="width:28px;height:28px;font-size:15px">${av(s.avatar)}</span><span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted">po dniu: ${r}.</span><span class="num ${cls(p)}" style="min-width:48px;text-align:right">${signed(p)}</span></button>`).join('');
   return `<div class="stack"><div class="daynav"><button class="btn sm ghost" data-act="recap-nav" data-id="-1" ${i === 0 ? 'disabled' : ''}>‹ poprzedni</button>
       <div class="center"><div style="font-weight:700">${dayLong(rc.key)}</div><div class="tiny">${rc.matches} ${rc.matches === 1 ? 'mecz' : [2, 3, 4].includes(rc.matches % 10) && ![12, 13, 14].includes(rc.matches % 100) ? 'mecze' : 'meczów'}</div></div>
       <button class="btn sm ghost" data-act="recap-nav" data-id="1" ${i === lastRecap() ? 'disabled' : ''}>następny ›</button></div>
-    <div class="card list">${items || '<p class="pad muted">Brak wyróżnień.</p>'}</div>
+    ${items ? `<div class="aw-grid">${items}</div>` : '<p class="muted">Brak wyróżnień.</p>'}
     <section><div class="tiny sec-head">Punkty tego dnia</div><div class="card list">${table}</div></section>
     <p class="small muted">Dzień meczowy to wyniki wpisane między 6:00 a 6:00 (UTC) następnego dnia. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice.</p></div>`;
 }
@@ -953,7 +970,8 @@ function badgeSvg(def, { size = 52, locked = false } = {}) {
 function badgeGrid(uid) {
   const list = S.badges[uid] || [];
   const got = list.filter(b => b.n).length;
-  const cells = S.badgeDefs.map(def => {
+  const has = def => (list.find(x => x.id === def.id) || {}).n > 0;
+  const cells = [...S.badgeDefs.filter(has), ...S.badgeDefs.filter(d => !has(d))].map(def => {
     const b = list.find(x => x.id === def.id) || { n: 0 };
     const locked = !b.n;
     const prog = def.goal && locked ? `<div class="bprog"><i style="width:${Math.min(100, ((b.prog || 0) / def.goal) * 100)}%"></i></div><div class="tiny" style="letter-spacing:0">${b.prog || 0}/${def.goal}</div>` : '';
