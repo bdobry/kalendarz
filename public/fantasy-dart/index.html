@@ -437,12 +437,14 @@
   .fc-av { flex: 1; display: grid; place-items: center; font-size: 78px; line-height: 1; padding-top: 6px; min-width: 0; }
   .fc-av .emote { height: 84px; border-radius: 10px; } .fc-av .a80 { font-size: 60px; }
   .fc-name { margin-top: 8px; padding: 5px 0; border-top: 1.5px solid var(--fl); border-bottom: 1.5px solid var(--fl); text-align: center; font-size: 14px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fc-name.sm { font-size: 11.5px; letter-spacing: 0; padding: 6.5px 0; }
+  .fc-name.two { font-size: 11px; letter-spacing: 0; line-height: 1.15; padding: 3px 0; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .fc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 2px; margin-top: 8px; }
   .fc-stats span { display: grid; justify-items: center; line-height: 1.1; }
   .fc-stats b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
   .fc-stats small { font-size: 8.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .brow { display: block; width: 100%; text-align: left; padding: 12px 12px 12px 14px; }
-  .brow-l { display: flex; gap: 6px; margin-top: 10px; }
+  .brow { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .brow-l { display: flex; gap: 4px; margin-top: 8px; }
   .brow-c { display: grid; justify-items: center; gap: 3px; width: 78px; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; }
   .pchip { display: inline-grid; place-items: center; min-width: 30px; height: 20px; padding: 0 5px; border-radius: 6px; background: #3a414d; color: var(--text); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; flex: none; }
   .pchip.hi { background: var(--accent); color: var(--accent-ink); } .pchip.neg { background: var(--bad); color: #2a0b0b; } .pchip.none { background: var(--line); color: var(--muted); }
@@ -497,6 +499,17 @@
   .psheet-bg { position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
   .psheet-x { position: absolute; inset: 0; width: 100%; }
   .psheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+  .psheet-bg.in { animation: ps-fade .2s ease-out; } .psheet-bg.in .psheet { animation: ps-up .26s cubic-bezier(.2, .85, .3, 1); }
+  @keyframes ps-fade { from { background: rgba(0,0,0,0); } } @keyframes ps-up { from { transform: translateY(60%); opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) { .psheet-bg.in, .psheet-bg.in .psheet { animation: none; } }
+  .ps-act { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .ps-act button { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .ps-act .c[aria-pressed=true] { background: var(--gold); color: #2a1f00; border-color: var(--gold); }
+  .ps-act .v[aria-pressed=true] { background: var(--silver); color: #10161d; border-color: var(--silver); }
+  .ps-act .rm { color: var(--bad); }
+  .hd-ph .face.plus { display: grid; place-items: center; border: 2px dashed #2f6b52; background: none; color: var(--accent); font-size: 24px; font-weight: 400; }
+  .hd .newtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
+  .fc-panel { padding: 14px 12px 12px; }
   .ps-grip { display: grid; place-items: center; width: 100%; height: 22px; margin-bottom: -6px; } .ps-grip i { width: 38px; height: 4px; border-radius: 2px; background: var(--line); }
   .ps-big { flex: none; display: grid; justify-items: center; gap: 3px; }
   .ps-big .pchip { min-width: 54px; height: 40px; border-radius: 10px; font-size: 21px; font-weight: 900; }
@@ -603,7 +616,7 @@ function currentRound() {
 const navState = () => ({ tab: ui.tab, sheet: ui.sheet, player: ui.player || null });
 let navReady = false;
 function goTab(id) { if (ui.tab === id && !ui.sheet && !ui.player) return; ui.tab = id; ui.sheet = null; ui.player = null; history.pushState(navState(), ''); }
-function openPlayer(pid, uid) { ui.player = { pid, uid: uid || null }; history.pushState(navState(), ''); }
+function openPlayer(pid, uid) { ui.player = { pid, uid: uid || null }; ui.playerIn = true; history.pushState(navState(), ''); }
 function closePlayer() { if (!ui.player) return; ui.player = null; if (history.state && history.state.player) history.back(); }
 function openSheet(sheet) { ui.sheet = sheet; history.pushState(navState(), ''); }
 function closeSheet() { if (!ui.sheet) return; ui.sheet = null; ui.adminMatch = null; if (history.state && history.state.sheet) history.back(); }
@@ -873,7 +886,17 @@ function render() {
     const view = { home: viewHome, rank: viewRank, squad: viewSquad, matches: viewMatches, chat: viewChat }[ui.tab] || viewHome;
     app.innerHTML = view() + tabs();
   }
+  const scrollKey = (ui.sheet ? `${ui.sheet.type}|${ui.sheet.id ?? ''}` : '') + '#' + (ui.player ? ui.player.pid : '');
+  const same = scrollKey === render.scrollKey, [sk, pk] = same ? ['.sheet', '.psheet'].map(q => $('#sheet ' + q)?.scrollTop || 0) : [0, 0];
+  const sameSheet = scrollKey.split('#')[0] === (render.scrollKey || '').split('#')[0];
+  const skOld = !same && sameSheet ? $('#sheet .sheet')?.scrollTop || 0 : sk;
+  render.scrollKey = scrollKey;
   $('#sheet').innerHTML = (ui.sheet ? renderSheet() : '') + (ui.player ? playerSheet() : '');
+  if (sameSheet && skOld && $('#sheet .sheet')) $('#sheet .sheet').scrollTop = skOld;
+  if (same && pk && $('#sheet .psheet')) $('#sheet .psheet').scrollTop = pk;
+  ui.playerIn = false;
+  const fcName = $('#sheet .fc-name');
+  if (fcName && fcName.scrollWidth > fcName.clientWidth + 1) fcName.classList.add('two'); // only a name that still does not fit goes to two lines
   const nbox = $('#chat-box');
   if (nbox) {
     // Messenger-like: stay at the newest message unless the reader scrolled up; after older ones were added
@@ -1372,33 +1395,6 @@ function wrapSheet(sh) {
     <div class="story-body">${!S.wrap.ready ? '<div class="tiny" style="color:var(--gold)">Podgląd admina — dane niepełne</div>' : ''}${wrapSlides()[i]}</div></div>`;
 }
 
-function squadRow(pid, squad, opts = {}) {
-  const p = P(pid);
-  const edit = opts.edit;
-  const role = (r, letter) => edit
-    ? `<button class="role ${r}" data-act="role" data-role="${r}" data-id="${pid}" aria-pressed="${squad[r === 'c' ? 'captain' : 'vice'] === pid}">${letter}</button>`
-    : (squad[r === 'c' ? 'captain' : 'vice'] === pid ? `<span class="role ${r} static" aria-pressed="true">${letter}</span>` : '');
-  const pts = opts.byPlayer ? opts.byPlayer[pid] : null;
-  return `<div class="item row" style="gap:8px">
-    <button class="facebtn" data-act="player" data-id="${pid}|${S.me.id}" aria-label="${esc(p.name)}: mecze i punkty">${face(p)}</button>
-    <div class="grow"><div style="font-weight:600;line-height:1.25;${p.out ? 'color:var(--muted);text-decoration:line-through' : ''}">${flag(p)}${esc(p.name)}${opts.isNew ? ' <span class="tag" style="color:var(--accent)">NOWY</span>' : ''}</div>
-      <div class="small ${p.out ? 'neg' : 'muted'} ellipsis">${p.seed ? `<span class="muted">#${p.seed} · </span>` : ''}${esc(playerNote(p))}</div></div>
-    ${pts != null ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}
-    ${role('c', 'C')}${role('v', 'V')}
-    ${edit ? `<button class="x" data-act="remove" data-id="${pid}" aria-label="Usuń">×</button>` : ''}
-  </div>`;
-}
-
-function squadCard(squad, opts = {}) {
-  return S.cats.map(c => {
-    const picks = squad.picks.filter(id => P(id).cat === c.id);
-    const rows = picks.map(id => squadRow(id, squad, { ...opts, isNew: opts.baseline && !opts.baseline.includes(id) })).join('');
-    const empty = opts.edit ? Array.from({ length: c.picks - picks.length }, () => `<button class="slot-empty" data-act="pick" data-id="${c.id}">+ Dodaj zawodnika</button>`).join('') : '';
-    return `<section><div class="row" style="margin:0 2px 6px"><span class="tiny grow">${c.name} <span style="text-transform:none;letter-spacing:0">· ${c.hint}</span></span><span class="tiny">${picks.length}/${c.picks}</span></div>
-      <div class="card list">${rows}${empty}</div></section>`;
-  }).join('');
-}
-
 function viewSquad() {
   const st = S.me.status;
   const myRow = S.standings.find(s => s.id === S.me.id);
@@ -1414,7 +1410,8 @@ function viewSquad() {
   const dirty = editable() && draftDirty();
   const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
-    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${squadCard(ui.draft, { edit: editable(), byPlayer: myRow.byPlayer, baseline: st.mode === 'window' ? st.baseline : null })}
+    <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${lineup(myRow, ui.draft, null, { edit: editable(), baseline: st.mode === 'window' ? st.baseline : null })}
+    <p class="small muted">${editable() ? 'Dotknij zawodnika, żeby dać mu opaskę (C ×2, V ×1,5) albo usunąć go ze składu. „+” dodaje zawodnika z danego koszyka.' : 'Liczba przy głowie to Twoje punkty z tego zawodnika. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.'}</p>
     ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
 }
 
@@ -1644,7 +1641,7 @@ function fifaCard(u) {
     [st.alive == null ? '?' : `${st.alive}/${st.size}`, 'W grze'], [st.t180, '180-tki'], [st.co170, '170-tki']];
   return `<div class="fcard ${cardTier(u)}${ui.cardIn ? ' in' : ''}" data-total="${u.total}" role="img" aria-label="Karta gracza ${esc(u.name)}: ${total} pkt, ${u.rank}. miejsce"><div>
     <div class="fc-top"><div class="fc-rate"><b class="${total.length > 3 ? 'long' : ''}">${total}</b><span>PKT</span><i></i><em>${u.rank}.</em><small>${u.rank === 1 ? 'Lider' : 'Miejsce'}</small></div><span class="fc-av">${av(u.avatar)}</span></div>
-    <div class="fc-name">${esc(u.name)}</div>
+    <div class="fc-name ${[...u.name].length > 16 ? 'sm' : ''}">${esc(u.name)}</div>
     <div class="fc-stats">${cells.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div><i class="fc-shine"></i></div></div>`;
 }
 /** The card leans after the phone (where the browser gives the tilt without asking) or after a finger or the mouse on it. */
@@ -1705,7 +1702,7 @@ function cardSide(u) {
   const champ = cp ? `<span class="row" style="gap:8px">${face(cp)}<span style="font-size:13.5px;font-weight:600;line-height:1.2">${esc(shortName(cp.id))}<br><span class="${cp.out ? 'neg' : 'muted'}" style="font-size:12px;font-weight:400">${cp.out ? 'odpadł' : u.champBonus ? signed(u.champBonus) + ' pkt' : 'gra dalej'}</span></span></span>`
     : `<span class="small muted">${!mine && u.hasChamp ? 'ukryty do blokady składów' : 'brak typu'}</span>`;
   const pres = { on: 'online teraz', day: 'był w ciągu doby' }[u.presence] || 'dawno nie zaglądał';
-  return `<div class="grow fc-side"><div><span class="tiny">Miejsce w lidze</span><b style="display:block;font-size:17px;line-height:1.3">${u.rank}. <span class="muted small" style="font-weight:400">z ${S.standings.length} · ${gap}</span></b>${ranks.length > 1 ? `<span class="small muted" style="display:block">dzień po dniu: ${ranks.slice(-4).map((r, k, a) => k === a.length - 1 ? `<b style="color:var(--text)">${r}.</b>` : `${r}.`).join(' › ')}</span>` : ''}</div>
+  return `<div class="grow fc-side"><div><span class="tiny">Miejsce w lidze</span><b style="display:block;font-size:17px;line-height:1.3">${u.rank}. <span class="muted small" style="font-weight:400">z ${S.standings.length} · ${gap}</span></b>${ranks.length > 1 ? `<span class="small muted" style="display:block;line-height:1.3">dzień po dniu:<br>${ranks.slice(-4).map((r, k, a) => k === a.length - 1 ? `<b style="color:var(--text)">${r}.</b>` : `${r}.`).join(' › ')}</span>` : ''}</div>
     <div><span class="tiny" style="display:block;margin-bottom:4px">Typ na mistrza</span>${champ}</div>
     ${mine ? `<button class="btn sm ghost" style="justify-self:start" data-act="tab" data-id="squad">Edytuj skład ›</button>` : `<span class="small muted"><i class="pdot ${u.presence || 'off'}"></i>${pres}</span>`}</div>`;
 }
@@ -1716,9 +1713,8 @@ const earnedBadges = uid => {
 /** The latest badges under the card, with a way to the whole grid. */
 function badgeRow(u) {
   const got = earnedBadges(u.id);
-  const cells = got.slice(0, 4).map(b => `<span class="brow-c">${badgeSvg(b.def, { size: 34 })}<span>${esc(b.def.name)}${b.n > 1 ? ` <span class="muted">×${b.n}</span>` : ''}</span></span>`).join('');
-  return `<button class="card brow" data-act="user-tab" data-id="more"><span class="row"><span class="tiny grow">Odznaki · ${got.length} z ${S.badgeDefs.length}</span><span class="small muted">wszystkie ›</span></span>
-    ${cells ? `<span class="brow-l">${cells}</span>` : '<span class="small muted" style="display:block;margin-top:6px">Jeszcze bez odznak.</span>'}</button>`;
+  const cells = got.slice(0, 4).map(b => `<span class="brow-c">${badgeSvg(b.def, { size: 30 })}<span>${esc(b.def.name)}${b.n > 1 ? ` <span class="muted">×${b.n}</span>` : ''}</span></span>`).join('');
+  return `<div class="brow"><span class="tiny">Odznaki · ${got.length} z ${S.badgeDefs.length}</span>${cells ? `<span class="brow-l">${cells}</span>` : '<span class="small muted" style="margin-left:8px">jeszcze żadnej</span>'}</div>`;
 }
 const pchip = (pts, cls2 = '') => `<span class="pchip ${pts == null ? 'none' : pts < 0 ? 'neg' : pts >= 10 ? 'hi' : ''} ${cls2}">${pts == null ? '–' : pts ? signed(pts) : '0'}</span>`;
 /** What happened in a match, flashscore-style: 180s, the 170, other ton-plus checkouts, a nine-darter, a 100+ average. */
@@ -1765,7 +1761,7 @@ function userPlayerPts(u, pid, scope) {
   }
   return sum;
 }
-function lineupHead(pid, u, sq, scope) {
+function lineupHead(pid, u, sq, scope, isNew) {
   const p = P(pid);
   const role = sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null;
   const m = headMatch(pid, scope);
@@ -1773,19 +1769,21 @@ function lineupHead(pid, u, sq, scope) {
   const lastDone = scope ? (m && m.done ? m : null) : [...matchesOf(pid)].reverse().find(x => x.done);
   const ev = lastDone ? evPills(lastDone.stats?.[sideOf(lastDone, pid)]) : '';
   return `<button class="hd" data-act="player" data-id="${pid}|${u.id}"><span class="hd-ph">${face(p)}${pchip(userPlayerPts(u, pid, scope))}${arm(role)}${p.out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span>
-    <span class="hd-n ${p.out ? 'gone' : ''}">${esc(shortName(pid))}</span>${res.text ? `<span class="hd-r ${res.soon && !p.out ? 'soon' : ''}">${esc(res.text)}${role && !res.soon ? ` · ×${role === 'c' ? '2' : '1,5'}` : ''}</span>` : ''}
+    <span class="hd-n ${p.out ? 'gone' : ''}">${esc(shortName(pid))}</span>${isNew ? '<span class="newtag">NOWY</span>' : ''}${res.text ? `<span class="hd-r ${res.soon && !p.out ? 'soon' : ''}">${esc(res.text)}${role && !res.soon ? ` · ×${role === 'c' ? '2' : '1,5'}` : ''}</span>` : ''}
     ${ev ? `<span class="hd-ev">${ev}</span>` : ''}</button>`;
 }
 /** The squad as a starting line-up: one row per category, the single-pick categories share the last row. */
-function lineup(u, sq, scope) {
+function lineup(u, sq, scope, opts = {}) {
   const rows = [];
   for (const c of S.cats) {
     const picks = sq.picks.filter(id => P(id).cat === c.id);
+    const free = opts.edit ? Array.from({ length: Math.max(0, c.picks - picks.length) }, () => c) : [];
     const prev = rows[rows.length - 1];
-    if (c.picks === 1 && prev && prev.single) { prev.names.push(c.name); prev.picks.push(...picks); }
-    else rows.push({ names: [c.name], picks, single: c.picks === 1 });
+    if (c.picks === 1 && prev && prev.single) { prev.names.push(c.name); prev.picks.push(...picks); prev.free.push(...free); prev.need += c.picks; }
+    else rows.push({ names: [c.name], picks, free, need: c.picks, single: c.picks === 1 });
   }
-  return `<div class="lineup">${rows.filter(r => r.picks.length).map(r => `<div class="lu-cat">${esc(r.names.join(' · '))}</div><div class="lu-row">${r.picks.map(id => lineupHead(id, u, sq, scope)).join('')}</div>`).join('')}</div>`;
+  const slot = c => `<button class="hd" data-act="pick" data-id="${c.id}"><span class="hd-ph"><span class="face plus">+</span></span><span class="hd-n" style="color:var(--accent)">Dodaj</span><span class="hd-r">${esc(c.name)}</span></button>`;
+  return `<div class="lineup">${rows.filter(r => r.picks.length || r.free.length).map(r => `<div class="lu-cat">${esc(r.names.join(' · '))}${opts.edit ? ` · ${r.picks.length}/${r.need}` : ''}</div><div class="lu-row">${r.picks.map(id => lineupHead(id, u, sq, scope, opts.baseline && !opts.baseline.includes(id))).join('')}${r.free.map(slot).join('')}</div>`).join('')}</div>`;
 }
 function userSquadTab(u, sh) {
   const mine = u.id === S.me.id;
@@ -1904,8 +1902,8 @@ function userSheet(sh) {
   const tabsDef = [['squad', 'Skład'], ...(mine ? [] : [['duel', 'Pojedynek']]), ['more', 'Odznaki i rundy']];
   const tab = tabsDef.some(t => t[0] === sh.tab) ? sh.tab : 'squad';
   const seg = `<div class="seg">${tabsDef.map(([id, l]) => `<button data-act="user-tab" data-id="${id}" aria-pressed="${tab === id}">${l}</button>`).join('')}</div>`;
-  const hero = tab === 'duel' ? duelScore(u, me) : `<div class="fc-hero">${fifaCard(u)}${cardSide(u)}</div>${tab === 'squad' ? badgeRow(u) : ''}`;
-  const body = tab === 'duel' ? duelTab(u, me) : tab === 'more' ? userMoreTab(u) : userSquadTab(u, sh);
+  const hero = `<div class="card fc-panel"><div class="fc-hero">${fifaCard(u)}${cardSide(u)}</div>${badgeRow(u)}</div>`;
+  const body = tab === 'duel' ? duelScore(u, me) + duelTab(u, me) : tab === 'more' ? userMoreTab(u) : userSquadTab(u, sh);
   const extra = mine ? `<button class="btn sm ghost" data-act="settings" style="position:relative">⚙ Ustawienia${meAlerts().push ? '<i class="tabdot" style="top:-3px;left:auto;right:-3px"></i>' : ''}</button>` : '';
   return sheetWrap(mine ? 'Twoja karta' : 'Karta gracza', `<div class="stack">${hero}${seg}${body}</div>`, '', extra);
 }
@@ -1941,8 +1939,8 @@ function playerSheet() {
   const nextOpp = next && next[sideOf(next, p.id) === 'p1' ? 'p2' : 'p1'];
   const foot = p.out ? `<div class="banner small"><span class="neg">Odpadł</span>${L ? ` — ${S.rounds[L.round].name.toLowerCase()}` : ''}.</div>`
     : next ? `<button class="card all-link" data-act="goto-match" data-id="${next.id}"><span class="grow"><span style="display:block">Następny mecz: <b>${nextOpp ? 'vs ' + esc(shortName(nextOpp)) : 'czeka na rywala'}</b></span><span class="small" style="color:var(--gold)">${S.rounds[next.round].name}${next.planned ? ' · ' + plannedLabel(next, true) : ''}</span></span><span class="small muted">do meczu ›</span></button>` : '';
-  return `<div class="psheet-bg"><button class="psheet-x" data-act="player-close" aria-label="Zamknij"></button><div class="psheet">
-    <button class="ps-grip" data-act="player-close" aria-label="Zamknij"><i></i></button>
+  return `<div class="psheet-bg${ui.playerIn ? ' in' : ''}"><button class="psheet-x" data-act="player-close" aria-label="Zamknij"></button><div class="psheet">
+    <button class="ps-grip" data-act="player-close" aria-label="Zamknij"><i></i></button>${ui.tab === 'squad' && !ui.sheet && editable() && ui.draft.picks.includes(p.id) ? `<div class="ps-act"><button class="c" data-act="role" data-role="c" data-id="${p.id}" aria-pressed="${ui.draft.captain === p.id}">C · Kapitan</button><button class="v" data-act="role" data-role="v" data-id="${p.id}" aria-pressed="${ui.draft.vice === p.id}">V · Wice</button><button class="rm" data-act="remove" data-id="${p.id}">Usuń ze składu</button></div>` : ''}
     <div class="row" style="gap:14px"><span class="hd-ph lg">${face(p)}</span><div class="grow"><div style="font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.2">${esc(p.name)}</div><div class="small muted">${p.seed ? `#${p.seed} · ` : ''}${flag(p)}${p.country} · ${esc(cat.name)}</div><div style="font-size:13.5px">${headLine}</div></div>${big}</div>
     ${statCard}
     ${earlier ? `<section><div class="tiny sec-head">Wcześniejsze mecze</div><div class="card list">${earlier}</div></section>` : ''}
@@ -2136,7 +2134,7 @@ const actions = {
     d.picks = d.picks.filter(p => p !== id);
     if (d.captain === id) d.captain = null;
     if (d.vice === id) d.vice = null;
-    persistDraft(); render();
+    persistDraft(); if (ui.player) closePlayer(); render();
   },
   role: (id, el) => {
     const d = ui.draft, key = el.dataset.role === 'c' ? 'captain' : 'vice', other = key === 'captain' ? 'vice' : 'captain';
