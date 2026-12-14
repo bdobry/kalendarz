@@ -366,11 +366,14 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
-export const CARD_KINDS = ['nine', 'killer', 'fish', 'leader', 'day'];
+export const CARD_KINDS = ['nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day'];
+export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
+export const DOM_LEAD = 15;    // the day's manager this far ahead of the next user gets the "Dominator" card
 /**
  * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
- * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. A finished match day
- * (its key is before the day of `now`) gives one to its manager, and the first one a user ends in the first place gives
+ * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed; the captain bringing
+ * CAP_DREAM points or more gives one to the user who had him as the captain. A finished match day
+ * (its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead), and the first one a user ends in the first place gives
  * him the leader's card (once). `ref` names the match side, the day or just 'leader', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
@@ -386,6 +389,7 @@ export function specialCards({ matches, timeline, playersById, now }) {
     if (st.nine > 0) kinds.push('nine');
     if (st.co170 > 0) kinds.push('fish');
     if (m.winner === c.pid && ['out', 'long', 'deb'].includes(playersById[c.pid]?.cat) && seed && seed <= 8) kinds.push('killer');
+    if (c.role === 'c' && c.pts >= CAP_DREAM) kinds.push('cap');
     const data = { mid: m.id, pid: c.pid, opp, round: m.round, own: side === 1 ? m.s1 : m.s2, their: side === 1 ? m.s2 : m.s1, pts: c.pts, seed, role: c.role || '' };
     for (const kind of kinds) out.push({ user: c.user, kind, ref: `${m.id}:p${side}`, day: timeline.days[c.day].key, data });
   }
@@ -395,7 +399,10 @@ export function specialCards({ matches, timeline, playersById, now }) {
     for (const user of mg.users) {
       const mine = timeline.contribs.filter(c => c.day === i && c.user === user);
       const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
-      out.push({ user, kind: 'day', ref: d.key, day: d.key, data: { pts: mg.pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 } });
+      const data = { pts: mg.pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 };
+      out.push({ user, kind: 'day', ref: d.key, day: d.key, data });
+      const rest = Object.entries(timeline.series).filter(([o, t]) => Number(o) !== user && t.active[i]).map(([, t]) => t.pts[i]);
+      if (mg.users.length === 1 && rest.length && mg.pts - Math.max(...rest) >= DOM_LEAD) out.push({ user, kind: 'dom', ref: d.key, day: d.key, data: { ...data, lead: mg.pts - Math.max(...rest) } });
     }
   });
   for (const [id, s] of Object.entries(timeline.series)) {
@@ -408,7 +415,6 @@ export function specialCards({ matches, timeline, playersById, now }) {
 }
 
 export const BADGES = [
-  { id: 'nine', name: 'Dziewiątka', tier: 'gold', glyph: '9', desc: 'Zawodnik z Twojego składu rzucił 9-dartera.' },
   { id: 'goldcap', name: 'Złoty kapitan', tier: 'gold', glyph: 'C', desc: 'Najwięcej punktów z kapitana w całej rundzie.' },
   { id: 'leader', name: 'Lider', tier: 'gold', glyph: '1', desc: 'Pierwsze miejsce po dniu meczowym.' },
   { id: 'visionary', name: 'Wizjoner', tier: 'gold', glyph: '👁', desc: 'Twój typ na mistrza doszedł do półfinału.' },
@@ -491,13 +497,12 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
 
   for (const u of users) {
     const mine = tl.contribs.filter(c => c.user === u.id);
-    // nine-darter and the 180s of own counted players
+    // the 180s of own counted players
     let n180 = 0, machineDay = null;
     for (const c of mine) {
       const st = byId[c.mid].stats?.[c.side === 1 ? 'p1' : 'p2'] || {};
       n180 += st.t180 || 0;
       if (machineDay == null && n180 >= 100) machineDay = c.day;
-      if (st.nine > 0) earn(u.id, 'nine', c.day);
       if (c.pts >= GEM_PTS && ownersOf(tl.contribs, c.mid, c.pid).length === 1) earn(u.id, 'gem', c.day);
       if (playersById[c.pid]?.country === 'POL' && byId[c.mid].winner === c.pid) earn(u.id, 'polska', c.day);
     }

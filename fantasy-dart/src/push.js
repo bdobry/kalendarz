@@ -5,7 +5,7 @@
 //          VAPID_PRIVATE = base64url of the raw private scalar d (32 bytes), VAPID_SUBJECT = mailto: or https: URL.
 // `node gen-vapid.mjs` prints a fresh pair.
 import data from './data.json';
-import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, CAPTAIN_MULT, VICE_MULT } from './scoring.js';
+import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, CAPTAIN_MULT, VICE_MULT, CAP_DREAM } from './scoring.js';
 
 // ---------- bytes ----------
 const enc = new TextEncoder();
@@ -190,8 +190,8 @@ export function matchMessage(m, versions) {
   return { title: `${surname(m.p1)} ${m.s1}:${m.s2} ${surname(m.p2)}`, body, url: URLS.start, tag: `match-${m.id}` };
 }
 
-const CARD_KINDS = ['nine', 'fish', 'killer'];
-const CARD_NAMES = { nine: '9-darter', fish: 'Big Fish', killer: 'Pogromca' };
+const CARD_KINDS = ['nine', 'killer', 'cap', 'fish'];
+const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', fish: 'Big Fish', leader: 'Lider' };
 /**
  * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
  * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
@@ -204,12 +204,14 @@ export function cardMessage(m, versions) {
     const pid = side === 1 ? m.p1 : m.p2, opp = side === 1 ? m.p2 : m.p1;
     if (!v.picks.includes(pid)) continue;
     const st = m.stats?.[`p${side}`] || {}, seed = playersById[opp]?.seed;
-    const kind = st.nine > 0 ? 'nine' : st.co170 > 0 ? 'fish'
-      : m.winner === pid && ['out', 'long', 'deb'].includes(playersById[pid]?.cat) && seed && seed <= 8 ? 'killer' : null;
+    const kind = st.nine > 0 ? 'nine'
+      : m.winner === pid && ['out', 'long', 'deb'].includes(playersById[pid]?.cat) && seed && seed <= 8 ? 'killer'
+      : v.captain === pid && playerPoints(m, side).total * CAPTAIN_MULT >= CAP_DREAM ? 'cap'
+      : st.co170 > 0 ? 'fish' : null;
     if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp };
   }
   if (!best) return null;
-  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}` }[best.kind];
+  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt` }[best.kind];
   return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta zostaje w Twojej kolekcji.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
 }
 
@@ -286,6 +288,11 @@ export const pushResult = (env, league, m) => safe((async () => {
   }
   if (Object.keys(cards).length) await sendTo(env, Object.keys(cards).map(Number), 'mine', uid => cards[uid]);
 })());
+
+/** The leader's card was just stored for these users: tell each of them (it happens once per user). */
+export const pushLeaderCard = (env, userIds) => safe(sendTo(env, userIds, 'mine', {
+  title: `Karta specjalna: ${CARD_NAMES.leader} ✨`, body: 'Kończysz dzień na 1. miejscu w lidze. Karta zostaje w Twojej kolekcji.', url: URLS.start, tag: 'card-leader', ttl: 12 * 3600,
+}));
 
 /** New league chat message: everybody who opted in except the author, at most one every 10 minutes per user. */
 export const pushChat = (env, author, text, now) => safe((async () => {

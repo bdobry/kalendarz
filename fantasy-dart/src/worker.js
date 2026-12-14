@@ -6,7 +6,7 @@ import {
   CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
   leagueTimeline, dayRecaps, computeBadges, wrapUp, BADGES, specialCards,
 } from './scoring.js';
-import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
+import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, pushLeaderCard } from './push.js';
 
 const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
 const MAX_USERS = 60;
@@ -126,6 +126,8 @@ async function syncCards(env, league, now) {
       ...fresh.map(c => env.DB.prepare('INSERT OR IGNORE INTO cards (user_id, kind, ref, day, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(c.user, c.kind, c.ref, c.day, JSON.stringify(c.data), iso)),
       bumpRev(env),
     ]);
+    const leaders = fresh.filter(c => c.kind === 'leader').map(c => c.user);
+    if (leaders.length) await pushLeaderCard(env, leaders);
     return fresh.length;
   } catch (err) { console.error('cards', err); return 0; }
 }

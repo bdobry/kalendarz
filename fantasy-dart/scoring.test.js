@@ -376,8 +376,6 @@ describe('season story', () => {
     const b = computeBadges({ users, versionsByUser, matches, timeline: tl, commentCounts: { 1: 50, 2: 7 } });
     const get = (uid, id) => b[uid].find(x => x.id === id);
     expect(b[1]).toHaveLength(BADGES.length);
-    expect(get(2, 'nine').n).toBe(1);
-    expect(get(1, 'nine').n).toBe(0);
     expect(get(2, 'gem')).toMatchObject({ n: 1, day: 1 });
     expect(get(1, 'manager').n).toBe(1);
     expect(get(2, 'manager')).toMatchObject({ n: 1, day: 1 });
@@ -470,7 +468,7 @@ describe('special cards', () => {
     const versionsByUser = { 1: [{ savedAt: '2026-01-01T00:00:00Z', picks: [first.p1], captain: first.p1, vice: 'x' }], 2: [{ savedAt: '2026-01-01T00:00:00Z', picks: [first.p2], captain: 'x', vice: 'y' }] };
     const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: { [matchId(1, 0)]: '2026-12-11T21:00:00Z' } });
     const sameDay = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') });
-    expect(sameDay.map(c => `${c.user}:${c.kind}:${c.ref}`).sort()).toEqual(['1:fish:101:p1', '1:nine:101:p1']);
+    expect(sameDay.map(c => `${c.user}:${c.kind}:${c.ref}`).sort()).toEqual(['1:cap:101:p1', '1:fish:101:p1', '1:nine:101:p1']);
     expect(sameDay[0].data).toMatchObject({ mid: 101, pid: first.p1, own: 3, their: 0, round: 1, role: 'c' });
     expect(sameDay[0].day).toBe('2026-12-11');
     const nextDay = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-12T12:00:00Z') });
@@ -484,5 +482,13 @@ describe('special cards', () => {
     expect(leaders.map(c => `${c.user}:${c.ref}:${c.day}`)).toEqual(['1:leader:2026-12-11']);
     expect(leaders[0].data).toMatchObject({ pts: day.data.pts, n: 1 });
     expect(leaders[0].data.lead).toBeGreaterThan(0);
+    // 3:0 with a nine-darter by the captain: 2 x (3 + 3 + 4 + 2 + 3 + 15 + ...) is over the bar of the captain's card
+    expect(sameDay[0].data.pts).toBeGreaterThanOrEqual(50);
+    const withCap = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') }).filter(c => c.kind === 'cap');
+    expect(withCap.map(c => `${c.user}:${c.ref}`)).toEqual(['1:101:p1']);
+    // the day's manager far ahead of the other user is also its dominator
+    const dom = nextDay.find(c => c.kind === 'dom');
+    expect(dom).toMatchObject({ user: 1, ref: '2026-12-11' });
+    expect(dom.data.lead).toBeGreaterThanOrEqual(15);
   });
 });
