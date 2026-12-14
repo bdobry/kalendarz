@@ -466,7 +466,6 @@
   .fc-slot { display: grid; align-content: start; justify-items: center; gap: 3px; font-size: 10px; line-height: 1.15; color: var(--muted); text-align: center; }
   .fc-slot i { position: relative; display: grid; place-items: center; width: 32px; height: 43px; border-radius: 5px; border: 1.5px dashed #3a404a; color: #4b5361; font: 700 15px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-style: normal; }
   .fc-slot.got { color: var(--text); font-weight: 600; } .fc-slot.got i { border: 1.5px solid var(--tone2); background: linear-gradient(165deg, var(--tone1), var(--tone2)); color: #fff; }
-  .fc-slot.now i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--tone2); }
   .fc-slot em { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--text); color: var(--bg); font: 800 10.5px/17px system-ui, sans-serif; font-style: normal; }
   .fc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .fc-seen { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.3; color: var(--muted); }
@@ -1288,7 +1287,7 @@ function heroHome(me) {
   const gap = me.rank === 1 ? (other ? `przewaga <b class="pos">${signed(me.total - other.total)}</b>` : '') : `do lidera <b class="neg">${signed(me.total - leader.total)}</b>`;
   const st = cardStats(me), a = meAlerts();
   const what = [a.badges.length && `${a.badges.length} ${a.badges.length === 1 ? 'nowa odznaka' : 'nowe odznaki'}`, a.push && 'możesz włączyć powiadomienia'].filter(Boolean).join(', ');
-  const total = fmtPts(me.total), mini = cardModel(me, activeSpecial(me.id));
+  const total = fmtPts(me.total), mini = cardModel(me, null);
   return `<div class="hero">
     <button class="fmini" style="${tierVars(mini.tier)}" data-act="me" aria-label="Twoja karta gracza: ${total} pkt${what ? ` — ${what}` : ''}">${miniCard(mini)}${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>
     <div class="grow hero-side">
@@ -1930,7 +1929,7 @@ const tierVars = t => {
   const base = Array.isArray(c.base) ? `linear-gradient(165deg,${c.base[0]},${c.base[1]} 52%,${c.base[2]})` : c.base;
   return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]});--f0:${f[0]};--f1:${f[1]};--f2:${f[2]};--f3:${f[3]}`;
 };
-// Special cards, the rarest first: one shows instead of the usual card until the end of the next match day.
+// Special cards, the rarest first. They never replace the usual card: they open from the album next to it or from the carousel.
 const SPECIALS = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', fish: 'Big Fish', day: 'Manager dnia' };
 const SPECIAL_ORDER = Object.keys(SPECIALS);
 // Rarity: 1 rare, 2 epic, 3 legendary. A card for a match that only one manager got is a "unikat" and goes one step up.
@@ -1970,25 +1969,13 @@ function cardMotif(kind, rar) {
 const finalDone = () => S.matches.some(m => m.round === 7 && m.done);
 /** Every special card a user has earned (stored by the API), the newest first. */
 const cardCollection = uid => [...(S.cards?.[uid] || [])].sort((a, b) => b.day.localeCompare(a.day) || SPECIAL_ORDER.indexOf(a.k) - SPECIAL_ORDER.indexOf(b.k));
-/** The special card a user holds now: the rarest one from the latest match day, else from the one before it. After the final the cards are frozen. */
-function activeSpecial(uid) {
-  if (finalDone()) return null;
-  const keys = S.timeline.days.slice(-2).map(d => d.key).reverse();
-  for (const key of keys) {
-    const ev = cardCollection(uid).filter(c => c.day === key)[0];
-    if (ev) return ev;
-  }
-  return null;
-}
 const sameEv = (a, b) => !!a && !!b && a.k === b.k && a.ref === b.ref;
 /** A user's cards in the order of the carousel: the usual one (null), then the special ones. */
 const deckList = u => [null, ...cardCollection(u.id)];
-/** Which of them lies on top: the one picked in the carousel, else the current special card, else the usual one. */
+/** Which of them lies on top: the usual card, until another one is picked in the carousel. */
 function topIdx(u) {
   const list = deckList(u);
-  if (ui.cardEv && ui.cardEv.uid === u.id && ui.cardEv.i < list.length) return ui.cardEv.i;
-  const act = activeSpecial(u.id);
-  return act ? list.findIndex(e => sameEv(e, act)) : 0;
+  return ui.cardEv && ui.cardEv.uid === u.id && ui.cardEv.i < list.length ? ui.cardEv.i : 0;
 }
 const deckOpen = u => !!ui.deck && ui.deck.uid === u.id && deckList(u).length > 1;
 /** The card shown in a user's sheet (in the open carousel: the one in the middle). */
@@ -2077,20 +2064,18 @@ function miniCard(M) {
     <span class="fk-top"><span class="fk-pts"><b class="${M.pts.length > 3 ? 'long' : ''}">${M.pts}</b><span>PKT</span></span><span class="fk-rank"><b>${M.rank}</b></span></span>
     <span class="fc-av">${av(M.avatar)}</span><span class="fk-bot"><span class="fc-name" style="font-size:${size}px">${esc(M.name)}</span></span></span>`;
 }
-const CLOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-/** One line about a card of the carousel: what it is and, for the current special card, how long it stays on top. */
+/** One line about a card of the carousel: what it is. */
 function cardCaption(u, ev) {
-  if (!ev) return '<b>Zwykła karta</b><span class="muted">miejsce i liczby na dziś</span>';
-  const act = activeSpecial(u.id), rar = `${RARITY_NAMES[cardRarity(ev)]}${cardUnique(ev) ? ' · unikat' : ''} · `;
+  if (!ev) return '<b>Karta gracza</b><span class="muted">miejsce i liczby na dziś</span>';
+  const rar = `${RARITY_NAMES[cardRarity(ev)]}${cardUnique(ev) ? ' · unikat' : ''} · `;
   const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
-  const last = S.timeline.days.length ? S.timeline.days[S.timeline.days.length - 1].key : null;
-  return `<b>${SPECIALS[ev.k]}</b><span class="muted">${esc(what)}</span>${sameEv(ev, act) ? `<span class="fk-pill">${CLOCK_SVG}${ev.day === last ? 'do końca następnego dnia meczowego' : 'ostatni dzień'}</span>` : ''}`;
+  return `<b>${SPECIALS[ev.k]}</b><span class="muted">${esc(what)}</span>`;
 }
 /** Under the single card: what lies on top and the way into the carousel. */
 function cardLine(u, ev) {
   const n = deckList(u).length;
   if (n < 2) return '';
-  return `<div class="fk-line"><span class="fk-cap">${cardCaption(u, ev)}</span><button class="more-link" data-act="card-deck">karty · ${n} ›</button></div>`;
+  return `<div class="fk-line"><span class="fk-cap">${cardCaption(u, ev)}</span><button class="more-link" data-act="card-deck">karty specjalne · ${n - 1} ›</button></div>`;
 }
 /** The carousel: every card of the user side by side, the one in the middle is the chosen one. */
 function cardDeck(u) {
@@ -2397,13 +2382,13 @@ function seenAgo(iso) {
 }
 /** The album next to the card: one slot for each kind of special card, the ones the user has in colour. A tap opens the carousel on it. */
 function cardSlots(u) {
-  const col = cardCollection(u.id), list = deckList(u), act = activeSpecial(u.id);
+  const col = cardCollection(u.id), list = deckList(u);
   const kinds = SPECIAL_ORDER.filter(k => col.some(c => c.k === k)).length;
   const slots = SPECIAL_ORDER.map(k => {
     const mine = col.filter(c => c.k === k);
     if (!mine.length) return `<span class="fc-slot" title="${SPECIALS[k]}: jeszcze nie zdobyta" role="img" aria-label="${SPECIALS[k]}: jeszcze nie zdobyta"><i>${SLOT_GLYPH[k]}</i></span>`;
     const T = TIERS[k];
-    return `<button class="fc-slot got${act && act.k === k ? ' now' : ''}" data-act="card-deck" data-id="${list.findIndex(e => sameEv(e, mine[0]))}" style="--tone1:${T.base[0]};--tone2:${T.base[1]}" title="${SPECIALS[k]}" aria-label="${SPECIALS[k]}: ${mine.length}"><i>${SLOT_GLYPH[k]}${mine.length > 1 ? `<em>×${mine.length}</em>` : ''}</i></button>`;
+    return `<button class="fc-slot got" data-act="card-deck" data-id="${list.findIndex(e => sameEv(e, mine[0]))}" style="--tone1:${T.base[0]};--tone2:${T.base[1]}" title="${SPECIALS[k]}" aria-label="${SPECIALS[k]}: ${mine.length}"><i>${SLOT_GLYPH[k]}${mine.length > 1 ? `<em>×${mine.length}</em>` : ''}</i></button>`;
   }).join('');
   return `<div><span class="tiny" style="white-space:nowrap">Specjalne · ${kinds} z ${SPECIAL_ORDER.length}</span><div class="fc-slots">${slots}</div></div>`;
 }
@@ -2795,7 +2780,7 @@ const actions = {
       $('#reveal .rv-stage').classList.add('open');
       $('#rv-hint').innerHTML = `<span><b>${SPECIALS[ev.k]}</b><br>${cardCaption(userById(S.me.id), ev).replace(/^<b>.*?<\/b>/, '').replace(/<span class="fk-pill">.*$/, '')}</span><button class="btn sm">${more ? 'Następna ›' : 'Super!'}</button>`;
     } else if (more) { reveal.i++; reveal.open = false; renderReveal(); }
-    else { const u = userById(S.me.id), i = deckList(u).findIndex(e => sameEv(e, ev)); reveal = null; renderReveal(); ui.cardEv = { uid: u.id, i: Math.max(0, i) }; ui.cardIn = true; render(); }
+    else { reveal = null; renderReveal(); render(); }
   },
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },

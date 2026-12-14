@@ -489,6 +489,6 @@ describe('special cards', () => {
     // the day's manager far ahead of the other user is also its dominator
     const dom = nextDay.find(c => c.kind === 'dom');
     expect(dom).toMatchObject({ user: 1, ref: '2026-12-11' });
-    expect(dom.data.lead).toBeGreaterThanOrEqual(15);
+    expect(dom.data.lead).toBeGreaterThanOrEqual(25);
   });
 });

@@ -368,7 +368,7 @@ export function dayRecaps(timeline, matches) {
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
 export const CARD_KINDS = ['nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day'];
 export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
-export const DOM_LEAD = 15;    // the day's manager this far ahead of the next user gets the "Dominator" card
+export const DOM_LEAD = 25;    // the day's manager this far ahead of the next user gets the "Dominator" card
 /**
  * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
  * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed; the captain bringing
