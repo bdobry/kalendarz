@@ -290,6 +290,7 @@
     background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 45%, transparent), color-mix(in srgb, var(--tone) 12%, transparent) 70%);
     box-shadow: inset 0 0 0 1.5px var(--tone), inset 0 0 0 3.5px color-mix(in srgb, var(--tone) 18%, transparent); }
   .aw-ico .cemo { font-size: 19px; }
+  .aw-e { display: block; width: 1em; text-align: center; line-height: 1; }
   .aw-txt { display: grid; min-width: 0; line-height: 1.25; }
   .aw-t { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tone); }
   .aw-n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -309,6 +310,8 @@
   .feed-sep::before, .feed-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .feed-sep.violet { color: #a78bfa; font-weight: 700; } .feed-sep.violet::before, .feed-sep.violet::after { background: #2e2752; }
   .feed-sep.gold { color: var(--gold); font-weight: 700; } .feed-sep.gold::before, .feed-sep.gold::after { background: #3d3415; }
+  .cmt.flash { animation: cmt-flash 1.8s ease-out; border-radius: 10px; }
+  @keyframes cmt-flash { 0%, 30% { background: rgba(52,211,153,.22); box-shadow: 0 0 0 6px rgba(52,211,153,.22); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
   .mc-card { display: block; width: 100%; text-align: left; background: #101318; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .mc-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #181c23; border-bottom: 1px solid var(--line); font-size: 13px; }
   .mc-head .win { font-weight: 700; }
@@ -321,7 +324,10 @@
   .lg-awards .aw-ico { width: 30px; height: 30px; font-size: 14px; margin-bottom: 2px; }
   .lg-name { font-size: 13px; max-width: 100%; }
   .lg-more { display: block; font-size: 12px; color: #a5a0c8; }
-  .lg-note { justify-self: center; text-align: center; font-size: 13px; color: #c9b58a; max-width: 320px; line-height: 1.4; }
+  .lg-head { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #a78bfa; margin-bottom: 7px; }
+  .lg-card.gold { background: #1f1a0f; border-color: #5c4a1f; }
+  .lg-card.gold .lg-head { color: var(--gold); margin-bottom: 3px; }
+  .lg-note { display: block; font-size: 13px; color: #c9b58a; line-height: 1.4; }
   .lg-note b { color: var(--text); }
   .daynav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
   .dn-btn { width: 44px; height: 44px; border-radius: 11px; background: var(--surface2); font-size: 24px; line-height: 1; display: grid; place-items: center; padding-bottom: 3px; }
@@ -392,12 +398,12 @@
 <script>
 'use strict';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
-const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen' };
+const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen', chatFilter: 'fd.chatFilter' };
 
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'home', chatFilter: 'all', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
+const ui = { tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -619,7 +625,7 @@ function commentHtml(c, cont, bubbles) {
   const rxs = reactBar('c' + c.id, true, true);
   const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}${cont && (mine || adminKey) ? `<button class="cmt-x" data-act="comment-del" data-id="${c.id}" title="usuń" aria-label="Usuń wiadomość">×</button>` : ''}</span>`;
   const del = mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : '';
-  return `<div class="cmt ${cont ? 'cont' : ''}"><span class="avatar">${av(u?.avatar)}</span><div class="grow">
+  return `<div class="cmt ${cont ? 'cont' : ''}" data-cid="${c.id}"><span class="avatar">${av(u?.avatar)}</span><div class="grow">
     ${cont ? '' : `<div class="small"><b>${mine ? 'Ty' : esc(u?.name || '?')}</b> <span class="muted cmt-when">${fmtAgo(c.at)}</span>${del}</div>`}
     ${bubbles ? `<div class="cmt-line"><div class="cmt-text ${onlyEmoji(c.text) ? 'jumbo' : `bubble ${mine ? 'mine' : ''}`}" title="${fmtAgo(c.at)}">${richText(c.text, true)}</div>${tail}</div>`
       : `<div class="cmt-text" title="${fmtAgo(c.at)}">${richText(c.text, true)}${tail}</div>`}${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
@@ -938,7 +944,9 @@ function recapItems(rc) {
   if (rc.nine.length) out.push(['9️⃣', '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg', 'violet']);
   return out;
 }
-const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
+/** Chrome draws colour emoji ~2 px left of their box; a 1em block with centred text puts them in the middle of a medallion. */
+const awIco = ico => (ico.includes('<') ? ico : `<span class="aw-e">${ico}</span>`);
+const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${awIco(ico)}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
 const lastRecap = () => S.recaps.length - 1;
 function recapStrip() {
   const i = lastRecap();
@@ -958,7 +966,7 @@ function recapSheet(sh) {
   const i = Math.max(0, Math.min(lastRecap(), sh.day ?? lastRecap()));
   const rc = S.recaps[i];
   if (!rc) return '<p class="muted">Jeszcze nie było żadnego dnia meczowego.</p>';
-  const items = recapItems(rc).map(([ico, title, name, sub, tone]) => `<div class="aw-row aw-${tone}"><span class="aw-ico">${ico}</span><div class="grow" style="min-width:0"><div class="aw-t">${title}</div><div class="aw-line"><b>${esc(name)}</b> <span class="muted">${esc(sub)}</span></div></div></div>`).join('');
+  const items = recapItems(rc).map(([ico, title, name, sub, tone]) => `<div class="aw-row aw-${tone}"><span class="aw-ico">${awIco(ico)}</span><div class="grow" style="min-width:0"><div class="aw-t">${title}</div><div class="aw-line"><b>${esc(name)}</b> <span class="muted">${esc(sub)}</span></div></div></div>`).join('');
   const day = S.standings.map(s => ({ s, p: seriesOf(s.id).pts[i] || 0, r: seriesOf(s.id).rank[i] })).sort((a, b) => b.p - a.p);
   const table = day.map(({ s, p, r }) => `<button class="item row" data-act="user" data-id="${s.id}"><span class="avatar" style="width:28px;height:28px;font-size:15px">${av(s.avatar)}</span><span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted">po dniu: ${r}.</span><span class="num ${cls(p)}" style="min-width:48px;text-align:right">${signed(p)}</span></button>`).join('');
   return `<div class="stack"><div class="daynav"><button class="dn-btn" data-act="recap-nav" data-id="-1" ${i === 0 ? 'disabled' : ''} aria-label="Poprzedni dzień">‹</button>
@@ -1109,7 +1117,7 @@ function chartSheet(sh) {
 // ---------- chat tab ----------
 function viewChat() {
   const f = ui.chatFilter || 'all';
-  const chips = [['all', 'Wszystko'], ['league', 'Tylko liga'], ['match', 'Pod meczami']].map(([id, l]) => `<button class="chip" data-act="chat-filter" data-id="${id}" aria-pressed="${f === id}">${l}</button>`).join('');
+  const chips = [['all', 'Wszystko'], ['chat', 'Czat'], ['match', 'Pod meczami']].map(([id, l]) => `<button class="chip" data-act="chat-filter" data-id="${id}" aria-pressed="${f === id}">${l}</button>`).join('');
   return `<div class="chat-view"><header class="top"><h1>Czat</h1><span class="muted small">Tematy zamykane</span></header>
     <div class="chips">${chips}</div>
     <div class="card pad chat-box" id="chat-box">${chatFeed(f)}</div>
@@ -1118,10 +1126,10 @@ function viewChat() {
 /** A run of comments under one match: a separator and a card headed by the match, so it never reads as a chat message. */
 function matchCommentsHtml(cs) {
   const m = S.matches.find(x => x.id === cs[0].m);
-  const side = pid => (pid ? `${flag(P(pid))}<span class="${m.done && m.winner === pid ? 'win' : ''}">${esc(shortName(pid))}</span>` : '<span class="muted">do ustalenia</span>');
-  const head = `<span aria-hidden="true">🆚</span><span class="grow ellipsis">${side(m.p1)} <b class="num">${m.done ? `${m.s1}:${m.s2}` : '–'}</b> ${side(m.p2)}</span><span class="small muted" style="flex:none">${S.rounds[m.round].name} ›</span>`;
+  const side = pid => (pid ? `<span class="${m.done && m.winner === pid ? 'win' : ''}">${esc(shortName(pid))}</span>` : '<span class="muted">do ustalenia</span>');
+  const head = `<span class="grow ellipsis">${side(m.p1)} <b class="num">${m.done ? `${m.s1}:${m.s2}` : '–'}</b> ${side(m.p2)}</span><span class="small muted" style="flex:none">${S.rounds[m.round].name} ›</span>`;
   const rows = cs.map(c => `<span class="mc-row"><span class="avatar">${av(userById(c.u)?.avatar)}</span><span style="min-width:0"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="muted" style="font-size:12px">${fmtAgo(c.at)}</span><br><span style="overflow-wrap:anywhere">${richText(c.text)}</span></span></span>`).join('');
-  return `<div class="feed-ev"><div class="feed-sep">Pod meczem</div><button class="mc-card" data-act="goto-match" data-id="${m.id}"><span class="mc-head">${head}</span>${rows}</button></div>`;
+  return `<button class="mc-card" data-act="goto-match" data-id="${m.id}|${cs[cs.length - 1].id}"><span class="mc-head">${head}</span>${rows}</button>`;
 }
 /** League events in the feed: centred, no avatar, a coloured separator — the day recap and an opened transfer window. */
 const recapCardHtml = i => {
@@ -1129,10 +1137,10 @@ const recapCardHtml = i => {
   const items = recapItems(rc);
   const pick = ['Manager dnia', 'MVP dnia', 'Wtopa dnia', 'Perełka'].map(t => items.find(x => x[1] === t)).filter(Boolean).slice(0, 3);
   const short = { 'Manager dnia': 'Manager', 'MVP dnia': 'MVP', 'Wtopa dnia': 'Wtopa', 'Perełka': 'Perełka' };
-  const awards = pick.map(([ico, title, name, , tone]) => `<span class="aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-t">${short[title]}</span><b class="lg-name ellipsis">${esc(name)}</b></span>`).join('');
-  return `<div class="feed-ev"><div class="feed-sep violet">Liga · ${dayLong(rc.key)}</div><button class="lg-card" data-act="recap" data-id="${i}">${awards ? `<span class="lg-awards">${awards}</span>` : ''}<span class="lg-more">Podsumowanie dnia meczowego ›</span></button></div>`;
+  const awards = pick.map(([ico, title, name, , tone]) => `<span class="aw-${tone}"><span class="aw-ico">${awIco(ico)}</span><span class="aw-t">${short[title]}</span><b class="lg-name ellipsis">${esc(name)}</b></span>`).join('');
+  return `<button class="lg-card" data-act="recap" data-id="${i}"><span class="lg-head">Liga · ${dayLong(rc.key)}</span>${awards ? `<span class="lg-awards">${awards}</span>` : ''}<span class="lg-more">Podsumowanie dnia meczowego ›</span></button>`;
 };
-const windowEventHtml = w => `<div class="feed-ev"><div class="feed-sep gold">Liga · okno transferowe</div><div class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</div></div>`;
+const windowEventHtml = w => `<div class="lg-card gold"><span class="lg-head">Liga · okno transferowe</span><span class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</span></div>`;
 /** League messages, recent comments under matches and the day recaps, in time order; a run of league messages keeps the messenger grouping. */
 function chatFeed(f) {
   const own = thread(0);
@@ -1141,9 +1149,9 @@ function chatFeed(f) {
   const inRange = at => complete || Date.parse(at) >= oldest;
   const items = [];
   if (f !== 'match') own.forEach(c => items.push({ k: 'c', at: c.at, c }));
-  if (f !== 'league') S.comments.filter(c => c.m !== 0 && (f === 'match' || inRange(c.at))).forEach(c => items.push({ k: 'm', at: c.at, c }));
-  if (f !== 'match') S.recaps.forEach((r, i) => { if (inRange(r.at)) items.push({ k: 'r', at: r.at, i }); });
-  if (f !== 'match') S.timeline.windows.forEach(w => { if (w.at && S.roundStart[w.after + 1] && inRange(w.at)) items.push({ k: 'w', at: w.at, w }); });
+  if (f !== 'chat') S.comments.filter(c => c.m !== 0 && (f === 'match' || inRange(c.at))).forEach(c => items.push({ k: 'm', at: c.at, c }));
+  if (f === 'all') S.recaps.forEach((r, i) => { if (inRange(r.at)) items.push({ k: 'r', at: r.at, i }); });
+  if (f === 'all') S.timeline.windows.forEach(w => { if (w.at && S.roundStart[w.after + 1] && inRange(w.at)) items.push({ k: 'w', at: w.at, w }); });
   const late = { r: 1, w: 2 };
   items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (late[a.k] || 0) - (late[b.k] || 0));
   if (!items.length) return f === 'match' ? '<p class="muted small">Pod meczami jeszcze nikt nic nie napisał.</p>'
@@ -1622,7 +1630,7 @@ const actions = {
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
-  'chat-filter': id => { ui.chatFilter = id; chatStick = true; render(); },
+  'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; render(); },
   me: () => { markMeSeen(); openSheet({ type: 'me' }); render(); },
   chart: () => { openSheet({ type: 'chart', mode: 'pts', hl: null }); render(); },
   'chart-mode': id => { ui.sheet.mode = id; render(); },
@@ -1639,7 +1647,17 @@ const actions = {
     if (navigator.share) { try { await navigator.share({ title: 'Fantasy Dart', text, url }); } catch {} return; }
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Skopiowano do schowka'); } catch { toast('Nie udało się skopiować', true); }
   },
-  'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
+  // "101" opens a match; "101|57" also scrolls to comment 57 under it and flashes it.
+  'goto-match': ref => {
+    const [id, cid] = String(ref).split('|').map(Number);
+    ui.sheet = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(id / 100); ui.openMatch = id; markSeen(id); render();
+    requestAnimationFrame(() => {
+      const target = (cid && document.querySelector(`.social .cmt[data-cid="${cid}"]`)) || document.querySelector(`.match[data-id="${id}"]`);
+      if (!target) return;
+      target.scrollIntoView({ block: 'center' });
+      if (cid) { target.classList.add('flash'); setTimeout(() => target.classList.remove('flash'), 1800); }
+    });
+  },
   'react-more': (id, el) => { if (document.querySelector('.rxpop')?.dataset.for === id) hideRxPop(); else showRxPop(id, el); },
   'emote-pick': id => { ui.emoFor = ui.emoFor === Number(id) ? null : Number(id); render(); },
   'emote-add': id => {
