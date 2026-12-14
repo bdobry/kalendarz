@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import data from './src/data.json';
 import { buildMatches, matchId, ROUNDS, CATS } from './src/scoring.js';
 import {
-  b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, dailyMessages, windowMessage, warsawClock,
+  b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, cardMessage, dailyMessages, windowMessage, warsawClock,
 } from './src/push.js';
 
 describe('aes128gcm (RFC 8291)', () => {
@@ -92,6 +92,25 @@ describe('reminders', () => {
 });
 
 describe('messages', () => {
+  it('special card for a nine-darter, a 170 and an outsider beating a top-8 seed', () => {
+    const base = { t180: 0, co100: 0, co170: 0, coPct: 40, avg: 90, nine: 0 };
+    const at = '2026-01-01T00:00:00Z';
+    const play = (s1, s2, st1 = {}, st2 = {}) => buildMatches(data, { [matchId(1, 0)]: { s1, s2, stats: { p1: { ...base, ...st1 }, p2: { ...base, ...st2 } } } })[0];
+    const own = (m, pid) => [{ savedAt: at, picks: [pid], captain: pid, vice: 'x' }];
+    let m = play(3, 0, { nine: 1, co170: 1, co100: 1 });
+    expect(cardMessage(m, own(m, m.p1))).toMatchObject({ kind: 'nine', tag: 'card-101' });
+    expect(cardMessage(m, own(m, m.p2))).toBe(null);
+    expect(cardMessage(m, [])).toBe(null);
+    m = play(3, 1, {}, { co170: 1, co100: 1 });
+    expect(cardMessage(m, own(m, m.p2)).kind).toBe('fish');
+    expect(cardMessage(m, own(m, m.p1))).toBe(null);
+    // match 101 is seed 1 against an unseeded player: the upset gives the card, the expected win does not
+    const byId = Object.fromEntries(data.players.map(p => [p.id, p]));
+    expect(byId[m.p1].seed).toBe(1);
+    const upset = play(1, 3);
+    expect(cardMessage(upset, own(upset, upset.p2))?.kind ?? null).toBe(['out', 'long', 'deb'].includes(byId[upset.p2].cat) ? 'killer' : null);
+    expect(cardMessage(upset, own(upset, upset.p1))).toBe(null);
+  });
   it('match result for an owner, with the captain multiplier', () => {
     const full = { t180: 2, co100: 1, co170: 0, coPct: 50, avg: 101, nine: 0 };
     const matches = buildMatches(data, { [matchId(1, 0)]: { s1: 3, s2: 0, stats: { p1: full, p2: { ...full, avg: 90 } } } });
@@ -112,7 +131,7 @@ describe('messages', () => {
       { id: 2, name: 'Ola', rank: 2, prevRank: 1, gain: 19, total: 90 },
     ]);
     expect(msgs[2].body).toBe('Jesteś 2. (▼1), +19 pkt. Manager dnia: Kuba +41');
-    expect(msgs[1].body).toBe('Jesteś 1. (▲1), +41 pkt. Manager dnia: Ty +41');
+    expect(msgs[1].body).toBe('Jesteś 1. (▲1), +41 pkt. Manager dnia: Ty +41 — masz kartę specjalną Gracz dnia ✨');
   });
 
   it('window opened', () => {

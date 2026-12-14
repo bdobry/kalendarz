@@ -190,6 +190,29 @@ export function matchMessage(m, versions) {
   return { title: `${surname(m.p1)} ${m.s1}:${m.s2} ${surname(m.p2)}`, body, url: URLS.start, tag: `match-${m.id}` };
 }
 
+const CARD_KINDS = ['nine', 'fish', 'killer'];
+const CARD_NAMES = { nine: '9-darter', fish: 'Big Fish', killer: 'Pogromca faworytów' };
+/**
+ * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
+ * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
+ */
+export function cardMessage(m, versions) {
+  const v = versionAt(versions || [], m.start);
+  if (!v || !m.done) return null;
+  let best = null;
+  for (const side of [1, 2]) {
+    const pid = side === 1 ? m.p1 : m.p2, opp = side === 1 ? m.p2 : m.p1;
+    if (!v.picks.includes(pid)) continue;
+    const st = m.stats?.[`p${side}`] || {}, seed = playersById[opp]?.seed;
+    const kind = st.nine > 0 ? 'nine' : st.co170 > 0 ? 'fish'
+      : m.winner === pid && ['out', 'long', 'deb'].includes(playersById[pid]?.cat) && seed && seed <= 8 ? 'killer' : null;
+    if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp };
+  }
+  if (!best) return null;
+  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}` }[best.kind];
+  return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta jest Twoja do końca następnego dnia meczowego.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
+}
+
 /**
  * Reminders due at `now`: transfer window closing (~3 h and ~1 h before) for users with transfers left,
  * and ~2 h before the squad lock for users without a squad or a champion tip.
@@ -241,7 +264,7 @@ export function dailyMessages(standings) {
     const move = s.prevRank == null ? '' : s.prevRank > s.rank ? ` (▲${s.prevRank - s.rank})` : s.prevRank < s.rank ? ` (▼${s.rank - s.prevRank})` : ' (=)';
     out[s.id] = {
       title: 'Po dniu',
-      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}`,
+      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Gracz dnia ✨' : ''}`,
       url: URLS.rank, tag: 'daily', ttl: 10 * 3600,
     };
   }
@@ -253,7 +276,16 @@ export function dailyMessages(standings) {
 export const pushWindowOpened = (env, w) => safe(sendTo(env, null, 'window', windowMessage(w, data.roundStart[w.after + 1])));
 
 /** A result was entered: tell the owners of its players (by the squad version that scores it). */
-export const pushResult = (env, league, m) => safe(sendTo(env, league.users.map(u => u.id), 'mine', uid => matchMessage(m, league.versions[uid])));
+export const pushResult = (env, league, m) => safe((async () => {
+  await sendTo(env, league.users.map(u => u.id), 'mine', uid => matchMessage(m, league.versions[uid]));
+  // A special card is announced once, also when the result is saved again (stats filled in later, a correction).
+  const cards = {};
+  for (const u of league.users) {
+    const c = cardMessage(m, league.versions[u.id]);
+    if (c && await claim(env, `push:card:${m.id}:${u.id}:${c.kind}`, new Date().toISOString())) cards[u.id] = c;
+  }
+  if (Object.keys(cards).length) await sendTo(env, Object.keys(cards).map(Number), 'mine', uid => cards[uid]);
+})());
 
 /** New league chat message: everybody who opted in except the author, at most one every 10 minutes per user. */
 export const pushChat = (env, author, text, now) => safe((async () => {

@@ -358,14 +358,15 @@
   .rcap-ph .aw-ico { position: absolute; bottom: -5px; left: -8px; width: 22px; height: 22px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--tone); }
   .rcap-ph .aw-svg { width: 13px; height: 13px; }
   .hero { display: flex; gap: 14px; align-items: center; padding: 14px 14px 14px 12px; border-radius: 16px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 0 0, #232a33 0%, var(--surface) 55%); }
-  .fmini { position: relative; width: 100px; height: 146px; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); --shape: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%); }
+  .fmini { position: relative; width: 100px; height: 151px; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)) drop-shadow(0 0 9px var(--glow)); --shape: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 84%, 50% 100%, 0 84%); }
   .fmini::before { content: ''; position: absolute; inset: 0; background: var(--frame); clip-path: var(--shape); }
-  .fmini > span { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 12px 6px 0; line-height: 1; color: var(--ink); clip-path: var(--shape); transform: scale(.955, .972);
-    background: radial-gradient(95% 60% at 85% 0, var(--a1), transparent 70%), radial-gradient(85% 55% at 0 100%, var(--a2), transparent 70%), var(--base); }
-  .fm-av { display: grid; place-items: center; height: 54px; font-size: 46px; } .fm-av .emote { height: 50px; border-radius: 8px; } .fm-av .a80 { font-size: 34px; }
-  .fmini > span > i { width: 56px; height: 1.5px; background: currentColor; opacity: .4; margin: 8px 0 6px; }
-  .fmini b { font: 800 34px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; } .fmini b.long { font-size: 26px; padding: 4px 0; }
-  .fmini small { font-size: 9px; font-weight: 800; letter-spacing: .1em; margin-top: 1px; }
+  /* The start-screen card: the big one with fewer words (no stats, no footer), so its parts are drawn larger before scaling. */
+  .fmini .fk { left: 2px; top: 2px; transform: scale(.3692, .375); padding: 30px 20px 64px; text-align: left; }
+  .fmini .fk-pts b { font-size: 104px; } .fmini .fk-pts b.long { font-size: 78px; } .fmini .fk-pts span { font-size: 24px; }
+  .fmini .fk-rank b { min-width: 56px; height: 56px; border-radius: 16px; font-size: 40px; }
+  .fmini .fc-av { font-size: 118px; transform: none; } .fmini .fc-av .a80 { font-size: 96px; } .fmini .fc-av .emote { height: 120px; }
+  .fmini .fk-bot { display: block; padding: 12px 14px; border-radius: 22px; }
+  .fmini .fc-name { height: 44px; justify-content: center; }
   .hero-side { min-width: 0; display: grid; gap: 8px; justify-items: start; }
   .hero-rank { display: flex; align-items: baseline; gap: 8px; text-align: left; } .hero-rank > b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
   .hero-pills { display: flex; flex-wrap: wrap; gap: 6px; } .hero-pills span { padding: 3px 8px; border-radius: 8px; background: var(--surface2); font-size: 12.5px; white-space: nowrap; }
@@ -594,7 +595,9 @@
   .ps-act .rm { color: var(--bad); }
   .hd-ph .face.plus { display: grid; place-items: center; border: 2px dashed #2f6b52; background: none; color: var(--accent); font-size: 24px; font-weight: 400; }
   .hd .newtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
-  .fc-panel { padding: 14px 12px 12px; }
+  .fc-panel { position: relative; padding: 14px 12px 12px; }
+  .fc-share { position: absolute; top: 8px; right: 8px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
+  .fc-side > :first-child { padding-right: 26px; }
   .ps-grip { display: grid; place-items: center; width: 100%; height: 22px; margin-bottom: -6px; } .ps-grip i { width: 38px; height: 4px; border-radius: 2px; background: var(--line); }
   .ps-big { flex: none; display: grid; justify-items: center; gap: 3px; }
   .ps-big .pchip { min-width: 54px; height: 40px; border-radius: 10px; font-size: 21px; font-weight: 900; }
@@ -1224,9 +1227,9 @@ function heroHome(me) {
   const gap = me.rank === 1 ? (other ? `przewaga <b class="pos">${signed(me.total - other.total)}</b>` : '') : `do lidera <b class="neg">${signed(me.total - leader.total)}</b>`;
   const st = cardStats(me), a = meAlerts();
   const what = [a.badges.length && `${a.badges.length} ${a.badges.length === 1 ? 'nowa odznaka' : 'nowe odznaki'}`, a.push && 'możesz włączyć powiadomienia'].filter(Boolean).join(', ');
-  const total = fmtPts(me.total);
+  const total = fmtPts(me.total), mini = cardModel(me, activeSpecial(me.id));
   return `<div class="hero">
-    <button class="fmini" style="${tierVars(cardModel(me, activeSpecial(me.id)).tier)}" data-act="me" aria-label="Twoja karta gracza: ${total} pkt${what ? ` — ${what}` : ''}"><span><span class="fm-av">${av(S.me.avatar)}</span><i></i><b class="${total.length > 3 ? 'long' : ''}">${total}</b><small>PKT</small></span>${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>
+    <button class="fmini" style="${tierVars(mini.tier)}" data-act="me" aria-label="Twoja karta gracza: ${total} pkt${what ? ` — ${what}` : ''}">${miniCard(mini)}${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>
     <div class="grow hero-side">
       <button class="home-name ellipsis" data-act="me">${esc(S.me.name)} <span class="muted">›</span></button>
       <button class="hero-rank" data-act="tab" data-id="rank" aria-label="Ranking"><b>${me.rank}.</b><span class="small muted">z ${n}${gap ? ` · ${gap}` : ''}${d ? ` <b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</b>` : ''}</span></button>
@@ -1960,6 +1963,13 @@ function fifaCard(u, ev) {
       <div class="fk-stats">${M.cells.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div></div>
     <div class="fk-foot"><span>MŚ 26/27</span><span>${M.foot.toUpperCase()}</span></div><i class="fc-shine"></i></div></div>`;
 }
+/** The card of the start screen: points, place, avatar and name only. */
+function miniCard(M) {
+  const n = [...M.name].length, size = n <= 8 ? 44 : n <= 11 ? 36 : n <= 15 ? 28 : n <= 19 ? 22 : 18;
+  return `<span class="fk"><i class="fk-board"></i>${TIERS[M.tier].holo ? '<i class="fk-holo"></i>' : ''}
+    <span class="fk-top"><span class="fk-pts"><b class="${M.pts.length > 3 ? 'long' : ''}">${M.pts}</b><span>PKT</span></span><span class="fk-rank"><b>${M.rank}</b></span></span>
+    <span class="fc-av">${av(M.avatar)}</span><span class="fk-bot"><span class="fc-name" style="font-size:${size}px">${esc(M.name)}</span></span></span>`;
+}
 /** Under the card: how long the special card stays, or the way back from one picked in the collection. */
 function cardTimer(u, ev) {
   if (!ev) return '';
@@ -2371,10 +2381,10 @@ function userSheet(sh) {
   const tab = tabsDef.some(t => t[0] === sh.tab) ? sh.tab : 'squad';
   const seg = `<div class="seg">${tabsDef.map(([id, l]) => `<button data-act="user-tab" data-id="${id}" aria-pressed="${tab === id}">${l}</button>`).join('')}</div>`;
   const ev = sheetEv(u);
-  const hero = `<div class="card fc-panel"><div class="fc-hero">${fifaCard(u, ev)}${cardSide(u)}</div>${cardTimer(u, ev)}${cardShelf(u, ev)}${badgeRow(u)}</div>`;
+  const shareBtn = '<button class="fc-share" data-act="card-share" aria-label="Udostępnij kartę" title="Udostępnij kartę"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>';
+  const hero = `<div class="card fc-panel">${shareBtn}<div class="fc-hero">${fifaCard(u, ev)}${cardSide(u)}</div>${cardTimer(u, ev)}${cardShelf(u, ev)}${badgeRow(u)}</div>`;
   const body = tab === 'duel' ? duelScore(u, me) + duelTab(u, me) : tab === 'more' ? userMoreTab(u) : userSquadTab(u, sh);
-  const shareBtn = '<button class="btn sm ghost" data-act="card-share" aria-label="Udostępnij kartę" title="Udostępnij kartę" style="display:inline-grid;place-items:center;padding:6px 10px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>';
-  const extra = shareBtn + (mine ? `<button class="btn sm ghost" data-act="settings" style="position:relative">⚙ Ustawienia${meAlerts().push ? '<i class="tabdot" style="top:-3px;left:auto;right:-3px"></i>' : ''}</button>` : '');
+  const extra = (mine ? `<button class="btn sm ghost" data-act="settings" style="position:relative">⚙ Ustawienia${meAlerts().push ? '<i class="tabdot" style="top:-3px;left:auto;right:-3px"></i>' : ''}</button>` : '');
   return sheetWrap(mine ? 'Twoja karta' : 'Karta gracza', `<div class="stack">${hero}${seg}${body}</div>`, '', extra);
 }
 
