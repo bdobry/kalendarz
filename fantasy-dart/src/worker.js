@@ -165,6 +165,7 @@ function buildState(league, me, now) {
       id: u.id, name: u.name, avatar: u.avatar, total: score.total + bonus, byPlayer: score.byPlayer, byRound: score.byRound,
       hasSquad: vs.length > 0,
       presence: me && me.id === u.id ? 'on' : presence(u.last_seen, now),
+      seen: u.last_seen || null,
       squad: shown ? { picks: shown.picks, captain: shown.captain, vice: shown.vice } : null,
       champ: showChamp ? champ[u.id] : null, hasChamp: !!champ[u.id], champBonus: bonus,
       gain: prevRank ? score.total + bonus - prevRank[u.id].total : null,
@@ -250,7 +251,7 @@ async function handle(req, env, ctx) {
       env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'"),
       env.DB.prepare('SELECT id, last_seen FROM users'),
     ]);
-    return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])) });
+    return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])), seen: Object.fromEntries(seen.results.map(u => [u.id, u.last_seen || null])) });
   }
 
   // Older messages of the league-wide thread, newest first: GET /api/comments?before=<id>

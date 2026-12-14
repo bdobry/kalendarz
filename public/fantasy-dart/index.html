@@ -461,7 +461,15 @@
   .seg button { flex: 1; padding: 9px 2px; border-radius: 9px; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .seg button[aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 700; }
   .fc-hero { display: flex; gap: 14px; align-items: flex-start; }
-  .fc-side { display: grid; gap: 12px; align-content: start; }
+  .fc-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .fc-slots { display: grid; grid-template-columns: repeat(auto-fill, 50px); gap: 8px 6px; margin-top: 6px; }
+  .fc-slot { display: grid; justify-items: center; gap: 3px; font-size: 10px; line-height: 1.15; color: var(--muted); text-align: center; white-space: nowrap; }
+  .fc-slot i { position: relative; display: grid; place-items: center; width: 40px; height: 54px; border-radius: 6px; border: 1.5px dashed #3a404a; color: #4b5361; font: 700 17px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-style: normal; }
+  .fc-slot.got { color: var(--text); font-weight: 600; } .fc-slot.got i { border: 1.5px solid var(--tone2); background: linear-gradient(165deg, var(--tone1), var(--tone2)); color: #fff; }
+  .fc-slot.now i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--tone2); }
+  .fc-slot em { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--text); color: var(--bg); font: 800 10.5px/17px system-ui, sans-serif; font-style: normal; }
+  .fc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .fc-seen { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.3; color: var(--muted); }
   .fc-side .face { width: 32px; height: 32px; }
   .pdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4b5361; margin-right: 6px; }
   .pdot.on { background: var(--accent); } .pdot.day { background: var(--gold); }
@@ -528,7 +536,6 @@
   .deck .fcard { touch-action: auto; transform: none; }
   .deck-dots { display: flex; justify-content: center; gap: 6px; } .deck-dots i { width: 7px; height: 7px; border-radius: 4px; background: #3a404a; transition: width .2s; } .deck-dots i.on { width: 18px; background: var(--text); }
   .fc-hero.flat { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-  .fc-hero.flat .fc-side { grid-template-columns: 1fr 1fr; align-items: start; } .fc-hero.flat .fc-side > :first-child { padding-right: 0; } .fc-hero.flat .fc-side > :last-child { grid-column: 1 / -1; }
   .shr-bg { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); }
   .shr { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; gap: 12px; }
   .shr-grip { width: 40px; height: 4px; border-radius: 2px; background: #3a404a; justify-self: center; }
@@ -602,8 +609,7 @@
   .hd-ph .face.plus { display: grid; place-items: center; border: 2px dashed #2f6b52; background: none; color: var(--accent); font-size: 24px; font-weight: 400; }
   .hd .newtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
   .fc-panel { position: relative; padding: 14px 12px 12px; }
-  .fc-share { position: absolute; top: 8px; right: 8px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
-  .fc-side > :first-child { padding-right: 26px; }
+  .fc-share { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
   .ps-grip { display: grid; place-items: center; width: 100%; height: 22px; margin-bottom: -6px; } .ps-grip i { width: 38px; height: 4px; border-radius: 2px; background: var(--line); }
   .ps-big { flex: none; display: grid; justify-items: center; gap: 3px; }
   .ps-big .pchip { min-width: 54px; height: 40px; border-radius: 10px; font-size: 21px; font-weight: 900; }
@@ -2172,7 +2178,34 @@ document.addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel', 'pointerout'].forEach(t => document.addEventListener(t, e => {
   if (e.target.closest?.('.fcard') && !e.relatedTarget?.closest?.('.fcard')) { cardTilt.base = null; setTilt(0, 0); }
 }));
-/** Next to the card: place over the days, the champion tip, presence. */
+const SHARE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+const LOCK_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const SLOT_GLYPH = { nine: '9', fish: '170', killer: '⚔', day: '★' };
+/** When a user was last on the page: "5 min temu", "3 godz. temu", "wczoraj 21:40", "sob., 12 gru". */
+function seenAgo(iso) {
+  const t = Date.parse(iso || ''), now = Date.now();
+  if (!t) return null;
+  const min = Math.max(1, Math.round((now - t) / 60e3)), d = new Date(t), hm = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  if (min < 60) return `${min} min temu`;
+  if (min < 12 * 60) return `${Math.round(min / 60)} godz. temu`;
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  if (days === 0) return `dziś ${hm}`;
+  if (days === 1) return `wczoraj ${hm}`;
+  return d.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+/** The album next to the card: one slot for each kind of special card, the ones the user has in colour. A tap opens the carousel on it. */
+function cardSlots(u) {
+  const col = cardCollection(u.id), list = deckList(u), act = activeSpecial(u.id);
+  const kinds = SPECIAL_ORDER.filter(k => col.some(c => c.k === k)).length;
+  const slots = SPECIAL_ORDER.map(k => {
+    const mine = col.filter(c => c.k === k);
+    if (!mine.length) return `<span class="fc-slot" title="${SPECIALS[k]}: jeszcze nie zdobyta"><i>${LOCK_SVG}</i>${SPECIALS[k]}</span>`;
+    const T = TIERS[k];
+    return `<button class="fc-slot got${act && act.k === k ? ' now' : ''}" data-act="card-deck" data-id="${list.findIndex(e => sameEv(e, mine[0]))}" style="--tone1:${T.base[0]};--tone2:${T.base[1]}" aria-label="${SPECIALS[k]}: ${mine.length}"><i>${SLOT_GLYPH[k]}${mine.length > 1 ? `<em>×${mine.length}</em>` : ''}</i>${SPECIALS[k]}</button>`;
+  }).join('');
+  return `<div><span class="tiny" style="white-space:nowrap">Specjalne · ${kinds} z ${SPECIAL_ORDER.length}</span><div class="fc-slots">${slots}</div></div>`;
+}
+/** Next to the card: place over the days, the album of special cards, the champion tip, presence and sharing. */
 function cardSide(u) {
   const mine = u.id === S.me.id;
   const ranks = seriesOf(u.id).rank;
@@ -2182,10 +2215,13 @@ function cardSide(u) {
   const cp = champId && P(champId);
   const champ = cp ? `<span class="row" style="gap:8px">${face(cp)}<span style="font-size:13.5px;font-weight:600;line-height:1.2">${esc(shortName(cp.id))}<br><span class="${cp.out ? 'neg' : 'muted'}" style="font-size:12px;font-weight:400">${cp.out ? 'odpadł' : u.champBonus ? signed(u.champBonus) + ' pkt' : 'gra dalej'}</span></span></span>`
     : `<span class="small muted">${!mine && u.hasChamp ? 'ukryty do blokady składów' : 'brak typu'}</span>`;
-  const pres = { on: 'online teraz', day: 'był w ciągu doby' }[u.presence] || 'dawno nie zaglądał';
-  return `<div class="grow fc-side"><div><span class="tiny">Miejsce w lidze</span><b style="display:block;font-size:17px;line-height:1.3">${u.rank}. <span class="muted small" style="font-weight:400">z ${S.standings.length} · ${gap}</span></b>${ranks.length > 1 ? `<span class="small muted" style="display:block;line-height:1.3">dzień po dniu:<br>${ranks.slice(-4).map((r, k, a) => k === a.length - 1 ? `<b style="color:var(--text)">${r}.</b>` : `${r}.`).join(' › ')}</span>` : ''}</div>
+  const ago = seenAgo(u.seen);
+  const pres = u.presence === 'on' ? 'online teraz' : ago ? `ostatnio online:<br><b style="color:var(--text);font-weight:600">${ago}</b>` : 'jeszcze nie zaglądał';
+  const share = `<button class="fc-share" data-act="card-share" aria-label="Udostępnij kartę" title="Udostępnij kartę">${SHARE_SVG}</button>`;
+  return `<div class="grow fc-side"><div><span class="tiny">Miejsce w lidze</span><b style="display:block;font-size:17px;line-height:1.3">${u.rank}. <span class="muted small" style="font-weight:400">z ${S.standings.length} · ${gap}</span></b>${ranks.length > 1 ? `<span class="small muted" style="display:block;line-height:1.3">dzień po dniu: ${ranks.slice(-4).map((r, k, a) => k === a.length - 1 ? `<b style="color:var(--text)">${r}.</b>` : `${r}.`).join(' › ')}</span>` : ''}</div>
+    ${cardSlots(u)}
     <div><span class="tiny" style="display:block;margin-bottom:4px">Typ na mistrza</span>${champ}</div>
-    ${mine ? `<button class="btn sm ghost" style="justify-self:start" data-act="tab" data-id="squad">Edytuj skład ›</button>` : `<span class="small muted"><i class="pdot ${u.presence || 'off'}"></i>${pres}</span>`}</div>`;
+    <div class="fc-acts">${mine ? `<button class="btn sm ghost" style="white-space:nowrap" data-act="tab" data-id="squad">Edytuj skład ›</button>` : `<span class="fc-seen"><i class="pdot ${u.presence || 'off'}"></i>${pres}</span>`}${share}</div></div>`;
 }
 const earnedBadges = uid => {
   const defs = Object.fromEntries(S.badgeDefs.map(d => [d.id, d]));
@@ -2384,10 +2420,9 @@ function userSheet(sh) {
   const tab = tabsDef.some(t => t[0] === sh.tab) ? sh.tab : 'squad';
   const seg = `<div class="seg">${tabsDef.map(([id, l]) => `<button data-act="user-tab" data-id="${id}" aria-pressed="${tab === id}">${l}</button>`).join('')}</div>`;
   const ev = sheetEv(u), open = deckOpen(u), many = deckList(u).length > 1;
-  const shareBtn = '<button class="fc-share" data-act="card-share" aria-label="Udostępnij kartę" title="Udostępnij kartę"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>';
   const hero = open
-    ? `<div class="card fc-panel">${shareBtn}${cardDeck(u)}<div class="fc-hero flat">${cardSide(u)}</div>${badgeRow(u)}</div>`
-    : `<div class="card fc-panel">${shareBtn}<div class="fc-hero">${fifaCard(u, ev, many ? 'data-act="card-deck"' : '')}${cardSide(u)}</div>${cardLine(u, ev)}${badgeRow(u)}</div>`;
+    ? `<div class="card fc-panel">${cardDeck(u)}<div class="fc-hero flat">${cardSide(u)}</div>${badgeRow(u)}</div>`
+    : `<div class="card fc-panel"><div class="fc-hero">${fifaCard(u, ev, many ? 'data-act="card-deck"' : '')}${cardSide(u)}</div>${cardLine(u, ev)}${badgeRow(u)}</div>`;
   const body = tab === 'duel' ? duelScore(u, me) + duelTab(u, me) : tab === 'more' ? userMoreTab(u) : userSquadTab(u, sh);
   const extra = (mine ? `<button class="btn sm ghost" data-act="settings" style="position:relative">⚙ Ustawienia${meAlerts().push ? '<i class="tabdot" style="top:-3px;left:auto;right:-3px"></i>' : ''}</button>` : '');
   return sheetWrap(mine ? 'Twoja karta' : 'Karta gracza', `<div class="stack">${hero}${seg}${body}</div>`, '', extra);
@@ -2523,7 +2558,7 @@ const sh_adminOk = () => !!adminKey;
 
 // ---------- actions ----------
 const actions = {
-  'card-deck': () => { const u = userById(ui.sheet.id); if (deckList(u).length < 2) return; ui.deck = { uid: u.id, idx: topIdx(u) }; render(); },
+  'card-deck': id => { const u = userById(ui.sheet.id); if (deckList(u).length < 2) return; ui.deck = { uid: u.id, idx: Number(id) > 0 ? Number(id) : topIdx(u) }; render(); },
   'deck-pick': id => {
     const i = Number(id), el = $('#sheet .deck');
     if (!ui.deck) return;
@@ -2868,6 +2903,7 @@ setInterval(async () => {
     for (const u of S.standings) {
       const p = u.id === S.me.id ? 'on' : r.presence[u.id] || 'off';
       if (p !== u.presence) { u.presence = p; changed = true; }
+      if (r.seen && r.seen[u.id]) u.seen = r.seen[u.id];
     }
     if (changed && quiet()) render();
   } catch {}
