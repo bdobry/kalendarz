@@ -1314,7 +1314,14 @@ function recapItems(rc) {
   return out;
 }
 const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
-const lastRecap = () => S.recaps.length - 1;
+/** A match day (results entered 06:00–06:00 UTC) is over once its window has passed or every match planned inside it is done —
+ *  not as soon as its first result is in, so the recap does not pop up in the middle of the evening session. */
+const recapOver = i => {
+  const end = Date.parse(S.recaps[i].key + 'T06:00:00Z') + 864e5;
+  return Date.now() >= end || !S.matches.some(m => !m.done && m.planned && Date.parse(m.planned) < end);
+};
+/** The latest finished match day (an ongoing one is skipped), or -1. */
+const lastRecap = () => { let i = S.recaps.length - 1; while (i >= 0 && !recapOver(i)) i--; return i; };
 // ---------- start screen: my card in small, fixtures as heads, my last day, the race; the match-day sheet ----------
 /** The top of the start screen: a simplified card (avatar and points), the place, the gap, the badges. */
 function heroHome(me) {
@@ -1418,7 +1425,7 @@ function recapTiles(rc) {
     <span class="aw2-t"><span class="aw2-l">${label}${pts === undefined ? '' : `<b class="${cls(pts)}">${pts ? signed(pts) : '0'}</b>`}</span><b class="ellipsis" style="font-size:14px">${esc(name)}</b><span class="ellipsis muted" style="font-size:11.5px">${esc(sub)}</span></span></button>`).join('');
 }
 function recapSheet(sh) {
-  const i = Math.max(0, Math.min(lastRecap(), sh.day ?? lastRecap()));
+  const i = Math.max(0, Math.min(S.recaps.length - 1, sh.day ?? lastRecap()));
   const rc = S.recaps[i];
   if (!rc) return '<p class="muted">Jeszcze nie było żadnego dnia meczowego.</p>';
   const days = S.recaps.map((r, k) => { const d = dayDate(r.key); return `<button class="dchip" data-act="recap-day" data-id="${k}" aria-pressed="${k === i}"><span>${d.toLocaleDateString('pl-PL', { weekday: 'short', timeZone: 'UTC' })}</span><b>${d.getUTCDate()}</b></button>`; }).join('');
@@ -1428,7 +1435,7 @@ function recapSheet(sh) {
   const pod = (x, place) => x ? `<button class="pod p${place}" data-act="user" data-id="${x.s.id}"><span class="avatar">${av(x.s.avatar)}</span><span class="pod-n ellipsis">${who(x.s)}</span><span class="pod-b"><b>${x.p ? signed(x.p) : '0'}</b><span>${place}.${place === 1 ? ' · manager dnia' : ''}</span></span></button>` : '';
   const row = (x, k) => `<button class="item row" data-act="user" data-id="${x.s.id}" style="gap:8px"><span class="small muted center" style="width:16px">${k + 1}</span><span class="avatar" style="width:26px;height:26px;font-size:14px">${av(x.s.avatar)}</span><span class="grow ellipsis">${who(x.s)}</span><span class="small ${x.move > 0 ? 'pos' : x.move < 0 ? 'neg' : 'muted'}">${x.move > 0 ? `▲${x.move}` : x.move < 0 ? `▼${-x.move}` : '–'} · po dniu ${x.r}.</span><b class="num ${cls(x.p)}" style="min-width:44px;text-align:right">${x.p ? signed(x.p) : '0'}</b></button>`;
   const withPodium = day.length >= 3 && day[0].p > 0;
-  const table = `<div class="card" style="overflow:hidden"><div class="tiny" style="padding:12px 14px 0">Punkty tego dnia</div>${withPodium ? `<div class="podium">${pod(day[1], 2)}${pod(day[0], 1)}${pod(day[2], 3)}</div>` : ''}<div class="list" style="${withPodium ? 'border-top:1px solid var(--line)' : 'margin-top:8px;border-top:1px solid var(--line)'}">${day.slice(withPodium ? 3 : 0).map((x, k) => row(x, k + (withPodium ? 3 : 0))).join('')}</div></div>`;
+  const table = `<div class="card" style="overflow:hidden"><div class="tiny" style="padding:12px 14px 0">Punkty tego dnia${recapOver(i) ? '' : ' · dzień trwa'}</div>${withPodium ? `<div class="podium">${pod(day[1], 2)}${pod(day[0], 1)}${pod(day[2], 3)}</div>` : ''}<div class="list" style="${withPodium ? 'border-top:1px solid var(--line)' : 'margin-top:8px;border-top:1px solid var(--line)'}">${day.slice(withPodium ? 3 : 0).map((x, k) => row(x, k + (withPodium ? 3 : 0))).join('')}</div></div>`;
   const tiles = recapTiles(rc);
   // my players that day and the day's matches need the match ids of the day from the API
   const mine = dayPlayers(i, S.me.id);
@@ -1625,7 +1632,7 @@ function chatFeed(f) {
   const items = [];
   if (f !== 'match') own.forEach(c => items.push({ k: 'c', at: c.at, c }));
   if (f !== 'chat') feedMatchComments(f).forEach(c => items.push({ k: 'm', at: c.at, c }));
-  if (f === 'all') S.recaps.forEach((r, i) => { if (inRange(r.at)) items.push({ k: 'r', at: r.at, i }); });
+  if (f === 'all') S.recaps.forEach((r, i) => { if (recapOver(i) && inRange(r.at)) items.push({ k: 'r', at: r.at, i }); });
   if (f === 'all') S.timeline.windows.forEach(w => { if (w.at && S.roundStart[w.after + 1] && inRange(w.at)) items.push({ k: 'w', at: w.at, w }); });
   const late = { r: 1, w: 2 };
   items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (late[a.k] || 0) - (late[b.k] || 0));
