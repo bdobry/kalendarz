@@ -79,7 +79,7 @@
   .savebar { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); padding: 10px 14px; background: linear-gradient(transparent, var(--bg) 35%); z-index: 5; }
   .savebar > div { max-width: 532px; margin: 0 auto; }
   nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(13, 15, 19, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
-  nav.tabs > div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+  nav.tabs > div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
   nav.tabs button { padding: 9px 0 10px; font-size: 11px; color: var(--muted); display: grid; gap: 2px; justify-items: center; }
   nav.tabs button span { font-size: 19px; filter: grayscale(1); opacity: .6; }
   nav.tabs button[aria-current=page] { color: var(--text); font-weight: 600; }
@@ -250,9 +250,92 @@
   .hero { padding: 36px 0 20px; text-align: center; }
   .hero .logo { font-size: 54px; line-height: 1; }
   .hero h1 { font-size: 28px; margin-top: 10px; letter-spacing: -.02em; }
+  /* start screen */
+  header.home { align-items: center; }
+  .me-btn { width: 40px; height: 40px; font-size: 21px; border: 1px solid var(--line); }
+  .sec-head { margin: 0 2px 6px; }
+  .sec-head .more-link { font-size: 12.5px; color: var(--muted); }
+  .place { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; }
+  .place-rank { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .place-rank small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+  .spark { display: block; }
+  .nm-row { display: grid; gap: 2px; }
+  .cpill { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px; font-size: 10px; font-weight: 800; background: var(--gold); color: #2a1f00; vertical-align: 1px; margin-left: 4px; }
+  .cpill.v { background: var(--silver); color: #10161d; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; scroll-snap-type: x proximity; }
+  .strip::-webkit-scrollbar { display: none; }
+  .rtile { flex: none; width: 132px; scroll-snap-align: start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; align-content: start; }
+  .rtile .ri { font-size: 17px; line-height: 1.1; height: 22px; }
+  .rtile .ri .cemo { font-size: 20px; }
+  .rtile b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rtile span { font-size: 11.5px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wrap-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 14px; background: #1d1636; border: 1px solid #4c3d8f; }
+  /* recap */
+  .rc-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+  .rc-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; font-size: 17px; flex: none; }
+  .rc-ico .cemo { font-size: 24px; }
+  .recap-card { display: block; width: 100%; text-align: left; flex: none; border: 1px dashed #4c3d8f; background: #15122a; border-radius: 12px; padding: 9px 12px; }
+  .recap-card .small { line-height: 1.5; }
+  .daynav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .daynav button:last-child { justify-self: end; }
+  .daynav button:disabled { opacity: .3; }
+  /* badges */
+  .bsvg { display: block; flex: none; overflow: visible; }
+  .bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; }
+  .bcell { display: grid; justify-items: center; text-align: center; gap: 3px; }
+  .bcell .bname { font-size: 12.5px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+  .bcell .bdesc { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .bcell.locked .bname { color: var(--muted); }
+  .bprog { width: 80%; height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; margin-top: 2px; }
+  .bprog i { display: block; height: 100%; background: #b0784a; }
+  .bminis { display: inline-flex; gap: 1px; vertical-align: -3px; margin-left: 5px; }
+  .locked .bsvg text.emoji { filter: grayscale(1); opacity: .45; }
+  /* chart */
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-svg text { font: 10px -apple-system, system-ui, sans-serif; fill: var(--muted); }
+  .lg-row { display: grid; grid-template-columns: 12px auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 8px 12px; }
+  .lg-row[aria-pressed=true] { background: var(--surface2); }
+  .lg-row .avatar { width: 26px; height: 26px; font-size: 14px; }
+  .lg-dot { width: 10px; height: 10px; border-radius: 50%; }
+  /* chat tab: the thread fills the screen, the field stays above the tab bar */
+  .chat-view { position: fixed; top: 0; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; padding: 16px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
+  .chat-view header.top { margin-bottom: 0; }
+  .chat-view .chips { flex: none; }
+  .chat-view .chat-box { flex: 1 1 auto; }
+  .mc-item { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 10px; border: 1px dashed var(--line); background: var(--surface); }
+  /* tournament wrap-up (stories) */
+  .story { position: fixed; inset: 0; z-index: 20; color: #fff; overflow: hidden; }
+  .story-bars { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 4px; z-index: 3; }
+  .story-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); }
+  .story-bars i.on { background: #fff; }
+  .story-x { position: absolute; top: calc(20px + env(safe-area-inset-top)); right: 8px; width: 40px; height: 40px; font-size: 28px; line-height: 1; color: #fff; z-index: 4; }
+  .story-tap { position: absolute; top: 0; bottom: 0; z-index: 1; }
+  .story-tap.prev { left: 0; width: 32%; } .story-tap.next { right: 0; width: 68%; }
+  .story-body { position: relative; z-index: 2; pointer-events: none; max-width: 520px; height: 100%; margin: 0 auto; padding: calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .story-body button, .story-body a { pointer-events: auto; }
+  .story .kicker { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.65); font-weight: 600; }
+  .story h2 { font-size: 26px; letter-spacing: -.01em; }
+  .story .big { font-size: 104px; font-weight: 900; line-height: .9; letter-spacing: -.04em; }
+  .story .big small { font-size: 22px; font-weight: 500; letter-spacing: 0; color: rgba(255,255,255,.7); margin-left: 6px; }
+  .story .panel { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; }
+  .story .muted, .story .tiny { color: rgba(255,255,255,.62); }
+  .story .tiles .tile { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  .story .tile-n { color: #fff; }
+  .story .award { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.1); }
+  .story .award:first-child { border-top: 0; }
+  .story .award > span:first-child { font-size: 22px; width: 30px; text-align: center; flex: none; }
+  .story .btn.ghost { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #fff; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="bg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f2b524"/><stop offset=".7" stop-color="#b9780c"/><stop offset="1" stop-color="#f7cf55"/></linearGradient>
+  <linearGradient id="bg-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b8c4d2"/><stop offset=".7" stop-color="#7d8a9a"/><stop offset="1" stop-color="#dfe6ee"/></linearGradient>
+  <linearGradient id="bg-bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9b0"/><stop offset=".45" stop-color="#c9814a"/><stop offset=".7" stop-color="#8a4f25"/><stop offset="1" stop-color="#e3a873"/></linearGradient>
+  <linearGradient id="bg-joke" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4b4"/><stop offset=".45" stop-color="#e5383b"/><stop offset=".7" stop-color="#8f1218"/><stop offset="1" stop-color="#f26a6a"/></linearGradient>
+  <linearGradient id="bg-ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5fd0"/><stop offset="1" stop-color="#1b3a8a"/></linearGradient>
+  <linearGradient id="bg-ribbon-joke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#1f232a"/></linearGradient>
+</defs></svg>
 <div id="app" class="wrap"><p class="muted center" style="padding-top:40vh">Ładowanie…</p></div>
 <div id="sheet"></div>
 <div id="toast"></div>
@@ -264,7 +347,7 @@ const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'rank', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
+const ui = { tab: 'home', chatFilter: 'all', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -340,9 +423,9 @@ function openSheet(sheet) { ui.sheet = sheet; history.pushState(navState(), '');
 function closeSheet() { if (!ui.sheet) return; ui.sheet = null; ui.adminMatch = null; if (history.state && history.state.sheet) history.back(); }
 window.addEventListener('popstate', e => {
   if (!S) return;
-  const st = e.state || { tab: 'rank', sheet: null };
-  ui.tab = st.tab || 'rank'; ui.sheet = st.sheet || null; ui.adminMatch = null; ui.editProfile = false; ui.reactFor = null; ui.emoFor = null;
-  if (S.me && ui.sheet && ui.sheet.type === 'chat') markSeen(0);
+  const st = e.state || { tab: 'home', sheet: null };
+  ui.tab = TABS.some(t => t[0] === st.tab) ? st.tab : 'home'; ui.sheet = st.sheet || null; ui.adminMatch = null; ui.editProfile = false; ui.reactFor = null; ui.emoFor = null;
+  if (S.me && ui.tab === 'chat' && !ui.sheet) { chatStick = true; markSeen(0); }
   render();
 });
 
@@ -374,7 +457,7 @@ function markSeen(mid) {
   if (last > (seen[mid] || 0)) { seen[mid] = last; localStorage.setItem(LS.seen, JSON.stringify(seen)); }
 }
 const newLabel = n => `${n} ${n === 1 ? 'nowy' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'nowe' : 'nowych'}`;
-const openThread = () => (ui.sheet?.type === 'chat' ? 0 : ui.tab === 'matches' && !ui.sheet ? ui.openMatch : null);
+const openThread = () => (ui.sheet ? null : ui.tab === 'chat' ? 0 : ui.tab === 'matches' ? ui.openMatch : null);
 // Custom emoji next to the Unicode ones: 7TV emotes (loaded from 7TV's CDN, `w` = width/height), animated
 // text ones, one photo and Tenor GIFs (`gif`, cropped to `w` around `pos`). The API only stores and returns the key, e.g. ":bigfish:".
 const EMOTES = {
@@ -580,14 +663,14 @@ const seedTag = p => (p.seed ? `<span class="tag">#${p.seed}</span>` : '');
 function render() {
   if (!S) return;
   const app = $('#app');
+  const box = $('#chat-box');
+  const keep = box && { top: box.scrollTop, fromBottom: box.scrollHeight - box.scrollTop };
   if (ui.newCode) app.innerHTML = viewCode();
   else if (!S.me) app.innerHTML = viewAuth();
   else {
-    const view = { rank: viewRank, squad: viewSquad, matches: viewMatches, more: viewMore }[ui.tab]();
-    app.innerHTML = view + tabs();
+    const view = { home: viewHome, rank: viewRank, squad: viewSquad, matches: viewMatches, chat: viewChat }[ui.tab] || viewHome;
+    app.innerHTML = view() + tabs();
   }
-  const box = $('#chat-box');
-  const keep = box && { top: box.scrollTop, fromBottom: box.scrollHeight - box.scrollTop };
   $('#sheet').innerHTML = ui.sheet ? renderSheet() : '';
   const nbox = $('#chat-box');
   if (nbox) {
@@ -601,10 +684,10 @@ function render() {
   document.body.style.overflow = ui.sheet ? 'hidden' : '';
 }
 
+const TABS = [['matches', '📋', 'Mecze'], ['squad', '🎯', 'Skład'], ['home', '🏠', 'Start'], ['rank', '🏆', 'Ranking'], ['chat', '💬', 'Czat']];
 function tabs() {
-  const t = [['rank', '🏆', 'Ranking'], ['squad', '🎯', 'Skład'], ['matches', '📋', 'Mecze'], ['more', '⚙️', 'Więcej']];
-  const dot = { matches: S.comments.some(c => c.m !== 0 && isNew(c)), rank: S.comments.some(c => c.m === 0 && isNew(c)) };
-  return `<nav class="tabs"><div>${t.map(([id, icon, label]) => `<button data-act="tab" data-id="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}><span>${icon}</span>${label}${dot[id] && ui.tab !== id ? '<i class="tabdot"></i>' : ''}</button>`).join('')}</div></nav>`;
+  const dot = { matches: S.comments.some(c => c.m !== 0 && isNew(c)), chat: S.comments.some(c => c.m === 0 && isNew(c)) };
+  return `<nav class="tabs"><div>${TABS.map(([id, icon, label]) => `<button data-act="tab" data-id="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}><span>${icon}</span>${label}${dot[id] && ui.tab !== id ? '<i class="tabdot"></i>' : ''}</button>`).join('')}</div></nav>`;
 }
 
 /** Avatars are emoji, except "80", which has no emoji and is drawn in the style of 💯. */
@@ -651,10 +734,9 @@ function viewRank() {
   const rows = [...S.standings].sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, 'pl'));
   const rankOf = new Map();
   rows.forEach((s, i) => rankOf.set(s.id, i > 0 && val(rows[i - 1]) === val(s) ? rankOf.get(rows[i - 1].id) : i + 1));
-  const me = rows.find(s => s.id === S.me.id);
   const played = Object.keys(S.rounds).filter(k => S.matches.some(m => m.round == k && m.done));
   const chips = played.length
-    ? `<div class="chips"><button class="chip" data-act="rank-round" data-id="" aria-pressed="${!r}">Ogółem</button>${played.map(k => `<button class="chip" data-act="rank-round" data-id="${k}" aria-pressed="${r == k}">${S.rounds[k].name}</button>`).join('')}</div>` : '';
+    ? `<div class="chips"><button class="chip" data-act="rank-round" data-id="" aria-pressed="${!r}">Ogółem</button>${played.map(k => `<button class="chip" data-act="rank-round" data-id="${k}" aria-pressed="${r == k}">${S.rounds[k].name}</button>`).join('')}${S.timeline.days.length ? '<button class="chip" data-act="chart">📈 Wykres</button>' : ''}</div>` : '';
   const sub = s => {
     const sq = s.id === S.me.id ? S.me.squad : s.squad;
     if (!s.hasSquad) return 'bez składu';
@@ -678,26 +760,354 @@ function viewRank() {
   const list = rows.map(s => `
     <button class="item row ${s.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${s.id}">
       <span class="rank">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}<i class="pres ${s.presence || 'off'}"></i></span>
-      <span class="grow"><span class="ellipsis" style="display:block">${esc(s.name)}${badge(s)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
+      <span class="grow"><span class="ellipsis" style="display:block">${esc(s.name)}${badge(s)}${miniBadges(s.id)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
       <span style="text-align:right"><span class="num" style="display:block">${fmtPts(val(s))}</span>${!r && s.gain ? `<span class="small ${cls(s.gain)}" style="display:block;font-size:11px">${signed(s.gain)}</span>` : ''}</span>
     </button>`).join('');
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
     <div class="stack">
-      ${!S.me.squad ? `<button class="banner warn" style="width:100%;text-align:left" data-act="tab" data-id="squad">Nie masz jeszcze składu — <span class="link">wybierz zawodników</span>.</button>` : ''}
-      ${windowBanner()}
-      <div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${av(S.me.avatar)}</span>
-        <div class="grow"><div class="tiny">Twoje miejsce</div><div style="font-size:20px;font-weight:700">${rankOf.get(me.id)}. <span class="muted" style="font-weight:400;font-size:15px">z ${rows.length}</span></div></div>
-        <div style="text-align:right"><div class="tiny">${r ? S.rounds[r].name : 'Punkty'}</div><div class="num" style="font-size:20px">${fmtPts(val(me))}</div></div></div>
-      ${chatCard()}
       ${chips}
       <div class="card list"><div class="rank-head tiny"><span class="rank">#</span><span class="grow">Gracz · w grze · kapitan</span><span>${r ? 'Pkt w rundzie' : `Pkt${hasMove ? ' · ost. dzień' : ''}`}</span></div>${list}</div>
-      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread ? ` 👑 lider${withSquad.length >= 3 ? ', 🥄 ostatnie miejsce' : ''}.` : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego skład.</p>
+      ${recapLink()}
+      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread ? ` 👑 lider${withSquad.length >= 3 ? ', 🥄 ostatnie miejsce' : ''}.` : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Obok imienia: 3 ostatnio zdobyte odznaki. Dotknij gracza, żeby zobaczyć jego skład i odznaki.</p>
     </div>`;
 }
 
-function windowBanner() {
-  if (!S.window) return '';
-  return `<div class="banner ok">🔁 Okno transferowe otwarte do <b>${fmtTime(S.window.closeAt)}</b> — ${S.window.transfers} transfery na gracza.</div>`;
+// ---------- season story: start screen, day recaps, badges, chart, wrap-up ----------
+const dayDate = key => new Date(key + 'T12:00:00Z');
+const dayShort = key => { const d = dayDate(key); return `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+const dayLong = key => dayDate(key).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const uname = id => (id === S.me.id ? 'Ty' : userById(id)?.name || '?');
+const unames = ids => ids.map(uname).join(', ');
+const seriesOf = id => S.timeline.series[id] || { pts: [], cum: [], rank: [] };
+const roleWord = r => (r === 'c' ? 'kapitan ' : r === 'v' ? 'wice ' : '');
+const rolePill = r => (r ? `<i class="cpill ${r}">${r.toUpperCase()}</i>` : '');
+/** "3 h 12 min" until a moment. */
+function timeLeft(iso) {
+  const min = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000));
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  if (d) return `${d} ${d === 1 ? 'dzień' : 'dni'} ${h} h`;
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+const sparkline = (vals, w = 96, h = 30) => {
+  if (vals.length < 2) return '';
+  const lo = Math.min(0, ...vals), hi = Math.max(...vals), k = hi - lo || 1;
+  const pts = vals.map((v, i) => [(i / (vals.length - 1)) * (w - 4) + 2, h - 3 - ((v - lo) / k) * (h - 6)]);
+  const [lx, ly] = pts[pts.length - 1];
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#34d399" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.8" fill="#34d399"/></svg>`;
+};
+
+function viewHome() {
+  const me = S.standings.find(s => s.id === S.me.id);
+  const round = S.rounds[currentRound()];
+  const today = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<header class="top home"><div><h1>Fantasy Dart</h1><div class="small muted">${round.name} · ${today}</div></div>
+      <button class="avatar me-btn" data-act="me" aria-label="Profil, zasady i ustawienia">${av(S.me.avatar)}</button></header>
+    <div class="stack">${homeBanners()}
+      ${S.wrap.ready ? `<button class="wrap-cta" data-act="wrap"><span style="font-size:26px">🏁</span><span class="grow"><b style="display:block">Podsumowanie turnieju jest gotowe</b><span class="small muted">Twój turniej, Twoje decyzje i nagrody ligi</span></span><span class="muted" style="font-size:18px">›</span></button>` : ''}
+      ${placeCard(me)}${myMatchesCard()}${recapStrip()}${chatCard()}</div>`;
+}
+
+/** Things to do now: no squad yet, the squad still open, a transfer window with a countdown. */
+function homeBanners() {
+  const st = S.me.status;
+  const out = [];
+  if (!S.me.squad) out.push(`<button class="banner warn" style="width:100%;text-align:left" data-act="tab" data-id="squad">⚠️ Nie masz jeszcze składu — <span class="link">wybierz zawodników</span>.</button>`);
+  else if (st.mode === 'free') out.push(`<button class="banner" style="width:100%;text-align:left" data-act="tab" data-id="squad">✏️ Skład zmieniasz dowolnie jeszcze przez <b>${timeLeft(st.until)}</b>. <span class="link">Do składu</span></button>`);
+  if (S.window) {
+    const used = st.mode === 'window' && S.me.squad && st.baseline ? S.me.squad.picks.filter(p => !st.baseline.includes(p)).length : 0;
+    const left = S.window.transfers - used;
+    out.push(`<div class="banner ok row" style="align-items:center"><span class="grow">🔁 Okno transferowe otwarte — zostały <b>${timeLeft(S.window.closeAt)}</b>.${S.me.squad ? ` ${left > 0 ? `Masz jeszcze <b>${left} z ${S.window.transfers}</b> transferów.` : 'Transfery wykorzystane.'}` : ''}</span>
+      <button class="btn sm" style="flex:none" data-act="tab" data-id="squad">Do składu ›</button></div>`);
+  }
+  return out.join('');
+}
+
+function placeCard(me) {
+  const n = S.standings.length;
+  const ser = seriesOf(me.id);
+  const last = ser.pts.length ? ser.pts[ser.pts.length - 1] : null;
+  const d = me.prevRank != null ? me.prevRank - me.rank : 0;
+  const leader = S.standings[0], other = S.standings.find(s => s.id !== me.id);
+  const gap = me.rank === 1 ? (other ? `przewaga: <b class="pos">${signed(me.total - other.total)}</b>` : '')
+    : `do lidera: <b class="neg">${signed(me.total - leader.total)}</b>`;
+  return `<button class="card pad place" data-act="tab" data-id="rank">
+    <span><span class="tiny" style="display:block">Twoje miejsce</span><span class="place-rank">${me.rank}.<small>z ${n}</small></span>${d ? ` <span class="small ${d > 0 ? 'pos' : 'neg'}" style="font-weight:700">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}</span>
+    <span class="small" style="min-width:0"><span class="num" style="font-size:18px;display:block">${fmtPts(me.total)} pkt</span>
+      ${last != null ? `<span style="display:block" class="muted">ost. dzień: <b class="${cls(last)}">${signed(last)}</b></span>` : ''}
+      ${gap ? `<span style="display:block" class="muted">${gap}</span>` : ''}</span>
+    <span>${sparkline(ser.cum, 80)}</span></button>`;
+}
+
+/** Upcoming matches of my players with their planned times, the captain, and who else has the player or his opponent. */
+function myMatchesCard() {
+  const sq = S.me.squad;
+  if (!sq) return '';
+  const up = S.matches.filter(m => !m.done && (sq.picks.includes(m.p1) || sq.picks.includes(m.p2)))
+    .sort((a, b) => Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id).slice(0, 4);
+  if (!up.length) return '';
+  const todayOnly = up[0].planned && dayLabel(up[0].planned) === 'dziś';
+  const rows = up.map(m => {
+    const side = sq.picks.includes(m.p1) ? 'p1' : 'p2', oside = side === 'p1' ? 'p2' : 'p1';
+    const pid = m[side], opp = m[oside];
+    const role = sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null;
+    const others = list => (list || []).filter(o => o.id !== S.me.id).map(o => esc(uname(o.id)));
+    const also = others(m.owners?.[side]), rival = others(m.owners?.[oside]);
+    const both = opp && sq.picks.includes(opp);
+    const when = m.planned ? (Date.parse(m.planned) <= Date.now() ? 'trwa albo zaraz' : plannedLabel(m, true)) : S.rounds[m.round].name;
+    const social = [also.length ? `też ma: ${also.join(', ')}` : '', rival.length ? `rywala ma: ${rival.join(', ')}` : '', both ? 'oba Twoje' : ''].filter(Boolean).join(' · ');
+    return `<button class="item nm-row" data-act="goto-match" data-id="${m.id}"><span class="ellipsis">${flag(P(pid))}<b style="color:var(--accent)">${esc(shortName(pid))}</b>${rolePill(role)} <span class="muted">vs</span> ${opp ? esc(shortName(opp)) : '<span class="muted">do ustalenia</span>'}</span>
+      <span class="small ellipsis"><span style="color:var(--gold)">${when}</span>${social ? ` <span class="muted">· ${social}</span>` : ''}</span></button>`;
+  }).join('');
+  return `<section><div class="row sec-head"><span class="tiny grow">${todayOnly ? 'Dziś grają Twoi' : 'Najbliżej grają Twoi'}</span><button class="more-link" data-act="tab" data-id="matches">wszystkie mecze ›</button></div><div class="card list">${rows}</div></section>`;
+}
+
+/** The highlights of one match day as [icon, title, name, detail]. */
+function recapItems(rc) {
+  const out = [];
+  if (rc.manager) out.push(['👔', 'Manager dnia', unames(rc.manager.users), `${signed(rc.manager.pts)} pkt`]);
+  if (rc.mvp) out.push(['⭐', 'MVP dnia', shortName(rc.mvp.pid), `${signed(rc.mvp.pts)} pkt · ${rc.mvp.users.length ? 'miał(a): ' + unames(rc.mvp.users) : 'nikt go nie miał'}`]);
+  if (rc.flop) out.push(['💥', 'Wtopa dnia', uname(rc.flop.user), `${roleWord(rc.flop.role)}${shortName(rc.flop.pid)} ${signed(rc.flop.pts)} pkt${rc.flop.role ? ` (${signed(rc.flop.base)} × ${rc.flop.role === 'c' ? 2 : '1,5'})` : ''}`]);
+  if (rc.gem) out.push(['💎', 'Perełka', uname(rc.gem.user), `${shortName(rc.gem.pid)} ${signed(rc.gem.pts)} pkt · nikt inny go nie miał`]);
+  if (rc.t180) out.push([emo(':180:'), 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180`]);
+  if (rc.co170.length) out.push([emo(':170:'), 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), 'maksymalny checkout']);
+  if (rc.nine.length) out.push(['9️⃣', '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg']);
+  return out;
+}
+const lastRecap = () => S.recaps.length - 1;
+function recapStrip() {
+  const i = lastRecap();
+  if (i < 0) return '';
+  const rc = S.recaps[i];
+  const tiles = recapItems(rc).map(([ico, title, name, sub]) => `<button class="rtile" data-act="recap" data-id="${i}"><span class="ri">${ico}</span><span style="font-size:10.5px;text-transform:uppercase;letter-spacing:.05em">${title}</span><b>${esc(name)}</b><span>${esc(sub)}</span></button>`).join('');
+  return `<section><div class="row sec-head"><span class="tiny grow">Dzień meczowy · ${dayLong(rc.key)}</span><button class="more-link" data-act="recap" data-id="${i}">podsumowanie ›</button></div><div class="strip">${tiles}</div></section>`;
+}
+const recapLine = rc => [rc.manager && `Manager: ${esc(unames(rc.manager.users))} ${signed(rc.manager.pts)}`, rc.mvp && `MVP: ${esc(shortName(rc.mvp.pid))}`, rc.flop && `Wtopa: ${esc(uname(rc.flop.user))}`].filter(Boolean).join(' · ');
+function recapLink() {
+  const i = lastRecap();
+  if (i < 0) return '';
+  const rc = S.recaps[i];
+  return `<button class="card all-link" data-act="recap" data-id="${i}"><span style="font-size:20px;flex:none">📰</span><span class="grow"><span class="tiny" style="display:block">Dzień meczowy · ${dayLong(rc.key)}</span><span class="small ellipsis" style="display:block">${recapLine(rc)}</span></span><span class="muted" style="font-size:18px">›</span></button>`;
+}
+function recapSheet(sh) {
+  const i = Math.max(0, Math.min(lastRecap(), sh.day ?? lastRecap()));
+  const rc = S.recaps[i];
+  if (!rc) return '<p class="muted">Jeszcze nie było żadnego dnia meczowego.</p>';
+  const items = recapItems(rc).map(([ico, title, name, sub]) => `<div class="rc-row"><span class="rc-ico">${ico}</span><div class="grow" style="min-width:0"><div class="tiny">${title}</div><div style="font-weight:700">${esc(name)}</div><div class="small muted">${esc(sub)}</div></div></div>`).join('');
+  const day = S.standings.map(s => ({ s, p: seriesOf(s.id).pts[i] || 0, r: seriesOf(s.id).rank[i] })).sort((a, b) => b.p - a.p);
+  const table = day.map(({ s, p, r }) => `<button class="item row" data-act="user" data-id="${s.id}"><span class="avatar" style="width:28px;height:28px;font-size:15px">${av(s.avatar)}</span><span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted">po dniu: ${r}.</span><span class="num ${cls(p)}" style="min-width:48px;text-align:right">${signed(p)}</span></button>`).join('');
+  return `<div class="stack"><div class="daynav"><button class="btn sm ghost" data-act="recap-nav" data-id="-1" ${i === 0 ? 'disabled' : ''}>‹ poprzedni</button>
+      <div class="center"><div style="font-weight:700">${dayLong(rc.key)}</div><div class="tiny">${rc.matches} ${rc.matches === 1 ? 'mecz' : [2, 3, 4].includes(rc.matches % 10) && ![12, 13, 14].includes(rc.matches % 100) ? 'mecze' : 'meczów'}</div></div>
+      <button class="btn sm ghost" data-act="recap-nav" data-id="1" ${i === lastRecap() ? 'disabled' : ''}>następny ›</button></div>
+    <div class="card list">${items || '<p class="pad muted">Brak wyróżnień.</p>'}</div>
+    <section><div class="tiny sec-head">Punkty tego dnia</div><div class="card list">${table}</div></section>
+    <p class="small muted">Dzień meczowy to wyniki wpisane między 6:00 a 6:00 (UTC) następnego dnia. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice.</p></div>`;
+}
+
+// ---------- badges: metallic SVG emblems (gold rosette, silver shield, bronze hexagon, red joke octagon) ----------
+const BADGE_INK = { gold: ['#5a3a00', '#7a4f00'], silver: ['#1f2a37', '#3d4b5c'], bronze: ['#3d1f0a', '#6b3a17'], joke: ['#3b0508', '#6e0e14'] };
+function badgePoly(n, r1, r2, cx, cy, rot = -90) {
+  const pts = [];
+  for (let k = 0; k < n * (r2 ? 2 : 1); k++) {
+    const a = ((rot + (k * 360) / (n * (r2 ? 2 : 1))) * Math.PI) / 180, r = r2 && k % 2 ? r2 : r1;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${pts.join('L')}Z`;
+}
+const BADGE_SHAPE = {
+  gold: { d: badgePoly(16, 21, 18.6, 24, 23), cy: 23, ribbon: true },
+  silver: { d: 'M24 2.5L42 9V24C42 36.5 33.5 45.5 24 50.5C14.5 45.5 6 36.5 6 24V9Z', cy: 25 },
+  bronze: { d: badgePoly(6, 22, 0, 24, 26), cy: 26 },
+  joke: { d: badgePoly(8, 21, 0, 24, 24, -67.5), cy: 24, ribbon: true },
+};
+function badgeSvg(def, { size = 52, locked = false } = {}) {
+  const sh = BADGE_SHAPE[def.tier];
+  const [ink, edge] = locked ? ['#5b6370', '#3a404b'] : BADGE_INK[def.tier];
+  const fill = locked ? '#20252d' : `url(#bg-${def.tier})`;
+  const emoji = /\p{Extended_Pictographic}/u.test(def.glyph);
+  const fs = emoji ? 16 : def.glyph.length >= 3 ? 11.5 : def.glyph.length === 2 ? 15 : 19;
+  const inner = `translate(24 ${sh.cy}) scale(.76) translate(-24 -${sh.cy})`;
+  const ribbon = sh.ribbon ? `<g fill="${locked ? '#2a2f37' : `url(#bg-ribbon${def.tier === 'joke' ? '-joke' : ''})`}" stroke="${locked ? '#3a404b' : 'rgba(0,0,0,.35)'}" stroke-width=".8"><path d="M15 34L9 53L14.5 50L18 55.5L23 37Z"/><path d="M33 34L39 53L33.5 50L30 55.5L25 37Z"/></g>` : '';
+  return `<svg class="bsvg" width="${size}" height="${Math.round(size * 58 / 48)}" viewBox="0 0 48 58" role="img" aria-label="${esc(def.name)}">${ribbon}
+    <path d="${sh.d}" fill="${fill}" stroke="${edge}" stroke-width="1.3"/>
+    <path d="${sh.d}" transform="${inner}" fill="none" stroke="${locked ? '#3a404b' : 'rgba(255,255,255,.55)'}" stroke-width="1.6"/>
+    <path d="${sh.d}" transform="translate(0 -.9) ${inner}" fill="none" stroke="${locked ? 'transparent' : 'rgba(0,0,0,.28)'}" stroke-width="1.2"/>
+    <text class="${emoji ? 'emoji' : ''}" x="24" y="${sh.cy + 0.5}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" font-family="Impact, 'Arial Black', system-ui, sans-serif" fill="${ink}" ${locked || emoji ? '' : 'stroke="rgba(255,255,255,.45)" stroke-width=".6" paint-order="stroke"'}>${esc(def.glyph)}</text></svg>`;
+}
+function badgeGrid(uid) {
+  const list = S.badges[uid] || [];
+  const got = list.filter(b => b.n).length;
+  const cells = S.badgeDefs.map(def => {
+    const b = list.find(x => x.id === def.id) || { n: 0 };
+    const locked = !b.n;
+    const prog = def.goal && locked ? `<div class="bprog"><i style="width:${Math.min(100, ((b.prog || 0) / def.goal) * 100)}%"></i></div><div class="tiny" style="letter-spacing:0">${b.prog || 0}/${def.goal}</div>` : '';
+    return `<div class="bcell ${locked ? 'locked' : ''}">${badgeSvg(def, { size: 46, locked })}<div class="bname">${esc(def.name)}${b.n > 1 ? ` <span class="muted">×${b.n}</span>` : ''}</div><div class="bdesc">${esc(def.desc)}</div>${prog}</div>`;
+  }).join('');
+  return `<section><div class="row sec-head"><span class="tiny grow">Odznaki · ${got} z ${S.badgeDefs.length}</span></div><div class="card pad bgrid">${cells}</div></section>`;
+}
+/** Up to three most recently earned badges, small, next to a name. */
+function miniBadges(uid) {
+  const defs = Object.fromEntries(S.badgeDefs.map(d => [d.id, d]));
+  const got = (S.badges[uid] || []).filter(b => b.n && defs[b.id]).sort((a, b) => (b.day ?? -1) - (a.day ?? -1)).slice(0, 3);
+  return got.length ? `<span class="bminis">${got.map(b => `<span title="${esc(defs[b.id].name)}">${badgeSvg(defs[b.id], { size: 15 })}</span>`).join('')}</span>` : '';
+}
+
+// ---------- points over time ----------
+const CHART_COLORS = ['#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#f87171', '#22d3ee', '#fb923c', '#e5e7eb'];
+function chartColor(id) {
+  if (id === S.me.id) return '#34d399';
+  const others = S.standings.filter(s => s.id !== S.me.id).map(s => s.id).sort((a, b) => a - b);
+  return CHART_COLORS[others.indexOf(id) % CHART_COLORS.length];
+}
+const niceStep = raw => { const p = 10 ** Math.floor(Math.log10(raw || 1)); return [1, 2, 5, 10].map(k => k * p).find(v => v >= raw) || 10 * p; };
+function chartSvg(mode, hl) {
+  const days = S.timeline.days, D = days.length;
+  const users = S.standings;
+  const W = 340, H = 220, L = 30, R = 46, T = 12, B = 22;
+  const lead = i => Math.max(...users.map(u => seriesOf(u.id).cum[i] ?? 0));
+  const val = (id, i) => { const s = seriesOf(id); return mode === 'rank' ? s.rank[i] : mode === 'gap' ? (s.cum[i] ?? 0) - lead(i) : s.cum[i] ?? 0; };
+  const x = i => (D === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (D - 1));
+  let ticks, y;
+  if (mode === 'rank') {
+    const n = Math.max(2, ...users.map(u => Math.max(...seriesOf(u.id).rank, 1)));
+    y = v => T + ((v - 1) / (n - 1)) * (H - T - B);
+    ticks = Array.from({ length: n }, (_, k) => k + 1).filter(k => n <= 8 || k % 2 === 1 || k === n);
+  } else {
+    const all = users.flatMap(u => days.map((_, i) => val(u.id, i)));
+    let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
+    const step = niceStep((hi - lo) / 4 || 1);
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step || step;
+    y = v => T + ((hi - v) / (hi - lo)) * (H - T - B);
+    ticks = []; for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
+  }
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R + 4}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#262b33" stroke-width="1"/><text x="${L - 5}" y="${y(v).toFixed(1)}" text-anchor="end" dominant-baseline="central">${mode === 'rank' ? v + '.' : v < 0 ? '−' + Math.abs(v) : v}</text>`).join('');
+  const every = Math.ceil(D / 6);
+  const xl = days.map((d, i) => i === D - 1 || (i % every === 0 && D - 1 - i >= every / 2) ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${dayShort(d.key)}</text>` : '').join('');
+  const wins = S.timeline.windows.filter(w => w.day >= 0 && w.day < D).map(w => {
+    const xm = w.day < D - 1 ? (x(w.day) + x(w.day + 1)) / 2 : x(w.day) + 8;
+    return `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T - 4}" y2="${H - B}" stroke="#8b929c" stroke-width="1" stroke-dasharray="3 3"/><text x="${(xm + 3).toFixed(1)}" y="${T + 4}" style="font-size:8.5px">okno</text>`;
+  }).join('');
+  const order = [...users].sort((a, b) => (a.id === S.me.id) - (b.id === S.me.id) || (a.id === hl) - (b.id === hl));
+  const lines = order.map(u => {
+    const c = chartColor(u.id), on = !hl || hl === u.id, thick = u.id === S.me.id || hl === u.id;
+    const pts = days.map((_, i) => `${x(i).toFixed(1)},${y(val(u.id, i)).toFixed(1)}`);
+    const path = mode === 'rank' ? days.map((_, i) => `${i ? 'H' : 'M'}${x(i).toFixed(1)}${i ? '' : ',' + y(val(u.id, 0)).toFixed(1)}V${y(val(u.id, i)).toFixed(1)}`).join('') : 'M' + pts.join('L');
+    return `<g opacity="${on ? 1 : 0.14}"><path d="${path}" fill="none" stroke="${c}" stroke-width="${thick ? 3 : 1.7}" stroke-linejoin="round" stroke-linecap="round"/>${D ? `<circle cx="${x(D - 1).toFixed(1)}" cy="${y(val(u.id, D - 1)).toFixed(1)}" r="${thick ? 3.2 : 2.4}" fill="${c}"/>` : ''}</g>`;
+  }).join('');
+  // end labels, pushed apart so they do not overlap
+  const labels = users.map(u => ({ u, v: val(u.id, D - 1), yy: y(val(u.id, D - 1)) })).sort((a, b) => a.yy - b.yy);
+  for (let k = 1; k < labels.length; k++) if (labels[k].yy - labels[k - 1].yy < 10) labels[k].yy = labels[k - 1].yy + 10;
+  const over = labels.length ? Math.max(0, labels[labels.length - 1].yy - (H - B + 4)) : 0;
+  const ends = labels.map(({ u, v, yy }) => `<text x="${W - R + 8}" y="${(yy - over).toFixed(1)}" dominant-baseline="central" style="fill:${chartColor(u.id)};font-weight:${u.id === S.me.id ? 700 : 500};opacity:${!hl || hl === u.id ? 1 : 0.25}">${mode === 'rank' ? v + '.' : mode === 'gap' ? (v ? signed(v) : 'lider') : fmtPts(v)}</text>`).join('');
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres punktów graczy po kolejnych dniach meczowych">${grid}${wins}${xl}${lines}${ends}</svg>`;
+}
+function chartSheet(sh) {
+  if (!S.timeline.days.length) return '<p class="muted">Wykres pojawi się po pierwszym dniu meczowym.</p>';
+  const modes = [['pts', 'Punkty'], ['rank', 'Miejsce'], ['gap', 'Strata do lidera']];
+  const rows = S.standings.map(s => {
+    const ser = seriesOf(s.id);
+    let bi = -1; ser.pts.forEach((p, i) => { if (bi < 0 || p > ser.pts[bi]) bi = i; });
+    return `<button class="lg-row" data-act="chart-hl" data-id="${s.id}" aria-pressed="${sh.hl === s.id}"><i class="lg-dot" style="background:${chartColor(s.id)}"></i><span class="avatar">${av(s.avatar)}</span>
+      <span class="ellipsis" style="${s.id === S.me.id ? 'font-weight:700' : ''}">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span>
+      <span class="small muted" style="text-align:right">${bi >= 0 ? `<span class="${cls(ser.pts[bi])}">${signed(ser.pts[bi])}</span> · ${dayShort(S.timeline.days[bi].key)}` : ''}</span><span class="num" style="min-width:44px;text-align:right">${fmtPts(s.total)}</span></button>`;
+  }).join('');
+  return `<div class="stack"><div class="chips">${modes.map(([id, l]) => `<button class="chip" data-act="chart-mode" data-id="${id}" aria-pressed="${sh.mode === id}">${l}</button>`).join('')}</div>
+    <div class="card pad" style="padding:10px 6px 6px">${chartSvg(sh.mode, sh.hl)}</div>
+    <div class="card list"><div class="lg-row tiny" style="padding-top:7px;padding-bottom:7px"><span></span><span></span><span>Gracz</span><span style="text-align:right">Najlepszy dzień</span><span style="text-align:right">Razem</span></div>${rows}</div>
+    <p class="small muted">Punkty po każdym dniu meczowym (z bonusem za typ na mistrza w dniu, w którym wpadł). Przerywana linia: otwarcie okna transferowego. Dotknij gracza, żeby wyróżnić jego linię.</p></div>`;
+}
+
+// ---------- chat tab ----------
+function viewChat() {
+  const f = ui.chatFilter || 'all';
+  const chips = [['all', 'Wszystko'], ['league', 'Tylko liga'], ['match', 'Pod meczami']].map(([id, l]) => `<button class="chip" data-act="chat-filter" data-id="${id}" aria-pressed="${f === id}">${l}</button>`).join('');
+  return `<div class="chat-view"><header class="top"><h1>Czat</h1><span class="muted small">Tematy zamykane</span></header>
+    <div class="chips">${chips}</div>
+    <div class="card pad chat-box" id="chat-box">${chatFeed(f)}</div>
+    ${f === 'match' ? '<p class="small muted">Komentarze do meczu piszesz pod meczem — dotknij komentarza, żeby do niego przejść.</p>' : `<div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`}</div>`;
+}
+const matchCommentHtml = c => {
+  const m = S.matches.find(x => x.id === c.m);
+  return `<button class="mc-item" data-act="goto-match" data-id="${c.m}"><span class="tiny" style="display:block">📋 ${esc(matchLabel(m))} · ${fmtAgo(c.at)}</span><span class="small" style="display:block;overflow-wrap:anywhere"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}:</b> ${richText(c.text)}</span></button>`;
+};
+const recapCardHtml = i => {
+  const rc = S.recaps[i];
+  return `<button class="recap-card" data-act="recap" data-id="${i}"><span class="tiny" style="display:block">📰 Liga · podsumowanie dnia · ${dayLong(rc.key)}</span><span class="small" style="display:block">${recapLine(rc) || 'Brak wyróżnień'} <span class="muted">›</span></span></button>`;
+};
+/** League messages, recent comments under matches and the day recaps, in time order; a run of league messages keeps the messenger grouping. */
+function chatFeed(f) {
+  const own = thread(0);
+  const complete = chatMore === false || own.length < S.chatShown;
+  const oldest = own.length ? Date.parse(own[0].at) : 0;
+  const inRange = at => complete || Date.parse(at) >= oldest;
+  const items = [];
+  if (f !== 'match') own.forEach(c => items.push({ k: 'c', at: c.at, c }));
+  if (f !== 'league') S.comments.filter(c => c.m !== 0 && (f === 'match' || inRange(c.at))).forEach(c => items.push({ k: 'm', at: c.at, c }));
+  if (f !== 'match') S.recaps.forEach((r, i) => { if (inRange(r.at)) items.push({ k: 'r', at: r.at, i }); });
+  items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.k === 'r') - (b.k === 'r'));
+  if (!items.length) return f === 'match' ? '<p class="muted small">Pod meczami jeszcze nikt nic nie napisał.</p>'
+    : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>';
+  let out = '', run = [];
+  const flush = () => { if (run.length) out += commentsHtml(run, true); run = []; };
+  for (const it of items) {
+    if (it.k === 'c') { run.push(it.c); continue; }
+    flush();
+    out += it.k === 'm' ? matchCommentHtml(it.c) : recapCardHtml(it.i);
+  }
+  flush();
+  const older = f === 'match' ? '' : chatMore === false ? (own.length > 8 ? '<div class="chat-older">To już wszystko</div>' : '') : own.length >= S.chatShown || chatMore ? '<div class="chat-older">Ładowanie starszych…</div>' : '';
+  return older + out;
+}
+
+// ---------- tournament wrap-up (stories) ----------
+const STORY_BG = ['#101a33', '#1e1236', '#0f2a1f'];
+function rankSteps(ranks, n) {
+  if (ranks.length < 2) return '';
+  const W = 300, H = 90, P = 6, x = i => P + (i * (W - 2 * P)) / (ranks.length - 1), y = r => P + ((r - 1) / Math.max(1, n - 1)) * (H - 2 * P);
+  const d = ranks.map((r, i) => (i ? `H${x(i).toFixed(1)}V${y(r).toFixed(1)}` : `M${x(0)},${y(r).toFixed(1)}`)).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="Miejsce po kolejnych dniach"><line x1="${P}" x2="${W - P}" y1="${y(1)}" y2="${y(1)}" stroke="rgba(255,255,255,.18)" stroke-dasharray="3 3"/><text x="${W - P}" y="${y(1) + 10}" text-anchor="end" fill="rgba(255,255,255,.5)" font-size="9">1. miejsce</text><path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(ranks.length - 1)}" cy="${y(ranks[ranks.length - 1])}" r="4" fill="#34d399"/></svg>`;
+}
+function wrapSlides() {
+  const w = S.wrap, my = w.me, L = w.league;
+  const me = S.standings.find(s => s.id === S.me.id);
+  const n = S.standings.length, first = S.standings[0], second = S.standings.find(s => s.id !== me.id);
+  const gap = me.rank === 1 ? (second ? `Przewaga nad ${esc(second.name)}: <b>${signed(me.total - second.total)}</b>` : 'Jedyny gracz w lidze')
+    : `Do zwycięzcy (${esc(first.name)}) zabrakło <b>${fmtPts(first.total - me.total)}</b> pkt`;
+  const s1 = `<div class="kicker">Twój turniej</div><div class="big">${me.rank}.<small>z ${n}</small></div>
+    <div><div style="font-size:22px;font-weight:700">${fmtPts(me.total)} pkt</div><div class="muted">${gap}</div></div>
+    <div class="panel"><div class="tiny" style="margin-bottom:6px">Miejsce po każdym dniu</div>${rankSteps(seriesOf(me.id).rank, n) || '<span class="muted small">Za mało dni meczowych.</span>'}</div>
+    <div class="tiles">${[[my.players, 'zawodników w składach'], [my.transfers, 'transferów'], [my.n180, '× 180 Twoich']].map(([v, l]) => `<div class="tile"><div class="tile-n">${v}</div><div class="small muted">${l}</div></div>`).join('')}</div>`;
+  const tr = (t, good) => t ? `<div class="panel"><div class="tiny">${good ? 'Najlepszy transfer' : 'Najgorszy transfer'}</div>
+      <div style="font-weight:700;margin-top:2px">${esc(shortName(t.in))} <span class="muted">za</span> ${t.out ? esc(shortName(t.out)) : '—'}</div>
+      <div class="small muted">${esc(shortName(t.in))}: <b style="color:#fff">${signed(t.inPts)}</b> · ${t.out ? `${esc(shortName(t.out))} po odejściu: <b style="color:#fff">${signed(t.outPts)}</b>` : ''} <span class="muted">(do kolejnego okna)</span></div></div>` : '';
+  const s2 = `<div class="kicker">Twoje decyzje</div><h2>Co zagrało, a co nie</h2>
+    ${my.mvp ? `<div class="panel row" style="gap:12px">${face(P(my.mvp.pid))}<div class="grow"><div class="tiny">MVP Twojego składu</div><div style="font-weight:800;font-size:18px">${esc(P(my.mvp.pid).name)}</div>
+      <div class="small muted">${signed(my.mvp.pts)} pkt z mnożnikami · ${my.mvp.cap}× kapitan · ${my.mvp.share}% Twoich punktów</div></div></div>` : '<div class="panel muted">Brak punktów zawodników.</div>'}
+    ${tr(my.bestTransfer, true)}${tr(my.worstTransfer, false)}${!my.bestTransfer ? '<div class="panel small muted">Bez transferów w oknach.</div>' : ''}
+    <div class="panel"><div class="tiny">Celność kapitana</div><div style="font-size:22px;font-weight:800">${my.capHits} <span class="muted" style="font-size:15px;font-weight:500">z ${my.capRounds} ${my.capRounds === 1 ? 'rundy' : 'rund'}</span></div>
+      <div class="small muted">kapitan był Twoim najlepszym zawodnikiem rundy${my.capMissed > 0 ? ` · z zawsze idealnym kapitanem miałbyś <b style="color:#fff">+${fmtPts(my.capMissed)}</b> pkt` : ' · lepiej się nie dało'}</div></div>`;
+  const counts = {};
+  for (const r of S.reactions) counts[r.e] = (counts[r.e] || 0) + 1;
+  const topRx = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  const award = (ico, title, who, sub) => `<div class="award"><span>${ico}</span><div class="grow"><div class="tiny">${title}</div><div style="font-weight:700">${who}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div></div>`;
+  const s3 = `<div class="kicker">Liga · nagrody sezonu</div><div class="panel" style="padding:4px 14px">
+      ${award('🏆', 'Mistrz ligi', esc(unames(L.champion)), `${fmtPts(first.total)} pkt`)}
+      ${award('👁', 'Wizjoner', L.visionary ? esc(unames(L.visionary.users)) : 'nikt', L.visionary ? `typ na mistrza: +${L.visionary.pts} pkt` : 'żaden typ nie doszedł do półfinału')}
+      ${L.bestDay ? award('🚀', 'Dzień życia', esc(uname(L.bestDay.user)), `${signed(L.bestDay.pts)} pkt · ${dayShort(S.timeline.days[L.bestDay.day].key)}`) : ''}
+      ${award('💬', 'Gaduła', L.chatty ? esc(unames(L.chatty.users)) : 'cisza', L.chatty ? `${L.chatty.n} wiadomości` : '')}
+      ${L.unlucky ? award('🍀', 'Pechowiec', esc(uname(L.unlucky.user)), `${L.unlucky.losses}× przegrany mecz kapitana · ${signed(L.unlucky.neg)} pkt z ujemnych kapitanów`) : ''}
+      ${topRx ? award(emo(topRx[0]), 'Reakcja sezonu', `${topRx[1]}×`, '') : ''}</div>
+    <div class="center muted small">${L.messages} wiadomości · ${S.reactions.length} reakcji</div>
+    <div class="grid2"><button class="btn ghost" data-act="wrap-restart">Od początku</button><button class="btn" data-act="wrap-share">Udostępnij</button></div>`;
+  return [s1, s2, s3];
+}
+function wrapSheet(sh) {
+  if (!S.wrap.me) return '';
+  const i = sh.slide || 0;
+  return `<div class="story" style="background:${STORY_BG[i]}">
+    <div class="story-bars">${[0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+    <button class="story-x" data-act="close" aria-label="Zamknij">×</button>
+    <button class="story-tap prev" data-act="wrap-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="wrap-nav" data-id="1" aria-label="Następny slajd"></button>
+    <div class="story-body">${!S.wrap.ready ? '<div class="tiny" style="color:var(--gold)">Podgląd admina — dane niepełne</div>' : ''}${wrapSlides()[i]}</div></div>`;
 }
 
 function squadRow(pid, squad, opts = {}) {
@@ -939,7 +1349,8 @@ function matchDetail(m) {
   return `<div class="pad" style="background:var(--surface2)"><div class="grid2">${col('p1')}${col('p2')}</div></div>`;
 }
 
-function viewMore() {
+/** Profile, code, rules, admin and credits: the sheet behind the avatar button on the start screen. */
+function moreContent() {
   const profile = ui.editProfile
     ? `<form class="card pad stack" data-form="profile">
         <input type="text" name="name" maxlength="20" minlength="2" required value="${esc(ui.nameInput ?? S.me.name)}">
@@ -948,8 +1359,9 @@ function viewMore() {
       </form>`
     : `<div class="card pad row"><span class="avatar" style="width:44px;height:44px;font-size:24px">${av(S.me.avatar)}</span><div class="grow"><div style="font-weight:700">${esc(S.me.name)}</div><div class="small muted">Kod: <span style="font-family:ui-monospace,monospace;color:var(--text)">${esc(S.me.code)}</span></div></div><button class="btn sm ghost" data-act="edit-profile">Edytuj</button></div>
        <div class="grid2"><button class="btn ghost" data-act="copy" data-id="${esc(S.me.code)}">Skopiuj kod</button><button class="btn ghost" data-act="logout">Wyloguj</button></div>`;
-  return `<header class="top"><h1>Więcej</h1></header>
-    <div class="stack">${profile}
+  return `<div class="stack">${profile}
+      ${badgeGrid(S.me.id)}
+      ${typeof pushCard === 'function' ? pushCard() : ''}
       ${rulesHtml()}
       <button class="btn ghost" data-act="admin">Panel admina</button>
       <p class="small muted center">Liga prywatna, bez związku z PDC. Zdjęcia zawodników: Wikimedia Commons. Emotki: 7TV. Zdjęcie w emoji „polish-eagle”: Sven Mandel, CC BY-SA 4.0 (Wikimedia Commons), kadr.</p>
@@ -1029,19 +1441,6 @@ function renderSheet() {
     return sheetWrap(`${c.name} <span class="muted" style="font-weight:400;font-size:13px">· ${c.hint}</span>`,
       `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}"><div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div></div>`);
   }
-  if (sh.type === 'chat') {
-    const own = thread(0);
-    // Latest comments under matches: one shown, a few more on demand; dashed frame so it does not look like the chat.
-    const recent = S.comments.filter(c => c.m !== 0).slice(0, 6);
-    const fromMatches = (ui.chatRecent ? recent : recent.slice(0, 1)).map(c => {
-      const m = S.matches.find(x => x.id === c.m);
-      return `<button class="cr-item" data-act="goto-match" data-id="${c.m}"><span class="tiny" style="display:block">${esc(matchLabel(m))} · ${fmtAgo(c.at)}</span><span class="small ellipsis" style="display:block"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}:</b> ${richText(c.text)}</span></button>`;
-    }).join('');
-    const older = chatMore === false ? (own.length > 8 ? '<div class="chat-older">To już wszystko</div>' : '') : '<div class="chat-older">Ładowanie starszych…</div>';
-    return sheetWrap('💬 Tematy zamykane', `${fromMatches ? `<section class="chat-recent"><div class="cr-head"><span class="tiny">📋 Ostatnio pod meczami</span>${recent.length > 1 ? `<button data-act="chat-recent">${ui.chatRecent ? 'zwiń' : `jeszcze ${recent.length - 1} ›`}</button>` : ''}</div><div class="cr-list">${fromMatches}</div></section>` : ''}
-      <div class="card pad chat-box" id="chat-box">${own.length ? older + commentsHtml(own, true) : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>'}</div>
-      <div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`, 'chat');
-  }
   if (sh.type === 'champ') {
     const q = (sh.q || '').toLowerCase();
     const players = S.players.filter(p => !p.out && p.name.toLowerCase().includes(q)).sort((a, b) => (a.seed || 99) - (b.seed || 99) || a.name.localeCompare(b.name, 'pl'));
@@ -1065,9 +1464,13 @@ function renderSheet() {
       : `<div class="card pad row"><div class="grow"><div class="tiny">Miejsce</div><div style="font-size:20px;font-weight:700">${u.rank}.</div></div><div style="text-align:right"><div class="tiny">Punkty</div><div class="num" style="font-size:20px">${fmtPts(u.total)}</div></div></div>`;
     return sheetWrap(`${av(u.avatar)} ${esc(u.name)}`,
       `<div class="stack">${head}${me && S.me.squad && u.squad ? compareBlock(u, me) : ''}
-      ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${champCard(u.champ, { bonus: u.champBonus, hidden: u.hasChamp && !u.champ })}${body}</div>`);
+      ${rounds ? `<div class="card pad"><table>${rounds}</table></div>` : ''}${badgeGrid(u.id)}${champCard(u.champ, { bonus: u.champBonus, hidden: u.hasChamp && !u.champ })}${body}</div>`);
   }
   if (sh.type === 'all') return sheetWrap('Wszyscy zawodnicy', allPlayersSheet(sh));
+  if (sh.type === 'me') return sheetWrap(`${av(S.me.avatar)} ${esc(S.me.name)}`, moreContent());
+  if (sh.type === 'chart') return sheetWrap('📈 Punkty w czasie', chartSheet(sh));
+  if (sh.type === 'recap') return sheetWrap('Dzień meczowy', recapSheet(sh));
+  if (sh.type === 'wrap') return wrapSheet(sh);
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
 }
@@ -1096,6 +1499,7 @@ function adminBody() {
     <section><div class="tiny" style="margin:0 2px 6px">Do wpisania (${pending.length})</div><div class="card list">${pending.slice(0, 20).map(row).join('') || '<p class="pad muted">Nic.</p>'}</div></section>
     <section><div class="tiny" style="margin:0 2px 6px">Wpisane (${done.length}) · ⚠ = niepełne statystyki</div><div class="card list">${done.map(row).join('') || '<p class="pad muted">Nic.</p>'}</div></section>
     <section><div class="tiny" style="margin:0 2px 6px">Gracze</div><div class="card list">${S.standings.map(u => `<div class="item row"><span class="avatar">${av(u.avatar)}</span><span class="grow ellipsis">${esc(u.name)}</span><button class="btn sm danger" data-act="admin-del-user" data-id="${u.id}">Usuń</button></div>`).join('')}</div></section>
+    <button class="btn ghost" data-act="wrap">Podgląd podsumowania turnieju</button>
     <button class="btn ghost" data-act="admin-logout">Zapomnij klucz admina</button></div>`;
 }
 const sh_adminOk = () => !!adminKey;
@@ -1111,9 +1515,25 @@ const actions = {
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
-  chat: () => { openSheet({ type: 'chat' }); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
-  'chat-recent': () => { ui.chatRecent = !ui.chatRecent; render(); },
-  'chat-write': () => { actions.chat(); document.querySelector('input[data-input="comment"][data-id="0"]')?.focus(); },
+  chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
+  'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('input[data-input="comment"][data-id="0"]')?.focus(); },
+  'chat-filter': id => { ui.chatFilter = id; chatStick = true; render(); },
+  me: () => { openSheet({ type: 'me' }); render(); },
+  chart: () => { openSheet({ type: 'chart', mode: 'pts', hl: null }); render(); },
+  'chart-mode': id => { ui.sheet.mode = id; render(); },
+  'chart-hl': id => { ui.sheet.hl = ui.sheet.hl === Number(id) ? null : Number(id); render(); },
+  recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
+  'recap-nav': id => { ui.sheet.day = Math.max(0, Math.min(S.recaps.length - 1, ui.sheet.day + Number(id))); history.replaceState(navState(), ''); render(); },
+  wrap: () => { openSheet({ type: 'wrap', slide: 0 }); render(); },
+  'wrap-nav': id => { ui.sheet.slide = Math.max(0, Math.min(2, ui.sheet.slide + Number(id))); history.replaceState(navState(), ''); render(); },
+  'wrap-restart': () => { ui.sheet.slide = 0; history.replaceState(navState(), ''); render(); },
+  'wrap-share': async () => {
+    const me = S.standings.find(s => s.id === S.me.id);
+    const text = `Fantasy Dart MŚ 2026/27: ${me.rank}. miejsce na ${S.standings.length}, ${fmtPts(me.total)} pkt 🎯`;
+    const url = location.href.split('#')[0];
+    if (navigator.share) { try { await navigator.share({ title: 'Fantasy Dart', text, url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Skopiowano do schowka'); } catch { toast('Nie udało się skopiować', true); }
+  },
   'goto-match': id => { ui.sheet = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(Number(id) / 100); ui.openMatch = Number(id); markSeen(Number(id)); render(); document.querySelector(`.match[data-id="${id}"]`)?.scrollIntoView({ block: 'center' }); },
   'react-more': (id, el) => { if (document.querySelector('.rxpop')?.dataset.for === id) hideRxPop(); else showRxPop(id, el); },
   'emote-pick': id => { ui.emoFor = ui.emoFor === Number(id) ? null : Number(id); render(); },
@@ -1329,7 +1749,7 @@ async function loadOlderChat() {
     for (const c of r.comments) chatOlder.set(c.id, c);
     chatMore = r.more;
     ui.chatPrepended = true;
-    if (ui.sheet?.type === 'chat') render();
+    if (ui.tab === 'chat' && !ui.sheet) render();
   } catch (e) { toast(e.message, true); }
   finally { chatLoading = false; }
 }
@@ -1359,7 +1779,7 @@ document.addEventListener('error', e => {
 
 // While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
 // online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
-const quiet = () => !document.hidden && S && (!ui.sheet || ui.sheet.type === 'chat') && !ui.editProfile && !ui.newCode && !ui.loading
+const quiet = () => !document.hidden && S && (!ui.sheet || ['chart', 'recap', 'wrap'].includes(ui.sheet.type)) && !ui.editProfile && !ui.newCode && !ui.loading
   && !(document.activeElement && document.activeElement.matches('input'));
 setInterval(async () => {
   if (document.hidden || !S || !S.me) return;
@@ -1375,6 +1795,8 @@ setInterval(async () => {
   } catch {}
 }, 30000);
 document.addEventListener('visibilitychange', () => { if (quiet()) load(); });
+// The transfer-window countdown on the start screen.
+setInterval(() => { if (S && S.me && ui.tab === 'home' && !ui.sheet && quiet()) render(); }, 60000);
 load();
 </script>
 </body>
