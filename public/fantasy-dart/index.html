@@ -341,6 +341,42 @@
   .rcap-ph .pchip { position: absolute; top: -6px; right: -20px; }
   .rcap-ph .aw-ico { position: absolute; bottom: -5px; left: -8px; width: 22px; height: 22px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--tone); }
   .rcap-ph .aw-svg { width: 13px; height: 13px; }
+  .hero { display: flex; gap: 14px; align-items: center; padding: 14px 14px 14px 12px; border-radius: 16px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 0 0, #232a33 0%, var(--surface) 55%); }
+  .fmini { position: relative; width: 100px; height: 146px; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); }
+  .fmini > span { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 12px 6px 0; line-height: 1; color: var(--fi); background: var(--fb); clip-path: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%); }
+  .fm-av { display: grid; place-items: center; height: 54px; font-size: 46px; } .fm-av .emote { height: 50px; border-radius: 8px; } .fm-av .a80 { font-size: 34px; }
+  .fmini > span > i { width: 56px; height: 1.5px; background: var(--fl); margin: 8px 0 7px; }
+  .fmini b { font-size: 30px; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .fmini b.long { font-size: 23px; padding: 3.5px 0; }
+  .fmini small { font-size: 9px; font-weight: 800; letter-spacing: .1em; margin-top: 2px; }
+  .hero-side { min-width: 0; display: grid; gap: 8px; justify-items: start; }
+  .hero-rank { display: flex; align-items: baseline; gap: 8px; text-align: left; } .hero-rank > b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .hero-pills { display: flex; flex-wrap: wrap; gap: 6px; } .hero-pills span { padding: 3px 8px; border-radius: 8px; background: var(--surface2); font-size: 12.5px; white-space: nowrap; }
+  .fx { width: 118px; flex: none; padding: 12px 8px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; scroll-snap-align: start; }
+  .fx.today { background: #0f1a16; border-color: #1f3a2e; }
+  .fx .hd-ph { width: 52px; height: 52px; } .fx-n { font-size: 13px; margin-top: 4px; line-height: 1.2; } .fx-o { font-size: 11.5px; color: var(--muted); line-height: 1.2; max-width: 100%; }
+  .fx-w { font-size: 12px; font-weight: 700; color: var(--gold); line-height: 1.3; } .fx-own { display: flex; align-items: center; justify-content: center; height: 22px; font-size: 11px; color: var(--muted); } .fx-own .owners { padding-left: 5px; }
+  .myday { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 14px 12px; background: #0f1a16; border: 1px solid #1f3a2e; border-radius: 14px; }
+  .md-sum { display: grid; line-height: 1.15; } .md-sum b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; } .md-sum span { font-size: 11.5px; color: #7fa594; white-space: nowrap; }
+  .md-heads { flex: 1; display: flex; justify-content: flex-end; gap: 6px; padding-top: 4px; } .md-h { display: grid; justify-items: center; gap: 4px; width: 62px; font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; }
+  .md-more { align-self: center; font-size: 12px; color: var(--muted); }
+  .race { display: block; width: 100%; text-align: left; overflow: hidden; }
+  .race-row { display: grid; grid-template-columns: 16px 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 12px; } .race-row + .race-row { border-top: 1px solid var(--line); }
+  .race-row.me { background: #10211b; } .race-row .avatar { width: 26px; height: 26px; font-size: 14px; }
+  .race-bar { display: block; height: 4px; border-radius: 2px; background: var(--line); margin-top: 4px; } .race-bar i { display: block; height: 100%; border-radius: 2px; background: #5b6573; }
+  .race-row.lead .race-bar i { background: var(--gold); } .race-row.me .race-bar i { background: var(--accent); }
+  .dstrip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .dstrip::-webkit-scrollbar { display: none; }
+  .dchip { flex: 1 0 56px; padding: 7px 0 6px; border-radius: 11px; display: grid; justify-items: center; line-height: 1.15; background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+  .dchip span { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; } .dchip b { font-size: 16px; } .dchip[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .podium { display: flex; align-items: flex-end; gap: 8px; padding: 14px 14px 0; }
+  .pod { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; --tone: var(--silver); } .pod.p1 { --tone: var(--gold); } .pod.p3 { --tone: #c9814a; }
+  .pod .avatar { width: 46px; height: 46px; font-size: 25px; border: 1.5px solid var(--tone); } .pod.p1 .avatar { width: 56px; height: 56px; font-size: 30px; }
+  .pod-n { font-size: 12.5px; font-weight: 700; max-width: 100%; }
+  .pod-b { width: 100%; height: 62px; border-radius: 10px 10px 0 0; border: 1px solid color-mix(in srgb, var(--tone) 33%, transparent); border-bottom: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 20%, transparent), color-mix(in srgb, var(--tone) 5%, transparent)); display: grid; align-content: start; justify-items: center; padding-top: 7px; line-height: 1.1; }
+  .pod.p1 .pod-b { height: 86px; } .pod.p3 .pod-b { height: 48px; } .pod-b b { font-size: 19px; font-weight: 900; color: var(--tone); font-variant-numeric: tabular-nums; } .pod.p1 .pod-b b { font-size: 24px; } .pod-b span { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .aw2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .aw2 { display: flex; align-items: center; gap: 13px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; text-align: left; }
+  .aw2 .rcap-ph { width: 40px; height: 40px; margin: 0; flex: none; } .aw2 .rcap-ph > .face { font-size: 12px; }
+  .aw2-t { display: grid; min-width: 0; flex: 1; line-height: 1.25; } .aw2-l { display: flex; justify-content: space-between; gap: 4px; padding-right: 4px; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: var(--tone); } .aw2-l b { font-size: 12px; letter-spacing: 0; }
   .lg-card.gold { background: #1f1a0f; border-color: #5c4a1f; }
   .lg-card.gold .lg-head { color: var(--gold); margin-bottom: 3px; }
   .lg-note { display: block; font-size: 13px; color: #c9b58a; line-height: 1.4; }
@@ -422,10 +458,10 @@
   .fc-av { filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); transform: translate(calc(var(--ry, 0) * .25px), calc(var(--rx, 0) * -.25px)); }
   @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av { animation: none; transform: none; } }
   .fcard > div { width: 100%; height: 100%; padding: 20px 16px 0; display: flex; flex-direction: column; position: relative; isolation: isolate; color: var(--fi); background: var(--fr); clip-path: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%); }
-  .fcard.gold { --fr: linear-gradient(135deg, #fff6cf, #8a5a06 50%, #ffe9a0); --fb: linear-gradient(135deg, #fff1b8 0%, #f2b524 42%, #c98a12 72%, #f7cf55 100%); --fi: #3a2600; --fl: rgba(58,38,0,.38); }
-  .fcard.silver { --fr: linear-gradient(135deg, #fff, #5e6a79 50%, #f2f5f8); --fb: linear-gradient(135deg, #fff 0%, #b8c4d2 42%, #8794a4 72%, #dfe6ee 100%); --fi: #1b2530; --fl: rgba(27,37,48,.38); }
-  .fcard.bronze { --fr: linear-gradient(135deg, #ffe6cc, #6e3d19 50%, #f0bf93); --fb: linear-gradient(135deg, #ffd9b0 0%, #c9814a 42%, #9a5a2c 72%, #e3a873 100%); --fi: #3d1f0a; --fl: rgba(61,31,10,.4); }
-  .fcard.joke { --fr: linear-gradient(135deg, #ffd0d0, #7a0d12 50%, #ff9a9a); --fb: linear-gradient(135deg, #ffb4b4 0%, #e5383b 42%, #a3161c 72%, #f26a6a 100%); --fi: #3b0508; --fl: rgba(59,5,8,.4); }
+  .fcard.gold, .fmini.gold { --fr: linear-gradient(135deg, #fff6cf, #8a5a06 50%, #ffe9a0); --fb: linear-gradient(135deg, #fff1b8 0%, #f2b524 42%, #c98a12 72%, #f7cf55 100%); --fi: #3a2600; --fl: rgba(58,38,0,.38); }
+  .fcard.silver, .fmini.silver { --fr: linear-gradient(135deg, #fff, #5e6a79 50%, #f2f5f8); --fb: linear-gradient(135deg, #fff 0%, #b8c4d2 42%, #8794a4 72%, #dfe6ee 100%); --fi: #1b2530; --fl: rgba(27,37,48,.38); }
+  .fcard.bronze, .fmini.bronze { --fr: linear-gradient(135deg, #ffe6cc, #6e3d19 50%, #f0bf93); --fb: linear-gradient(135deg, #ffd9b0 0%, #c9814a 42%, #9a5a2c 72%, #e3a873 100%); --fi: #3d1f0a; --fl: rgba(61,31,10,.4); }
+  .fcard.joke, .fmini.joke { --fr: linear-gradient(135deg, #ffd0d0, #7a0d12 50%, #ff9a9a); --fb: linear-gradient(135deg, #ffb4b4 0%, #e5383b 42%, #a3161c 72%, #f26a6a 100%); --fi: #3b0508; --fl: rgba(59,5,8,.4); }
   .fc-top { display: flex; align-items: flex-start; gap: 6px; }
   .fc-rate { display: flex; flex-direction: column; align-items: center; line-height: 1; min-width: 56px; }
   .fc-rate b { font-size: 44px; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
@@ -895,6 +931,8 @@ function render() {
   if (sameSheet && skOld && $('#sheet .sheet')) $('#sheet .sheet').scrollTop = skOld;
   if (same && pk && $('#sheet .psheet')) $('#sheet .psheet').scrollTop = pk;
   ui.playerIn = false;
+  const dchip = $('#sheet .dchip[aria-pressed=true]');
+  if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
   const fcName = $('#sheet .fc-name');
   if (fcName && fcName.scrollWidth > fcName.clientWidth + 1) fcName.classList.add('two'); // only a name that still does not fit goes to two lines
   const nbox = $('#chat-box');
@@ -1026,13 +1064,10 @@ const sparkline = (vals, w = 96, h = 30) => {
 
 function viewHome() {
   const me = S.standings.find(s => s.id === S.me.id);
-  const round = S.rounds[currentRound()];
-  const today = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<header class="top home"><div class="grow" style="min-width:0"><button class="home-name ellipsis" data-act="me" aria-label="Twoja karta gracza">${esc(S.me.name)} <span class="muted">›</span></button>${badgeStrip()}<div class="small muted">${round.name} · ${today}</div></div>
-      ${meButton()}</header>
+  return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
       ${S.wrap.ready ? `<button class="wrap-cta" data-act="wrap"><span style="font-size:26px">🏁</span><span class="grow"><b style="display:block">Podsumowanie turnieju jest gotowe</b><span class="small muted">Twój turniej, Twoje decyzje i nagrody ligi</span></span><span class="muted" style="font-size:18px">›</span></button>` : ''}
-      ${placeCard(me)}${chatCard()}${myMatchesCard()}${recapStrip()}</div>`;
+      ${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>`;
 }
 
 /** Things to do now: no squad yet, the squad still open, a transfer window with a countdown. */
@@ -1048,22 +1083,6 @@ function homeBanners() {
       <button class="btn sm" style="flex:none" data-act="tab" data-id="squad">Do składu ›</button></div>`);
   }
   return out.join('');
-}
-
-function placeCard(me) {
-  const n = S.standings.length;
-  const ser = seriesOf(me.id);
-  const last = ser.pts.length ? ser.pts[ser.pts.length - 1] : null;
-  const d = me.prevRank != null ? me.prevRank - me.rank : 0;
-  const leader = S.standings[0], other = S.standings.find(s => s.id !== me.id);
-  const gap = me.rank === 1 ? (other ? `przewaga: <b class="pos">${signed(me.total - other.total)}</b>` : '')
-    : `do lidera: <b class="neg">${signed(me.total - leader.total)}</b>`;
-  return `<button class="card pad place" data-act="tab" data-id="rank">
-    <span><span class="tiny" style="display:block">Twoje miejsce</span><span class="place-rank">${me.rank}.<small>z ${n}</small></span>${d ? ` <span class="small ${d > 0 ? 'pos' : 'neg'}" style="font-weight:700">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}</span>
-    <span class="small" style="min-width:0"><span class="num" style="font-size:18px;display:block">${fmtPts(me.total)} pkt</span>
-      ${last != null ? `<span style="display:block" class="muted">ost. dzień: <b class="${cls(last)}">${signed(last)}</b></span>` : ''}
-      ${gap ? `<span style="display:block" class="muted">${gap}</span>` : ''}</span>
-    <span>${sparkline(ser.cum, 80)}</span></button>`;
 }
 
 /** Upcoming matches of my players with their planned times, the captain, and who else has the player or his opponent. */
@@ -1119,26 +1138,132 @@ function recapItems(rc) {
 }
 const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
 const lastRecap = () => S.recaps.length - 1;
-function recapStrip() {
+// ---------- start screen: my card in small, fixtures as heads, my last day, the race; the match-day sheet ----------
+/** The top of the start screen: a simplified card (avatar and points), the place, the gap, the badges. */
+function heroHome(me) {
+  const n = S.standings.length, leader = S.standings[0], other = S.standings.find(s => s.id !== me.id);
+  const ser = seriesOf(me.id), last = ser.pts.length ? ser.pts[ser.pts.length - 1] : null;
+  const d = me.prevRank != null ? me.prevRank - me.rank : 0;
+  const gap = me.rank === 1 ? (other ? `przewaga <b class="pos">${signed(me.total - other.total)}</b>` : '') : `do lidera <b class="neg">${signed(me.total - leader.total)}</b>`;
+  const st = cardStats(me), a = meAlerts();
+  const what = [a.badges.length && `${a.badges.length} ${a.badges.length === 1 ? 'nowa odznaka' : 'nowe odznaki'}`, a.push && 'możesz włączyć powiadomienia'].filter(Boolean).join(', ');
+  const total = fmtPts(me.total);
+  return `<div class="hero">
+    <button class="fmini ${cardTier(me)}" data-act="me" aria-label="Twoja karta gracza: ${total} pkt${what ? ` — ${what}` : ''}"><span><span class="fm-av">${av(S.me.avatar)}</span><i></i><b class="${total.length > 3 ? 'long' : ''}">${total}</b><small>PKT</small></span>${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>
+    <div class="grow hero-side">
+      <button class="home-name ellipsis" data-act="me">${esc(S.me.name)} <span class="muted">›</span></button>
+      <button class="hero-rank" data-act="tab" data-id="rank" aria-label="Ranking"><b>${me.rank}.</b><span class="small muted">z ${n}${gap ? ` · ${gap}` : ''}${d ? ` <b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</b>` : ''}</span></button>
+      <div class="hero-pills">${last != null ? `<span>ost. dzień <b class="${cls(last)}">${last ? signed(last) : '0'}</b></span>` : ''}${st.alive != null ? `<span>w grze <b>${st.alive}/${st.size}</b></span>` : ''}</div>
+      ${badgeStrip()}
+    </div></div>`;
+}
+/** My players' next matches as heads, scrolled sideways. */
+function fixturesStrip() {
+  const sq = S.me.squad;
+  if (!sq) return '';
+  const up = S.matches.filter(m => !m.done && (sq.picks.includes(m.p1) || sq.picks.includes(m.p2)))
+    .sort((a, b) => Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id).slice(0, 8);
+  if (!up.length) return '';
+  const tiles = up.map(m => {
+    const side = sq.picks.includes(m.p1) ? 'p1' : 'p2', oside = side === 'p1' ? 'p2' : 'p1';
+    const pid = m[side], opp = m[oside];
+    const role = sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null;
+    const today = m.planned && dayLabel(m.planned) === 'dziś';
+    const when = m.planned && Date.parse(m.planned) <= Date.now() ? 'trwa / zaraz' : resultLine(pid, m).text;
+    const also = (m.owners?.[side] || []).filter(o => o.id !== S.me.id);
+    const both = opp && sq.picks.includes(opp);
+    return `<button class="fx ${today ? 'today' : ''}" data-act="goto-match" data-id="${m.id}"><span class="hd-ph">${face(P(pid))}${arm(role)}</span><b class="fx-n">${esc(shortName(pid))}</b>
+      <span class="fx-o ellipsis">vs ${opp ? esc(shortName(opp)) : 'do ustalenia'}</span><span class="fx-w">${esc(when)}</span><span class="fx-own">${both ? 'oba Twoje' : also.length ? ownerChips(also, 3) : 'tylko Ty'}</span></button>`;
+  }).join('');
+  const todayOnly = up.every(m => m.planned && dayLabel(m.planned) === 'dziś');
+  return `<section><div class="row sec-head"><span class="tiny grow">${todayOnly ? 'Dziś grają Twoi' : 'Najbliżej grają Twoi'}</span><button class="more-link" data-act="tab" data-id="matches">wszystkie mecze ›</button></div><div class="strip">${tiles}</div></section>`;
+}
+/** A user's players in the matches of one match day, best first; null while the API does not say which matches a day holds. */
+function dayPlayers(i, uid) {
+  const ids = S.timeline.days[i]?.ids;
+  if (!ids) return null;
+  const out = [];
+  for (const id of ids) {
+    const m = S.matches.find(x => x.id === id);
+    if (!m || !m.done) continue;
+    for (const { side, role } of ownedIn(m, uid)) out.push({ pid: m[side], m, side, role, pts: m.pts[side].total * roleMult(role) });
+  }
+  return out.sort((a, b) => b.pts - a.pts);
+}
+function myDayCard() {
+  const i = S.timeline.days.length - 1;
+  if (i < 0 || !S.me.squad) return '';
+  const pl = dayPlayers(i, S.me.id);
+  if (!pl) return '';
+  const pts = seriesOf(S.me.id).pts[i] || 0;
+  const place = S.standings.filter(s => (seriesOf(s.id).pts[i] || 0) > pts).length + 1;
+  const heads = pl.slice(0, 3).map(x => `<span class="md-h"><span class="hd-ph sm">${face(P(x.pid))}${pchip(x.pts)}${arm(x.role)}</span><span>${esc(shortName(x.pid))}</span></span>`).join('');
+  return `<section><div class="row sec-head"><span class="tiny grow">Twój ostatni dzień · ${dayLong(S.timeline.days[i].key)}</span><span class="small muted">${place}. wynik w lidze</span></div>
+    <button class="myday" data-act="recap" data-id="${i}"><span class="md-sum"><b class="${cls(pts)}">${pts ? signed(pts) : '0'}</b><span>${pl.length ? `${pl.length} z ${S.me.squad.picks.length} grało` : 'Twoi nie grali'}</span></span>
+      <span class="md-heads">${heads}${pl.length > 3 ? `<span class="md-more">+${pl.length - 3}</span>` : ''}</span></button></section>`;
+}
+function leagueDayCard() {
   const i = lastRecap();
-  if (i < 0) return '';
-  const rc = S.recaps[i];
-  const tiles = recapItems(rc).map(it => awTile(it, { i })).join('');
-  return `<section><div class="row sec-head"><span class="tiny grow">Dzień meczowy · ${dayLong(rc.key)}</span><button class="more-link" data-act="recap" data-id="${i}">podsumowanie ›</button></div><div class="strip">${tiles}</div></section>`;
+  return i < 0 ? '' : `<section><div class="row sec-head"><span class="tiny grow">W lidze tego dnia</span><button class="more-link" data-act="recap" data-id="${i}">podsumowanie ›</button></div>${recapCardHtml(i, true)}</section>`;
+}
+/** My neighbours in the table with the gaps. */
+function raceCard(me) {
+  const list = S.standings.filter(s => s.hasSquad || s.total);
+  const k = list.findIndex(s => s.id === me.id);
+  if (k < 0 || list.length < 2) return '';
+  const from = Math.max(0, Math.min(list.length - 3, k - 1));
+  const top = Math.max(1, ...list.map(s => s.total));
+  const rows = list.slice(from, from + 3).map(s => {
+    const mine = s.id === me.id, diff = s.total - me.total;
+    const note = mine ? (s.rank === 1 ? 'lider' : `${signed(me.total - list[0].total)} do lidera`) : diff > 0 ? `${signed(diff)} przed Tobą` : diff < 0 ? `${signed(diff)} za Tobą` : 'tyle co Ty';
+    return `<span class="race-row ${mine ? 'me' : ''} ${s.rank === 1 ? 'lead' : ''}"><span class="small muted center">${s.rank}</span><span class="avatar">${av(s.avatar)}</span>
+      <span style="min-width:0"><span class="ellipsis" style="display:block;font-size:13.5px;font-weight:${mine ? 700 : 500}">${mine ? 'Ty' : esc(s.name)}</span><span class="race-bar"><i style="width:${Math.max(2, Math.round((Math.max(0, s.total) / top) * 100))}%"></i></span></span>
+      <span style="text-align:right;line-height:1.2"><b class="num" style="font-size:14px">${fmtPts(s.total)}</b><br><span class="muted" style="font-size:11px">${note}</span></span></span>`;
+  }).join('');
+  return `<section><div class="row sec-head"><span class="tiny grow">Wyścig</span><button class="more-link" data-act="tab" data-id="rank">cały ranking ›</button></div><button class="card list race" data-act="tab" data-id="rank">${rows}</button></section>`;
+}
+
+/** The awards of a match day as tiles with the player's photo (the manager stands on the podium). */
+function recapTiles(rc) {
+  const out = [];
+  const ph = pid => face(P(pid));
+  const role = r => (r === 'c' ? ' · kapitan ×2' : r === 'v' ? ' · wice ×1,5' : '');
+  if (rc.mvp) out.push(['mint', ICO.mvp, 'MVP dnia', ph(rc.mvp.pid), shortName(rc.mvp.pid), rc.mvp.users.length ? `ma go ${rc.mvp.users.length} z ${S.standings.length}` : 'nikt go nie miał', rc.mvp.pts, rc.mvp.pid]);
+  if (rc.gem) out.push(['cyan', ICO.gem, 'Perełka', ph(rc.gem.pid), shortName(rc.gem.pid), `tylko ${uname(rc.gem.user)}`, rc.gem.pts, rc.gem.pid]);
+  if (rc.flop) out.push(['red', ICO.flop, 'Wtopa dnia', ph(rc.flop.pid), shortName(rc.flop.pid), `${uname(rc.flop.user)}${role(rc.flop.role)}`, rc.flop.pts, rc.flop.pid]);
+  if (rc.t180) out.push(['orange', ICO.t180, 'Najwięcej 180', ph(rc.t180.pid), shortName(rc.t180.pid), `${rc.t180.n} × 180 · ${ownersText([rc.t180])}`, undefined, rc.t180.pid]);
+  if (rc.co170.length) out.push(['blue', ICO.co170, 'Checkout 170', ph(rc.co170[0].pid), rc.co170.map(c => shortName(c.pid)).join(', '), ownersText(rc.co170), undefined, rc.co170[0].pid]);
+  if (rc.nine.length) out.push(['violet', ICO.nine, '9-darter', ph(rc.nine[0].pid), rc.nine.map(c => shortName(c.pid)).join(', '), ownersText(rc.nine), undefined, rc.nine[0].pid]);
+  return out.map(([tone, ico, label, photo, name, sub, pts, pid]) => `<button class="aw2 aw-${tone}" data-act="player" data-id="${pid}"><span class="rcap-ph">${photo}<span class="aw-ico">${ico}</span></span>
+    <span class="aw2-t"><span class="aw2-l">${label}${pts === undefined ? '' : `<b class="${cls(pts)}">${pts ? signed(pts) : '0'}</b>`}</span><b class="ellipsis" style="font-size:14px">${esc(name)}</b><span class="ellipsis muted" style="font-size:11.5px">${esc(sub)}</span></span></button>`).join('');
 }
 function recapSheet(sh) {
   const i = Math.max(0, Math.min(lastRecap(), sh.day ?? lastRecap()));
   const rc = S.recaps[i];
   if (!rc) return '<p class="muted">Jeszcze nie było żadnego dnia meczowego.</p>';
-  const items = recapItems(rc).map(([ico, title, name, sub, tone]) => `<div class="aw-row aw-${tone}"><span class="aw-ico">${ico}</span><div class="grow" style="min-width:0"><div class="aw-t">${title}</div><div class="aw-line"><b>${esc(name)}</b> <span class="muted">${esc(sub)}</span></div></div></div>`).join('');
-  const day = S.standings.map(s => ({ s, p: seriesOf(s.id).pts[i] || 0, r: seriesOf(s.id).rank[i] })).sort((a, b) => b.p - a.p);
-  const table = day.map(({ s, p, r }) => `<button class="item row" data-act="user" data-id="${s.id}"><span class="avatar" style="width:28px;height:28px;font-size:15px">${av(s.avatar)}</span><span class="grow ellipsis">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span><span class="small muted">po dniu: ${r}.</span><span class="num ${cls(p)}" style="min-width:48px;text-align:right">${signed(p)}</span></button>`).join('');
-  return `<div class="stack"><div class="daynav"><button class="dn-btn" data-act="recap-nav" data-id="-1" ${i === 0 ? 'disabled' : ''} aria-label="Poprzedni dzień">‹</button>
-      <div class="center"><div style="font-weight:700">${dayLong(rc.key)}</div><div class="tiny">${rc.matches} ${rc.matches === 1 ? 'mecz' : [2, 3, 4].includes(rc.matches % 10) && ![12, 13, 14].includes(rc.matches % 100) ? 'mecze' : 'meczów'}</div></div>
-      <button class="dn-btn" data-act="recap-nav" data-id="1" ${i === lastRecap() ? 'disabled' : ''} aria-label="Następny dzień">›</button></div>
-    ${items ? `<div class="card list">${items}</div>` : '<p class="muted">Brak wyróżnień.</p>'}
-    <section><div class="tiny sec-head">Punkty tego dnia</div><div class="card list">${table}</div></section>
-    <p class="small muted">Dzień meczowy to wyniki wpisane między 6:00 a 6:00 (UTC) następnego dnia. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice.</p></div>`;
+  const days = S.recaps.map((r, k) => { const d = dayDate(r.key); return `<button class="dchip" data-act="recap-day" data-id="${k}" aria-pressed="${k === i}"><span>${d.toLocaleDateString('pl-PL', { weekday: 'short', timeZone: 'UTC' })}</span><b>${d.getUTCDate()}</b></button>`; }).join('');
+  // points of the day: a podium for the first three, the rest below with the move in the table
+  const day = S.standings.map(s => { const ser = seriesOf(s.id); return { s, p: ser.pts[i] || 0, r: ser.rank[i], move: i > 0 && ser.rank[i - 1] != null ? ser.rank[i - 1] - ser.rank[i] : 0 }; }).sort((a, b) => b.p - a.p);
+  const who = s => (s.id === S.me.id ? 'Ty' : esc(s.name));
+  const pod = (x, place) => x ? `<button class="pod p${place}" data-act="user" data-id="${x.s.id}"><span class="avatar">${av(x.s.avatar)}</span><span class="pod-n ellipsis">${who(x.s)}</span><span class="pod-b"><b>${x.p ? signed(x.p) : '0'}</b><span>${place}.${place === 1 ? ' · manager dnia' : ''}</span></span></button>` : '';
+  const row = (x, k) => `<button class="item row" data-act="user" data-id="${x.s.id}" style="gap:8px"><span class="small muted center" style="width:16px">${k + 1}</span><span class="avatar" style="width:26px;height:26px;font-size:14px">${av(x.s.avatar)}</span><span class="grow ellipsis">${who(x.s)}</span><span class="small ${x.move > 0 ? 'pos' : x.move < 0 ? 'neg' : 'muted'}">${x.move > 0 ? `▲${x.move}` : x.move < 0 ? `▼${-x.move}` : '–'} · po dniu ${x.r}.</span><b class="num ${cls(x.p)}" style="min-width:44px;text-align:right">${x.p ? signed(x.p) : '0'}</b></button>`;
+  const withPodium = day.length >= 3 && day[0].p > 0;
+  const table = `<div class="card" style="overflow:hidden"><div class="tiny" style="padding:12px 14px 0">Punkty tego dnia</div>${withPodium ? `<div class="podium">${pod(day[1], 2)}${pod(day[0], 1)}${pod(day[2], 3)}</div>` : ''}<div class="list" style="${withPodium ? 'border-top:1px solid var(--line)' : 'margin-top:8px;border-top:1px solid var(--line)'}">${day.slice(withPodium ? 3 : 0).map((x, k) => row(x, k + (withPodium ? 3 : 0))).join('')}</div></div>`;
+  const tiles = recapTiles(rc);
+  // my players that day and the day's matches need the match ids of the day from the API
+  const mine = dayPlayers(i, S.me.id);
+  const myPts = seriesOf(S.me.id).pts[i] || 0;
+  const myHeads = (mine || []).map(x => { const st = x.m.stats?.[x.side]; return `<button class="hd" data-act="player" data-id="${x.pid}|${S.me.id}"><span class="hd-ph">${face(P(x.pid))}${pchip(x.pts)}${arm(x.role)}${P(x.pid).out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span><span class="hd-n">${esc(shortName(x.pid))}</span><span class="hd-r">${esc(resultLine(x.pid, x.m).text)}${x.role ? ` · ×${x.role === 'c' ? '2' : '1,5'}` : ''}</span>${st ? `<span class="hd-ev">${evPills(st)}</span>` : ''}</button>`; }).join('');
+  const myDay = mine && S.me.squad ? `<section><div class="row sec-head"><span class="tiny grow">Twój dzień</span><span class="small muted"><b class="${cls(myPts)}">${myPts ? signed(myPts) : '0'}</b>${mine.length ? ` · grało ${mine.length}` : ''}</span></div>${mine.length ? `<div class="lineup"><div class="lu-row" style="flex-wrap:wrap;row-gap:14px">${myHeads}</div></div>` : '<div class="banner small">Tego dnia nie grał nikt z Twojego składu.</div>'}</section>` : '';
+  const ids = S.timeline.days[i]?.ids;
+  const ms = (ids || []).map(id => S.matches.find(m => m.id === id)).filter(m => m && m.done).sort((a, b) => Math.max(b.pts.p1.total, b.pts.p2.total) - Math.max(a.pts.p1.total, a.pts.p2.total));
+  const mrow = m => { const w = winnerOf(m) === m.p1 ? 'p1' : 'p2', l = w === 'p1' ? 'p2' : 'p1'; const line = (side, win) => `<span class="row" style="gap:8px"><span class="ellipsis ${win ? '' : 'muted'}" style="${win ? 'font-weight:700' : ''}">${esc(P(m[side]).name)}</span>${ownerChips(m.owners?.[side], 4)}<span class="grow"></span><b class="num ${win ? '' : 'muted'}">${side === 'p1' ? m.s1 : m.s2}</b>${pchip(m.pts[side].total)}</span>`; return `<button class="item" style="display:grid;gap:4px;width:100%;text-align:left" data-act="goto-match" data-id="${m.id}">${line(w, true)}${line(l, false)}</button>`; };
+  const matches = ms.length ? `<section><div class="tiny sec-head">Mecze dnia · ${ms.length}</div><div class="card list">${ms.map(mrow).join('')}</div></section>` : '';
+  return `<div class="stack"><div class="dstrip">${days}</div>
+    ${table}
+    ${tiles ? `<section><div class="tiny sec-head">Wyróżnienia</div><div class="aw2-grid">${tiles}</div></section>` : ''}
+    ${myDay}${matches}
+    <p class="small muted">Dzień meczowy to wyniki wpisane między 6:00 a 6:00 (UTC) następnego dnia. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice. Liczby przy meczach to punkty bazowe zawodników.</p></div>`;
 }
 
 // ---------- badges: metallic SVG emblems (gold rosette, silver shield, bronze hexagon, red joke octagon) ----------
@@ -1178,11 +1303,6 @@ function meAlerts() {
   const push = typeof pwSupported !== 'undefined' && pwSupported && !pwIOS && !seen.push && !(pw.sub && Notification.permission === 'granted');
   const badges = (S.badges[S.me.id] || []).filter(b => b.n > ((seen.badges || {})[b.id] || 0)).map(b => b.id);
   return { push, badges, n: badges.length + (push ? 1 : 0) };
-}
-function meButton() {
-  const a = meAlerts();
-  const what = [a.badges.length && `${a.badges.length} ${a.badges.length === 1 ? 'nowa odznaka' : 'nowe odznaki'}`, a.push && 'możesz włączyć powiadomienia'].filter(Boolean).join(', ');
-  return `<button class="avatar me-btn" data-act="me" aria-label="Twoja karta gracza${what ? ` — ${what}` : ''}">${av(S.me.avatar)}${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>`;
 }
 /** Opening my card marks the badges as seen (they keep a "nowa" tag while it is open); opening the settings marks the notifications offer. */
 function markMeSeen(what) {
@@ -1301,7 +1421,7 @@ function matchCommentsHtml(cs) {
   return `<button class="mc-card" data-act="goto-match" data-id="${m.id}|${cs[cs.length - 1].id}"><span class="mc-head">${head}</span>${rows}</button>`;
 }
 /** League events in the feed: centred, no avatar, a coloured separator — the day recap and an opened transfer window. */
-const recapCardHtml = i => {
+const recapCardHtml = (i, bare) => {
   const rc = S.recaps[i];
   const cols = [];
   const ua = id => `<span class="avatar">${av(userById(id)?.avatar)}</span>`;
@@ -1310,7 +1430,7 @@ const recapCardHtml = i => {
   if (rc.gem) cols.push(['cyan', ICO.gem, 'Perełka', ua(rc.gem.user), uname(rc.gem.user), rc.gem.pts, `za: ${shortName(rc.gem.pid)}`]);
   if (rc.flop && cols.length < 3) cols.push(['red', ICO.flop, 'Wtopa', ua(rc.flop.user), uname(rc.flop.user), rc.flop.pts, shortName(rc.flop.pid)]);
   const grid = cols.map(([tone, ico, title, ph, name, pts, sub]) => `<span class="rcap-col aw-${tone}"><span class="rcap-ph">${ph}<span class="aw-ico">${ico}</span>${pchip(pts)}</span><span class="aw-t">${title}</span><b class="lg-name ellipsis">${esc(name)}</b><span class="hd-r ellipsis">${esc(sub)}</span></span>`).join('');
-  return `<button class="card rcap" data-act="recap" data-id="${i}"><span class="rcap-head"><span class="tiny">Dzień meczowy · ${dayLong(rc.key)}</span><span class="more-link">podsumowanie ›</span></span>${grid ? `<span class="rcap-grid">${grid}</span>` : ''}</button>`;
+  return `<button class="card rcap" data-act="recap" data-id="${i}"${bare ? ' style="padding-top:16px"' : ''}>${bare ? '' : `<span class="rcap-head"><span class="tiny">Dzień meczowy · ${dayLong(rc.key)}</span><span class="more-link">podsumowanie ›</span></span>`}${grid ? `<span class="rcap-grid">${grid}</span>` : ''}</button>`;
 };
 const windowEventHtml = w => `<div class="lg-card gold"><span class="lg-head">Liga · okno transferowe</span><span class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</span></div>`;
 /** League messages, recent comments under matches and the day recaps, in time order; a run of league messages keeps the messenger grouping. */
@@ -2064,7 +2184,7 @@ const actions = {
   'chart-mode': id => { ui.rankChart.mode = id; render(); },
   'chart-hl': id => { ui.rankChart.hl = ui.rankChart.hl === Number(id) ? null : Number(id); render(); },
   recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
-  'recap-nav': id => { ui.sheet.day = Math.max(0, Math.min(S.recaps.length - 1, ui.sheet.day + Number(id))); history.replaceState(navState(), ''); render(); },
+  'recap-day': id => { ui.sheet.day = Number(id); history.replaceState(navState(), ''); render(); },
   wrap: () => { openSheet({ type: 'wrap', slide: 0 }); render(); },
   'wrap-nav': id => { ui.sheet.slide = Math.max(0, Math.min(2, ui.sheet.slide + Number(id))); history.replaceState(navState(), ''); render(); },
   'wrap-restart': () => { ui.sheet.slide = 0; history.replaceState(navState(), ''); render(); },

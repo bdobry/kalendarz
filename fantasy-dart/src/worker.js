@@ -184,7 +184,7 @@ function buildState(league, me, now) {
     // Comments and reactions are for league members only.
     comments: me ? league.social.comments : [], reactions: me ? league.social.reactions : [],
     timeline: {
-      days: timeline.days.map(d => ({ key: d.key, at: d.at })), windows: timeline.windows,
+      days: timeline.days.map(d => ({ key: d.key, at: d.at, ids: d.ids })), windows: timeline.windows,
       series: Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank }])),
     },
     recaps: dayRecaps(timeline, matches), badgeDefs: BADGES, badges, wrap,
