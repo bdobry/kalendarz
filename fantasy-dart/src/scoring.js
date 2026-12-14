@@ -321,7 +321,8 @@ export function leagueTimeline({ users, versionsByUser, matches, updatedAtById, 
     });
     for (const r of rank(rows)) series[r.id].rank.push(r.rank);
   });
-  const windows = WINDOWS.filter(w => openedAt[w.id]).map(w => ({ id: w.id, after: w.after, at: openedAt[w.id], day: days.findIndex(d => d.key === dayKey(openedAt[w.id])) }));
+  // a window marker sits after the last match day on or before its opening
+  const windows = WINDOWS.filter(w => openedAt[w.id]).map(w => ({ id: w.id, after: w.after, at: openedAt[w.id], day: days.filter(d => d.key <= dayKey(openedAt[w.id])).length - 1 }));
   return { days, series, contribs, windows };
 }
 

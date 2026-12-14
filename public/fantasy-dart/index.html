@@ -982,9 +982,12 @@ function chartSvg(mode, hl) {
   const grid = ticks.map(v => `<line x1="${L}" x2="${W - R + 4}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#262b33" stroke-width="1"/><text x="${L - 5}" y="${y(v).toFixed(1)}" text-anchor="end" dominant-baseline="central">${mode === 'rank' ? v + '.' : v < 0 ? '−' + Math.abs(v) : v}</text>`).join('');
   const every = Math.ceil(D / 6);
   const xl = days.map((d, i) => i === D - 1 || (i % every === 0 && D - 1 - i >= every / 2) ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${dayShort(d.key)}</text>` : '').join('');
+  let prevX = -99;
   const wins = S.timeline.windows.filter(w => w.day >= 0 && w.day < D).map(w => {
     const xm = w.day < D - 1 ? (x(w.day) + x(w.day + 1)) / 2 : x(w.day) + 8;
-    return `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T - 4}" y2="${H - B}" stroke="#8b929c" stroke-width="1" stroke-dasharray="3 3"/><text x="${(xm + 3).toFixed(1)}" y="${T + 4}" style="font-size:8.5px">okno</text>`;
+    const label = xm - prevX > 26 ? `<text x="${(xm + 3).toFixed(1)}" y="${T + 4}" style="font-size:8.5px">okno</text>` : '';
+    prevX = xm;
+    return `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T - 4}" y2="${H - B}" stroke="#8b929c" stroke-width="1" stroke-dasharray="3 3"/>${label}`;
   }).join('');
   const order = [...users].sort((a, b) => (a.id === S.me.id) - (b.id === S.me.id) || (a.id === hl) - (b.id === hl));
   const lines = order.map(u => {
