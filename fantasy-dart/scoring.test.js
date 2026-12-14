@@ -365,11 +365,11 @@ describe('season story', () => {
     expect(d1.mvp).toMatchObject({ pid: m101.p1, pts: 8, users: [1, 2] });
     expect(d1.flop).toMatchObject({ user: 3, pid: m101.p2, pts: -6, role: 'c' });
     expect(d1.gem).toBeNull(); // Littler was owned by two users, Kist scored negative
-    expect(d1.t180).toEqual({ pid: m101.p1, n: 2 });
+    expect(d1.t180).toEqual({ pid: m101.p1, n: 2, users: [1, 2] });
     expect(d2.gem).toMatchObject({ user: 2, pid: m103.p1, pts: 50 });
     expect(d2.flop).toMatchObject({ user: 1, pid: m103.p2, pts: -3 });
-    expect(d2.co170).toEqual([{ pid: m103.p1, n: 1 }]);
-    expect(d2.nine).toEqual([{ pid: m103.p1, n: 1 }]);
+    expect(d2.co170).toEqual([{ pid: m103.p1, n: 1, users: [2] }]);
+    expect(d2.nine).toEqual([{ pid: m103.p1, n: 1, users: [2] }]);
   });
   it('awards badges', () => {
     const b = computeBadges({ users, versionsByUser, matches, timeline: tl, commentCounts: { 1: 50, 2: 7 } });

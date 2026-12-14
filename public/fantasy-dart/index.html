@@ -275,6 +275,8 @@
   .place-rank small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
   .spark { display: block; }
   .nm-row { display: grid; gap: 2px; }
+  .nm-day { padding: 6px 14px 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface2); }
+  .card.list > .nm-day + .nm-row { border-top: 0; }
   .cpill { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px; font-size: 10px; font-weight: 800; background: var(--gold); color: #2a1f00; vertical-align: 1px; margin-left: 4px; }
   .cpill.v { background: var(--silver); color: #10161d; }
   .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; scroll-snap-type: x proximity; }
@@ -919,19 +921,23 @@ function myMatchesCard() {
     .sort((a, b) => Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id).slice(0, 4);
   if (!up.length) return '';
   const todayOnly = up[0].planned && dayLabel(up[0].planned) === 'dziś';
-  const rows = up.map(m => {
+  // A small day heading between groups when the list spans more than one day.
+  const dayOf = m => (m.planned ? dayLabel(m.planned) : S.rounds[m.round].name);
+  const split = new Set(up.map(dayOf)).size > 1;
+  const rows = up.map((m, k) => {
+    const head = split && (k === 0 || dayOf(up[k - 1]) !== dayOf(m)) ? `<div class="nm-day">${esc(dayOf(m))}</div>` : '';
     const side = sq.picks.includes(m.p1) ? 'p1' : 'p2', oside = side === 'p1' ? 'p2' : 'p1';
     const pid = m[side], opp = m[oside];
     const role = sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null;
     const others = list => (list || []).filter(o => o.id !== S.me.id).map(o => esc(uname(o.id)));
     const also = others(m.owners?.[side]), rival = others(m.owners?.[oside]);
     const both = opp && sq.picks.includes(opp);
-    const when = m.planned ? (Date.parse(m.planned) <= Date.now() ? 'trwa albo zaraz' : plannedLabel(m, true)) : S.rounds[m.round].name;
+    const when = m.planned ? (Date.parse(m.planned) <= Date.now() ? 'trwa albo zaraz' : plannedLabel(m, !split)) : S.rounds[m.round].name;
     const social = [also.length ? `też ma: ${also.join(', ')}` : '', rival.length ? `vs ${rival.join(', ')}` : '', both ? 'oba Twoje' : ''].filter(Boolean).join(' · ');
-    return `<button class="item nm-row" data-act="goto-match" data-id="${m.id}"><span class="ellipsis">${flag(P(pid))}<b style="color:var(--accent)">${esc(shortName(pid))}</b>${rolePill(role)} <span class="muted">vs</span> ${opp ? esc(shortName(opp)) : '<span class="muted">do ustalenia</span>'}</span>
+    return `${head}<button class="item nm-row" data-act="goto-match" data-id="${m.id}"><span class="ellipsis">${flag(P(pid))}<b style="color:var(--accent)">${esc(shortName(pid))}</b>${rolePill(role)} <span class="muted">vs</span> ${opp ? esc(shortName(opp)) : '<span class="muted">do ustalenia</span>'}</span>
       <span class="small ellipsis"><span style="color:var(--gold)">${when}</span>${social ? ` <span class="muted">· ${social}</span>` : ''}</span></button>`;
   }).join('');
-  return `<section><div class="row sec-head"><span class="tiny grow">${todayOnly ? 'Dziś grają Twoi' : 'Najbliżej grają Twoi'}</span><button class="more-link" data-act="tab" data-id="matches">wszystkie mecze ›</button></div><div class="card list">${rows}</div></section>`;
+  return `<section><div class="row sec-head"><span class="tiny grow">${todayOnly && !split ? 'Dziś grają Twoi' : 'Najbliżej grają Twoi'}</span><button class="more-link" data-act="tab" data-id="matches">wszystkie mecze ›</button></div><div class="card list">${rows}</div></section>`;
 }
 
 /** The highlights of one match day as [icon, title, name, detail, tone]. */
@@ -945,15 +951,17 @@ const ICO = {
   gem: svgIco('<path d="M6.5 4h11l4 5.5L12 20.5 2.5 9.5z"/><path d="M2.5 9.5h19M9 4l3 5.5L15 4M8.5 9.5l3.5 11 3.5-11"/>'),
   t180: svgTxt('180'), co170: svgTxt('170'), nine: svgTxt('9'),
 };
+/** Who had these players in the match that counted that day (the users come with the recap). */
+const ownersText = list => { const ids = [...new Set(list.flatMap(x => x.users || []))]; return ids.length ? unames(ids) : 'nikt go nie miał'; };
 function recapItems(rc) {
   const out = [];
   if (rc.manager) out.push([ICO.manager, 'Manager dnia', unames(rc.manager.users), `${signed(rc.manager.pts)} pkt`, 'gold']);
   if (rc.mvp) out.push([ICO.mvp, 'MVP dnia', shortName(rc.mvp.pid), `${signed(rc.mvp.pts)} pkt · ${rc.mvp.users.length ? unames(rc.mvp.users) : 'nikt go nie miał'}`, 'mint']);
   if (rc.flop) out.push([ICO.flop, 'Wtopa dnia', uname(rc.flop.user), `${roleWord(rc.flop.role)}${shortName(rc.flop.pid)} ${signed(rc.flop.pts)} pkt${rc.flop.role ? ` (${signed(rc.flop.base)} × ${rc.flop.role === 'c' ? 2 : '1,5'})` : ''}`, 'red']);
   if (rc.gem) out.push([ICO.gem, 'Perełka', uname(rc.gem.user), `${shortName(rc.gem.pid)} ${signed(rc.gem.pts)} · nikt inny go nie miał`, 'cyan']);
-  if (rc.t180) out.push([ICO.t180, 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180`, 'orange']);
-  if (rc.co170.length) out.push([ICO.co170, 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), 'maks. checkout', 'blue']);
-  if (rc.nine.length) out.push([ICO.nine, '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), 'perfekcyjny leg', 'violet']);
+  if (rc.t180) out.push([ICO.t180, 'Najwięcej 180', shortName(rc.t180.pid), `${rc.t180.n} × 180 · ${ownersText([rc.t180])}`, 'orange']);
+  if (rc.co170.length) out.push([ICO.co170, 'Checkout 170', rc.co170.map(c => shortName(c.pid)).join(', '), `maks. checkout · ${ownersText(rc.co170)}`, 'blue']);
+  if (rc.nine.length) out.push([ICO.nine, '9-darter', rc.nine.map(c => shortName(c.pid)).join(', '), `perfekcyjny leg · ${ownersText(rc.nine)}`, 'violet']);
   return out;
 }
 const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;

@@ -357,9 +357,10 @@ export function dayRecaps(timeline, matches) {
     const solo = maxBy(contribs.filter(c => c.pts > 0 && ownersOf(contribs, c.mid, c.pid).length === 1), c => c.pts);
     const gem = solo && { user: solo.user, pid: solo.pid, mid: solo.mid, pts: solo.pts, role: solo.role };
     const most180 = maxBy(lines.filter(l => l.st.t180 > 0), l => l.st.t180);
-    const t180 = most180 && { pid: most180.pid, n: most180.st.t180 };
-    const co170 = lines.filter(l => l.st.co170 > 0).map(l => ({ pid: l.pid, n: l.st.co170 }));
-    const nine = lines.filter(l => l.st.nine > 0).map(l => ({ pid: l.pid, n: l.st.nine }));
+    const who = l => ownersOf(contribs, l.mid, l.pid).map(c => c.user);
+    const t180 = most180 && { pid: most180.pid, n: most180.st.t180, users: who(most180) };
+    const co170 = lines.filter(l => l.st.co170 > 0).map(l => ({ pid: l.pid, n: l.st.co170, users: who(l) }));
+    const nine = lines.filter(l => l.st.nine > 0).map(l => ({ pid: l.pid, n: l.st.nine, users: who(l) }));
     return { key: d.key, at: d.at, matches: d.ids.length, manager, mvp, flop, gem, t180, co170, nine };
   });
 }
