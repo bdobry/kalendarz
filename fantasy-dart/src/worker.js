@@ -111,10 +111,18 @@ async function syncCards(env, league, now) {
     const story = { users: league.users, versionsByUser: league.versions, matches: league.matches, champ: league.champ, openedAt: league.openedAt };
     const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
     const have = new Set((league.cards || []).map(c => `${c.user_id}|${c.kind}|${c.ref}`));
-    const fresh = specialCards({ matches: league.matches, timeline, playersById, now }).filter(c => !have.has(`${c.user}|${c.kind}|${c.ref}`));
-    if (!fresh.length) return 0;
+    const earned = specialCards({ matches: league.matches, timeline, playersById, now });
+    const fresh = earned.filter(c => !have.has(`${c.user}|${c.kind}|${c.ref}`));
+    // Cards stored before the player's role was kept get it once (nothing else in them changes).
+    const byKey = Object.fromEntries(earned.map(c => [`${c.user}|${c.kind}|${c.ref}`, c]));
+    const roles = (league.cards || []).flatMap(c => {
+      const cur = byKey[`${c.user_id}|${c.kind}|${c.ref}`], old = JSON.parse(c.data);
+      return cur && 'role' in cur.data && !('role' in old) ? [{ c, data: { ...old, role: cur.data.role } }] : [];
+    });
+    if (!fresh.length && !roles.length) return 0;
     const iso = new Date(now).toISOString();
     await env.DB.batch([
+      ...roles.map(r => env.DB.prepare('UPDATE cards SET data = ? WHERE user_id = ? AND kind = ? AND ref = ?').bind(JSON.stringify(r.data), r.c.user_id, r.c.kind, r.c.ref)),
       ...fresh.map(c => env.DB.prepare('INSERT OR IGNORE INTO cards (user_id, kind, ref, day, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(c.user, c.kind, c.ref, c.day, JSON.stringify(c.data), iso)),
       bumpRev(env),
     ]);

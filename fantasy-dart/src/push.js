@@ -191,7 +191,7 @@ export function matchMessage(m, versions) {
 }
 
 const CARD_KINDS = ['nine', 'fish', 'killer'];
-const CARD_NAMES = { nine: '9-darter', fish: 'Big Fish', killer: 'Pogromca faworytów' };
+const CARD_NAMES = { nine: '9-darter', fish: 'Big Fish', killer: 'Pogromca' };
 /**
  * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
  * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
@@ -210,7 +210,7 @@ export function cardMessage(m, versions) {
   }
   if (!best) return null;
   const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}` }[best.kind];
-  return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta jest Twoja do końca następnego dnia meczowego.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
+  return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta zostaje w Twojej kolekcji.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
 }
 
 /**
@@ -264,7 +264,7 @@ export function dailyMessages(standings) {
     const move = s.prevRank == null ? '' : s.prevRank > s.rank ? ` (▲${s.prevRank - s.rank})` : s.prevRank < s.rank ? ` (▼${s.rank - s.prevRank})` : ' (=)';
     out[s.id] = {
       title: 'Po dniu',
-      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Gracz dnia ✨' : ''}`,
+      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Manager dnia ✨' : ''}`,
       url: URLS.rank, tag: 'daily', ttl: 10 * 3600,
     };
   }

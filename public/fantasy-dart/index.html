@@ -463,7 +463,7 @@
   .fc-hero { display: flex; gap: 14px; align-items: flex-start; }
   .fc-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
   .fc-slots { display: grid; grid-template-columns: repeat(auto-fill, 50px); gap: 8px 6px; margin-top: 6px; }
-  .fc-slot { display: grid; justify-items: center; gap: 3px; font-size: 10px; line-height: 1.15; color: var(--muted); text-align: center; white-space: nowrap; }
+  .fc-slot { display: grid; align-content: start; justify-items: center; gap: 3px; font-size: 10px; line-height: 1.15; color: var(--muted); text-align: center; }
   .fc-slot i { position: relative; display: grid; place-items: center; width: 40px; height: 54px; border-radius: 6px; border: 1.5px dashed #3a404a; color: #4b5361; font: 700 17px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-style: normal; }
   .fc-slot.got { color: var(--text); font-weight: 600; } .fc-slot.got i { border: 1.5px solid var(--tone2); background: linear-gradient(165deg, var(--tone1), var(--tone2)); color: #fff; }
   .fc-slot.now i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--tone2); }
@@ -479,6 +479,27 @@
     transform: perspective(700px) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)); transition: transform .18s ease-out; will-change: transform; }
   .fcard::before { content: ''; position: absolute; inset: 0; background: var(--frame); clip-path: var(--shape); }
   .fcard.champ::before { background: conic-gradient(from var(--ang), #ffd772, #fff7d6, #f59e0b, #fb7185, #a78bfa, #38bdf8, #ffd772); animation: fk-spin 6s linear infinite; }
+  /* Special cards: a plate instead of a shield, the darts player as the hero, a finish that grows with the rarity (r1 rare, r2 epic, r3 legendary). */
+  .fcard.r3::before { background: conic-gradient(from var(--ang), var(--f0), var(--f1), var(--f2), var(--f3), var(--f0)); animation: fk-spin 5s linear infinite; }
+  .fcard.r3 { filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)) drop-shadow(0 0 22px var(--glow)); }
+  .fcard.sp .fk { padding: 32px 22px 22px; }
+  .fk-motif { position: absolute; left: 0; top: 0; width: 260px; height: 392px; z-index: -2; pointer-events: none; }
+  .fk-spark { animation: fk-twinkle 2.6s ease-in-out infinite alternate; }
+  @keyframes fk-twinkle { from { opacity: .25; } to { opacity: 1; } }
+  .fcard.r2 .fk-holo { opacity: .32; animation-duration: 14s; }
+  .fcard.sp .fk-pts { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .fcard.sp .fk-pts span { font-size: 12px; line-height: .8; letter-spacing: .14em; text-transform: uppercase; }
+  .fk-rank b.gems { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .gems i { width: 9px; height: 9px; transform: rotate(45deg); background: #0b0d10; } .gems i.off { background: none; box-shadow: inset 0 0 0 1.5px rgba(11,13,16,.45); }
+  .fs-hero { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; }
+  .fs-ph { width: 112px; height: 112px; border-radius: 50%; padding: 4px; background: var(--frame); box-shadow: 0 8px 18px rgba(0,0,0,.5), 0 0 0 5px rgba(8,10,13,.3); transform: translate(calc(var(--ry, 0) * .25px), calc(var(--rx, 0) * -.25px)); }
+  .fs-ph .face, .fs-ph .face.gone { width: 100%; height: 100%; border: 0; font-size: 34px; filter: none; opacity: 1; background: #1a1e25; color: #dfe6ee; }
+  .fs-role { position: absolute; left: 49px; top: 3px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 17px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: #2a1c00; background: linear-gradient(160deg, #fff1b8, #e0a81f); box-shadow: 0 0 0 2px rgba(8,10,13,.75); }
+  .fs-role.v { color: #1b2530; background: linear-gradient(160deg, #ffffff, #9fb0c4); }
+  .fs-own { position: absolute; left: 132px; top: 84px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #0b0d10; box-shadow: 0 0 0 2px rgba(255,255,255,.9); font-size: 20px; line-height: 1; }
+  .fs-own .emote { height: 24px; border-radius: 0; } .fs-own .a80 { font-size: 16px; } .fs-own .cemo { font-size: 12px; }
+  .fs-uniq { position: absolute; left: 181px; top: 14px; transform: translate(-50%, -50%) rotate(10deg); padding: 4px 7px 4px 9px; border: 1.5px solid #fff; border-radius: 5px; background: rgba(8,10,13,.4); color: #fff; font: 800 11px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .16em; }
+  .fcard.sp.crown .fc-av { font-size: 60px; padding-top: 24px; } .fcard.sp .fk-crown { top: 2px; }
   @keyframes fk-spin { to { --ang: 360deg; } }
   .fcard.in { animation: fc-in .75s cubic-bezier(.2, .9, .25, 1.15) backwards; }
   @keyframes fc-in { 0% { opacity: 0; transform: perspective(700px) rotateY(-95deg) scale(.78); } 55% { opacity: 1; } 100% { transform: perspective(700px) rotateY(0) scale(1); } }
@@ -504,7 +525,7 @@
   @keyframes fc-sweep { from { background-position: 0 0, 120% 0; } to { background-position: 0 0, -20% 0; } }
   .fcard.in .fc-av { animation: fc-pop .5s .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
   @keyframes fc-pop { from { transform: scale(.4); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av, .fk-holo, .fcard.champ::before { animation: none; } .fcard { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av, .fk-holo, .fk-spark, .fcard.champ::before, .fcard.r3::before { animation: none; } .fcard { transform: none; } }
   .fk-brand { position: absolute; left: 0; right: 0; top: 13px; text-align: center; font-size: 8.5px; font-weight: 600; line-height: 1; letter-spacing: .2em; color: rgba(255,255,255,.7); }
   .fk-top { display: flex; justify-content: space-between; align-items: flex-start; font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
   .fk-pts { display: flex; align-items: baseline; gap: 5px; color: var(--ink); line-height: .8; }
@@ -1854,35 +1875,62 @@ function cardStats(u) {
   st.size = sq ? sq.picks.length : null;
   return st;
 }
-/** Gold for the leader, silver for the rest of the podium, red for the last place, bronze otherwise. */
-function cardTier(u) {
+/** Gold, silver and bronze for the podium, a plain grey card for everybody else. */
+const cardTier = u => ['gold', 'silver', 'bronze'][u.rank - 1] || 'plain';
+/** The last place of a league of four or more. */
+function isLast(u) {
   const ranked = S.standings.filter(s => s.hasSquad);
-  const last = Math.max(...ranked.map(s => s.rank), 1);
-  if (u.rank === 1) return 'gold';
-  if (u.rank <= 3) return 'silver';
-  return ranked.length >= 4 && u.hasSquad && u.rank === last ? 'joke' : 'bronze';
+  return ranked.length >= 4 && u.hasSquad && u.rank === Math.max(...ranked.map(s => s.rank), 1);
 }
-// Colours of every card: the place in the table (gold, silver, bronze, joke), a special card for a day, the champion.
+// Colours of every card: the place in the table (gold, silver, bronze, plain), the special cards, the champion.
 // One table for the page (CSS variables) and for the picture that is shared (drawCard).
 const TIERS = {
   gold: { base: '#15120a', a1: 'rgba(245,190,60,.6)', a2: 'rgba(190,120,10,.4)', glow: 'rgba(245,190,60,.3)', ink: '#ffd772', frame: ['#fff6cf', '#b8860b', '#ffe9a0', '#8a5a06'] },
   silver: { base: '#101317', a1: 'rgba(200,214,230,.5)', a2: 'rgba(110,130,155,.35)', glow: 'rgba(159,176,196,.25)', ink: '#dfe6ee', frame: ['#ffffff', '#7d8998', '#f2f5f8', '#5e6a79'] },
   bronze: { base: '#15100c', a1: 'rgba(224,150,90,.5)', a2: 'rgba(150,80,35,.38)', glow: 'rgba(201,129,74,.25)', ink: '#f0b184', frame: ['#ffe6cc', '#a5632f', '#f0bf93', '#6e3d19'] },
-  joke: { base: '#160b0c', a1: 'rgba(255,90,95,.5)', a2: 'rgba(150,20,30,.4)', glow: 'rgba(229,56,59,.3)', ink: '#ff8f92', frame: ['#ffd0d0', '#c1272d', '#ff9a9a', '#7a0d12'] },
+  plain: { base: '#121417', a1: 'rgba(150,158,170,.12)', a2: 'rgba(80,88,100,.1)', glow: 'rgba(0,0,0,0)', ink: '#aab1ba', frame: ['#7d848e', '#3f444b', '#696f79', '#2e3237'] },
   nine: { base: ['#2a1470', '#6d28d9', '#0ea5e9'], a1: 'rgba(255,255,255,.35)', a2: 'rgba(236,72,153,.5)', glow: 'rgba(139,92,246,.5)', ink: '#ffffff', frame: ['#f5d0fe', '#8b5cf6', '#67e8f9', '#6d28d9'], holo: true },
   fish: { base: ['#04213f', '#0b62a8', '#22c7e0'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(34,211,238,.4)', glow: 'rgba(14,165,233,.45)', ink: '#ffffff', frame: ['#e0f2fe', '#0ea5e9', '#a5f3fc', '#075985'] },
   killer: { base: ['#36082a', '#b0155a', '#f08a2e'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(251,146,60,.45)', glow: 'rgba(225,29,116,.45)', ink: '#ffffff', frame: ['#ffe4e6', '#e11d74', '#fdba74', '#9d174d'] },
+  leader: { base: ['#2b1703', '#b0700a', '#ffd15c'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(255,214,102,.45)', glow: 'rgba(245,190,60,.5)', ink: '#ffffff', frame: ['#fff6cf', '#d99a12', '#ffe9a0', '#8a5a06'] },
   day: { base: ['#04261a', '#0c7a51', '#8fd12b'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(163,230,53,.4)', glow: 'rgba(34,197,94,.45)', ink: '#ffffff', frame: ['#dcfce7', '#16a34a', '#d9f99d', '#166534'] },
   champ: { base: '#120e07', a1: 'rgba(255,224,130,.6)', a2: 'rgba(244,114,182,.3)', glow: 'rgba(245,190,60,.5)', ink: '#ffe08a', frame: ['#ffd772', '#fff7d6', '#f59e0b', '#fb7185', '#a78bfa', '#38bdf8', '#ffd772'], holo: true },
 };
 const tierVars = t => {
   const c = TIERS[t], f = c.frame;
   const base = Array.isArray(c.base) ? `linear-gradient(165deg,${c.base[0]},${c.base[1]} 52%,${c.base[2]})` : c.base;
-  return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]})`;
+  return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]});--f0:${f[0]};--f1:${f[1]};--f2:${f[2]};--f3:${f[3]}`;
 };
 // Special cards, the rarest first: one shows instead of the usual card until the end of the next match day.
-const SPECIALS = { nine: '9-darter', fish: 'Big Fish', killer: 'Pogromca', day: 'Gracz dnia' };
+const SPECIALS = { nine: '9-darter', killer: 'Pogromca', fish: 'Big Fish', leader: 'Lider', day: 'Manager dnia' };
 const SPECIAL_ORDER = Object.keys(SPECIALS);
+// Rarity: 1 rare, 2 epic, 3 legendary. A card for a match that only one manager got is a "unikat" and goes one step up.
+const RARITY = { nine: 3, killer: 2, fish: 1, leader: 2, day: 1 }, RARITY_NAMES = ['', 'Rzadka', 'Epicka', 'Legendarna'];
+const matchCard = ev => 'pid' in ev;
+/** How many managers hold the same card (the same match side). */
+const cardCopies = ev => Object.values(S.cards || {}).filter(list => list.some(c => sameEv(c, ev))).length;
+const cardUnique = ev => matchCard(ev) && cardCopies(ev) === 1 && S.standings.filter(s => s.hasSquad).length > 1;
+const cardRarity = ev => Math.min(3, RARITY[ev.k] + (cardUnique(ev) ? 1 : 0));
+// Outlines of a card (fractions of its box): the shield of the usual card, the plate of a special one. For the page and the picture.
+const SHAPES = { shield: [[0, .05], [.11, 0], [.89, 0], [1, .05], [1, .84], [.5, 1], [0, .84]], plate: [[.09, 0], [.91, 0], [1, .06], [1, .94], [.91, 1], [.09, 1], [0, .94], [0, .06]] };
+const shapeCss = name => `polygon(${SHAPES[name].map(([x, y]) => `${+(x * 100).toFixed(2)}% ${+(y * 100).toFixed(2)}%`).join(',')})`;
+const SPARKS = [[30, 128, 7], [232, 172, 6], [40, 210, 5], [222, 214, 4], [110, 98, 4], [152, 104, 3], [18, 170, 3], [244, 128, 3], [70, 222, 3]];
+/** The pattern behind the hero of a special card as SVG paths in the card's 260 x 392 box (the page and the picture draw the same ones). */
+function cardMotif(kind, rar) {
+  const cx = 130, cy = 164, f = n => +n.toFixed(1);
+  const at = (a, r) => `${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`;
+  const ring = r => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  const rays = n => Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n, w = Math.PI / n / 2; return `M${cx} ${cy}L${at(a - w, 420)}L${at(a + w, 420)}Z`; }).join('');
+  let fill = '', stroke = '';
+  if (kind === 'day') fill = rays(12);
+  else if (kind === 'leader') fill = rays(18);
+  else if (kind === 'fish') stroke = [68, 82, 98, 116, 136, 158, 182, 208, 236, 266, 298].map(ring).join('');
+  else if (kind === 'killer') stroke = Array.from({ length: 22 }, (_, i) => `M${-300 + i * 26} 392L${-70 + i * 26} 0`).join('');
+  else { fill = rays(9); stroke = [66, 150, 236].map(ring).join(''); }
+  const spark = SPARKS.slice(0, rar === 3 ? 9 : rar === 2 ? 5 : 0).map(([x, y, r]) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`).join('');
+  const inner = rar > 1 ? SHAPES.plate.map(([x, y], i) => `${i ? 'L' : 'M'}${f(130 + (x - .5) * 260 * .925)} ${f(196 + (y - .5) * 392 * .95)}`).join('') + 'Z' : '';
+  return { fill, stroke, spark, inner };
+}
 const finalDone = () => S.matches.some(m => m.round === 7 && m.done);
 /** Every special card a user has earned (stored by the API), the newest first. */
 const cardCollection = uid => [...(S.cards?.[uid] || [])].sort((a, b) => b.day.localeCompare(a.day) || SPECIAL_ORDER.indexOf(a.k) - SPECIAL_ORDER.indexOf(b.k));
@@ -1912,20 +1960,31 @@ const sheetEv = u => deckList(u)[deckOpen(u) ? Math.min(ui.deck.idx, deckList(u)
 /** Everything a card shows, for the page and for the picture. */
 function cardModel(u, ev) {
   const st = cardStats(u);
-  let tier = cardTier(u);
-  let label = u.rank === 1 ? 'Lider' : u.rank <= 3 ? 'Podium' : tier === 'joke' ? 'Ostatni' : 'Miejsce';
+  const last = isLast(u);
+  let tier = cardTier(u), sp = null;
+  let label = u.rank === 1 ? 'Lider' : u.rank <= 3 ? 'Podium' : last ? 'Ostatni' : 'Miejsce';
   let foot = '#' + String(u.rank).padStart(2, '0'), line = '', caption = u.rank === 1 ? 'Lider ligi' : `${u.rank}. miejsce w lidze`;
   let cells = [[`${st.won}/${st.played}`, 'Wygrane'], [st.record == null ? '–' : signed(st.record), 'Rekord'], [fmtPts(st.cap), 'Kapitan'],
     [st.alive == null ? '?' : `${st.alive}/${st.size}`, 'W grze'], [st.t180, '180-tki'], [st.co170, '170-tki']];
   if (ev) {
-    tier = ev.k; label = SPECIALS[ev.k]; foot = 'Karta specjalna';
+    const rar = cardRarity(ev), date = [dayShort(ev.day), 'Data'];
+    tier = ev.k; label = RARITY_NAMES[rar]; foot = 'Karta specjalna';
+    sp = { rar, title: SPECIALS[ev.k], hero: null, role: '', unique: false, crown: false };
     if (ev.k === 'day') {
-      line = dayLong(ev.day); caption = `Gracz dnia · ${line}`;
-      cells = [[signed(ev.pts), 'Tego dnia'], [`${ev.won}/${ev.played}`, 'Wygrane'], [ev.t180, '180-tki']];
+      line = dayLong(ev.day); caption = `Manager dnia · ${line}`;
+      sp.big = signed(ev.pts); sp.bigLabel = 'pkt dnia';
+      cells = [[`${ev.won}/${ev.played}`, 'Wygrane'], [ev.t180, '180-tki'], date];
+    } else if (ev.k === 'leader') {
+      line = `Pierwszy raz · ${dayLong(ev.day)}`; caption = `Lider ligi · ${dayLong(ev.day)}`;
+      sp.big = '1'; sp.bigLabel = 'miejsce'; sp.crown = true;
+      cells = [[fmtPts(ev.pts), 'Punkty'], [signed(ev.lead), 'Przewaga'], [seriesOf(u.id).rank.filter(r => r === 1).length, 'Dni liderem']];
     } else {
+      const n = cardCopies(ev), all = S.standings.filter(s => s.hasSquad).length;
       line = `${shortName(ev.pid)} · ${S.rounds[ev.round].name}`; caption = `${SPECIALS[ev.k]} · ${shortName(ev.pid)}`;
-      const third = ev.k === 'nine' ? ['9', 'Lotek'] : ev.k === 'fish' ? ['170', 'Checkout'] : [`nr ${ev.seed}`, 'Pokonany'];
-      cells = [[`${ev.own}:${ev.their}`, 'Wynik'], [signed(ev.pts), 'Punkty'], third];
+      [sp.big, sp.bigLabel] = ev.k === 'nine' ? ['9', 'lotek'] : ev.k === 'fish' ? ['170', 'checkout'] : [`#${ev.seed}`, 'pokonany'];
+      sp.hero = ev.pid; sp.role = ev.role || ''; sp.unique = cardUnique(ev);
+      foot = sp.unique ? `Unikat · 1 z ${all}` : `Nakład ${n} z ${all}`;
+      cells = [[`${ev.own}:${ev.their}`, 'Wynik'], [signed(ev.pts), 'Punkty'], date];
     }
   } else if (finalDone() && u.hasSquad) {
     foot = 'Finał';
@@ -1934,23 +1993,40 @@ function cardModel(u, ev) {
       tier = 'champ'; label = 'Mistrz'; line = 'Mistrz ligi 2026/27'; caption = line;
       cells = [[signed(u.total - (second ? second.total : 0)), 'Nad drugim'], [seriesOf(u.id).rank.filter(r => r === 1).length, 'Dni liderem'], cells[1], cells[0], cells[4], [signed(u.champBonus || 0), 'Typ mistrza']];
     } else {
-      label = u.rank === 2 ? 'Wicemistrz' : u.rank === 3 ? '3. miejsce' : tier === 'joke' ? 'Latarnia' : 'Miejsce';
-      caption = u.rank === 2 ? 'Wicemistrz ligi 2026/27' : tier === 'joke' ? 'Czerwona latarnia 2026/27' : `${u.rank}. miejsce · finał 2026/27`;
+      label = u.rank === 2 ? 'Wicemistrz' : u.rank === 3 ? '3. miejsce' : last ? 'Latarnia' : 'Miejsce';
+      caption = u.rank === 2 ? 'Wicemistrz ligi 2026/27' : last ? 'Czerwona latarnia 2026/27' : `${u.rank}. miejsce · finał 2026/27`;
     }
   }
-  return { tier, label, foot, line, cells, caption, pts: fmtPts(u.total), total: u.total, rank: u.rank, name: u.name, avatar: u.avatar };
+  const foots = sp ? [`MŚ 26/27 · ${u.name}`, foot] : ['MŚ 26/27', foot];
+  return { tier, label, foots, line, cells, caption, sp, title: sp ? sp.title : u.name, pts: fmtPts(u.total), total: u.total, rank: u.rank, name: u.name, avatar: u.avatar };
 }
 const CROWN = 'M4 26 2 8l10 8L22 3l10 13 10-8-2 18z';
 function fifaCard(u, ev, attrs = '') {
-  const M = cardModel(u, ev), T = TIERS[M.tier];
-  return `<div class="fcard ${M.tier}${ui.cardIn && !attrs.includes('deck-pick') ? ' in' : ''}" ${attrs} style="${tierVars(M.tier)}" data-total="${u.total}" role="img" aria-label="Karta gracza ${esc(u.name)}: ${M.pts} pkt, ${u.rank}. miejsce${ev ? `, karta specjalna ${SPECIALS[ev.k]}` : ''}"><div class="fk">
-    <i class="fk-board"></i>${T.holo ? '<i class="fk-holo"></i>' : ''}${M.tier === 'champ' ? `<svg class="fk-crown" width="44" height="30" viewBox="0 0 44 30" fill="none" stroke="#ffe08a" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="${CROWN}"/></svg>` : ''}
+  const M = cardModel(u, ev), T = TIERS[M.tier], X = M.sp;
+  const cls = `fcard ${M.tier}${X ? ` sp r${X.rar}${X.crown ? ' crown' : ''}` : ''}${ui.cardIn && !attrs.includes('deck-pick') ? ' in' : ''}`;
+  const crown = top => `<svg class="fk-crown" width="44" height="30" viewBox="0 0 44 30" fill="none" stroke="${top}" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="${CROWN}"/></svg>`;
+  const open = `<div class="${cls}" ${attrs} style="${tierVars(M.tier)}${X ? `;--shape:${shapeCss('plate')}` : ''}" data-total="${u.total}" role="img" aria-label="Karta gracza ${esc(u.name)}: ${M.pts} pkt, ${u.rank}. miejsce${ev ? `, karta specjalna ${SPECIALS[ev.k]}, ${RARITY_NAMES[X.rar].toLowerCase()}` : ''}"><div class="fk">`;
+  const nameLen = [...M.title].length, nameSize = nameLen <= 13 ? 30 : nameLen <= 16 ? 25 : nameLen <= 20 ? 20 : 17;
+  const bot = `<div class="fk-bot">${M.line ? `<div class="fk-ev">${esc(M.line)}</div>` : ''}<div class="fc-name"${nameSize < 30 ? ` style="font-size:${nameSize}px"` : ''}>${esc(M.title)}</div>
+      <div class="fk-stats">${M.cells.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div></div>
+    <div class="fk-foot">${M.foots.map(t => `<span>${esc(t.toUpperCase())}</span>`).join('')}</div><i class="fc-shine"></i></div></div>`;
+  if (!X) return `${open}
+    <i class="fk-board"></i>${T.holo ? '<i class="fk-holo"></i>' : ''}${M.tier === 'champ' ? crown('#ffe08a') : ''}
     <div class="fk-brand">FANTASY DART</div>
     <div class="fk-top"><div class="fk-pts"><b class="${M.pts.length > 3 ? 'long' : ''}">${M.pts}</b><span>PKT</span></div><div class="fk-rank"><b>${M.rank}</b><span>${M.label}</span></div></div>
     <div class="fc-av">${av(u.avatar)}</div>
-    <div class="fk-bot">${M.line ? `<div class="fk-ev">${esc(M.line)}</div>` : ''}<div class="fc-name">${esc(u.name)}</div>
-      <div class="fk-stats">${M.cells.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div></div>
-    <div class="fk-foot"><span>MŚ 26/27</span><span>${M.foot.toUpperCase()}</span></div><i class="fc-shine"></i></div></div>`;
+    ${bot}`;
+  const mo = cardMotif(M.tier, X.rar);
+  const motif = `<svg class="fk-motif" viewBox="0 0 260 392" aria-hidden="true">${mo.fill ? `<path d="${mo.fill}" fill="#fff" fill-opacity=".1"/>` : ''}${mo.stroke ? `<path d="${mo.stroke}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/>` : ''}${mo.inner ? `<path d="${mo.inner}" fill="none" stroke="#fff" stroke-opacity=".4"/>` : ''}${mo.spark ? `<path class="fk-spark" d="${mo.spark}" fill="#fff"/>` : ''}</svg>`;
+  const hero = X.hero
+    ? `<div class="fs-hero"><span class="fs-ph">${face({ ...P(X.hero), out: false })}</span>${X.role ? `<i class="fs-role ${X.role}">${X.role.toUpperCase()}</i>` : ''}${X.unique ? '<i class="fs-uniq">UNIKAT</i>' : ''}<span class="fs-own">${av(u.avatar)}</span></div>`
+    : `<div class="fs-hero">${X.crown ? crown('#ffffff') : ''}<div class="fc-av">${av(u.avatar)}</div></div>`;
+  return `${open}
+    ${motif}${X.rar > 1 ? '<i class="fk-holo"></i>' : ''}
+    <div class="fk-brand">FANTASY DART</div>
+    <div class="fk-top"><div class="fk-pts"><b class="${X.big.length > 3 ? 'long' : ''}">${X.big}</b><span>${X.bigLabel}</span></div><div class="fk-rank"><b class="gems">${[1, 2, 3].map(i => `<i${i > X.rar ? ' class="off"' : ''}></i>`).join('')}</b><span>${M.label}</span></div></div>
+    ${hero}
+    ${bot}`;
 }
 /** The card of the start screen: points, place, avatar and name only. */
 function miniCard(M) {
@@ -1963,7 +2039,8 @@ const CLOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" s
 /** One line about a card of the carousel: what it is and, for the current special card, how long it stays on top. */
 function cardCaption(u, ev) {
   if (!ev) return '<b>Zwykła karta</b><span class="muted">miejsce i liczby na dziś</span>';
-  const act = activeSpecial(u.id), what = ev.k === 'day' ? dayLong(ev.day) : `${shortName(ev.pid)} · ${S.rounds[ev.round].name}`;
+  const act = activeSpecial(u.id), rar = `${RARITY_NAMES[cardRarity(ev)]}${cardUnique(ev) ? ' · unikat' : ''} · `;
+  const what = rar + (ev.k === 'day' ? dayLong(ev.day) : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : `${shortName(ev.pid)} · ${S.rounds[ev.round].name}`);
   const last = S.timeline.days.length ? S.timeline.days[S.timeline.days.length - 1].key : null;
   return `<b>${SPECIALS[ev.k]}</b><span class="muted">${esc(what)}</span>${sameEv(ev, act) ? `<span class="fk-pill">${CLOCK_SVG}${ev.day === last ? 'do końca następnego dnia meczowego' : 'ostatni dzień'}</span>` : ''}`;
 }
@@ -1998,11 +2075,11 @@ document.addEventListener('scroll', e => {
 const FONT_BC = "'Barlow Condensed','Arial Narrow',system-ui,sans-serif", FONT_UI = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const FONT_EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
 const clear = 'rgba(0,0,0,0)';
-function drawCard(ctx, M, x0, y0, k, pic) {
-  const T = TIERS[M.tier], W = 260, H = 392;
+function drawCard(ctx, M, x0, y0, k, pics = {}) {
+  const T = TIERS[M.tier], W = 260, H = 392, X = M.sp, pic = pics.av;
   const shape = (kx = 1, ky = 1) => {
     ctx.beginPath();
-    [[0, .05], [.11, 0], [.89, 0], [1, .05], [1, .84], [.5, 1], [0, .84]].forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](W / 2 + (px - .5) * W * kx, H / 2 + (py - .5) * H * ky));
+    SHAPES[X ? 'plate' : 'shield'].forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](W / 2 + (px - .5) * W * kx, H / 2 + (py - .5) * H * ky));
     ctx.closePath();
   };
   const spaced = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
@@ -2012,7 +2089,8 @@ function drawCard(ctx, M, x0, y0, k, pic) {
   // frame
   ctx.save(); ctx.shadowColor = T.glow; ctx.shadowBlur = 46 * k; shape();
   let fr;
-  if (M.tier === 'champ' && ctx.createConicGradient) { fr = ctx.createConicGradient(0, W / 2, H / 2); T.frame.forEach((c, i, a) => fr.addColorStop(i / (a.length - 1), c)); }
+  const turn = M.tier === 'champ' ? T.frame : X && X.rar === 3 ? [...T.frame, T.frame[0]] : null;
+  if (turn && ctx.createConicGradient) { fr = ctx.createConicGradient(0, W / 2, H / 2); turn.forEach((c, i, a) => fr.addColorStop(i / (a.length - 1), c)); }
   else { fr = ctx.createLinearGradient(0, 0, W, H); [0, .42, .68, 1].forEach((p, i) => fr.addColorStop(p, T.frame[i])); }
   ctx.fillStyle = fr; ctx.fill(); ctx.restore();
   // body
@@ -2020,6 +2098,16 @@ function drawCard(ctx, M, x0, y0, k, pic) {
   if (Array.isArray(T.base)) { const g = ctx.createLinearGradient(W * .35, 0, W * .65, H); g.addColorStop(0, T.base[0]); g.addColorStop(.52, T.base[1]); g.addColorStop(1, T.base[2]); ctx.fillStyle = g; } else ctx.fillStyle = T.base;
   ctx.fillRect(0, 0, W, H);
   for (const [cx, cy, r, c] of [[W * .85, 0, W * .95, T.a1], [0, H, W * .9, T.a2]]) { const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, c); g.addColorStop(.7, clear); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  if (X) {
+    // the pattern of a special card, the same paths as on the page
+    const mo = cardMotif(M.tier, X.rar);
+    ctx.save(); ctx.fillStyle = ctx.strokeStyle = '#fff';
+    if (mo.fill) { ctx.globalAlpha = .1; ctx.fill(new Path2D(mo.fill)); }
+    if (mo.stroke) { ctx.globalAlpha = .22; ctx.lineWidth = 1.2; ctx.stroke(new Path2D(mo.stroke)); }
+    if (mo.inner) { ctx.globalAlpha = .4; ctx.lineWidth = 1; ctx.stroke(new Path2D(mo.inner)); }
+    if (mo.spark) { ctx.globalAlpha = .9; ctx.fill(new Path2D(mo.spark)); }
+    ctx.restore();
+  } else {
   // dartboard: rings, wires, every other field of the treble and the double ring
   ctx.save(); ctx.translate(130, 161); ctx.strokeStyle = ctx.fillStyle = T.ink; const R = 200, ang = i => ((i * 18 - 9 - 90) * Math.PI) / 180;
   ctx.globalAlpha = .3; ctx.lineWidth = 1;
@@ -2029,29 +2117,40 @@ function drawCard(ctx, M, x0, y0, k, pic) {
   ctx.globalAlpha = .11;
   for (let i = 0; i < 20; i += 2) for (const [r1, r2] of [[.507, .572], [.867, .933]]) { ctx.beginPath(); ctx.arc(0, 0, r2 * R, ang(i), ang(i + 1)); ctx.arc(0, 0, r1 * R, ang(i + 1), ang(i), true); ctx.closePath(); ctx.fill(); }
   ctx.restore();
-  if (T.holo) {
-    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .55; const g = ctx.createLinearGradient(0, H * .15, W, H * .75);
+  }
+  if (T.holo || (X && X.rar > 1)) {
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = X && X.rar === 2 ? .32 : .55; const g = ctx.createLinearGradient(0, H * .15, W, H * .75);
     ['rgba(255,0,128,.16)', 'rgba(255,220,0,.16)', 'rgba(0,200,255,.16)'].forEach((c, i) => { for (let n = 0; n < 3; n++) g.addColorStop(Math.min(1, (n * 3 + i) / 8.5), c); });
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
   const gl = ctx.createLinearGradient(0, H * .25, W, H * .6); gl.addColorStop(.28, clear); gl.addColorStop(.44, 'rgba(255,255,255,.12)'); gl.addColorStop(.58, clear);
   ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
-  // top: the league, points, place
+  // top: the league, the big number (points, or what the special card is for), the place or the rarity
   text('FANTASY DART', 131, 20.5, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.7)', 'center', 1.7);
-  const ptsFont = `800 ${M.pts.length > 3 ? 52 : 68}px ${FONT_BC}`;
-  text(M.pts, 22, 82, ptsFont, T.ink);
-  ctx.font = ptsFont; const pw = ctx.measureText(M.pts).width;
-  text('PKT', 27 + pw, 82, `700 15px ${FONT_BC}`, T.ink, 'left', 1.5);
-  ctx.font = `800 24px ${FONT_BC}`; const cw = Math.max(34, ctx.measureText(String(M.rank)).width + 12);
-  rrect(238 - cw, 32, cw, 34, 10); ctx.fillStyle = T.ink; ctx.fill();
-  text(String(M.rank), 238 - cw / 2, 57.5, `800 24px ${FONT_BC}`, '#0b0d10', 'center');
+  const big = X ? X.big : M.pts, ptsFont = `800 ${big.length > 3 ? 52 : 68}px ${FONT_BC}`;
+  text(big, 22, 82, ptsFont, T.ink);
+  if (X) {
+    text(X.bigLabel.toUpperCase(), 22, 101.5, `700 12px ${FONT_BC}`, T.ink, 'left', 1.7);
+    rrect(179, 32, 59, 34, 10); ctx.fillStyle = T.ink; ctx.fill();
+    [0, 1, 2].forEach(i => {
+      const gx = 193.5 + i * 15, r = 6.36;
+      ctx.beginPath(); ctx.moveTo(gx, 49 - r); ctx.lineTo(gx + r, 49); ctx.lineTo(gx, 49 + r); ctx.lineTo(gx - r, 49); ctx.closePath();
+      if (i < X.rar) { ctx.fillStyle = '#0b0d10'; ctx.fill(); } else { ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(11,13,16,.45)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); }
+    });
+  } else {
+    ctx.font = ptsFont; const pw = ctx.measureText(M.pts).width;
+    text('PKT', 27 + pw, 82, `700 15px ${FONT_BC}`, T.ink, 'left', 1.5);
+    ctx.font = `800 24px ${FONT_BC}`; const cw = Math.max(34, ctx.measureText(String(M.rank)).width + 12);
+    rrect(238 - cw, 32, cw, 34, 10); ctx.fillStyle = T.ink; ctx.fill();
+    text(String(M.rank), 238 - cw / 2, 57.5, `800 24px ${FONT_BC}`, '#0b0d10', 'center');
+  }
   text(M.label.toUpperCase(), 238, 82, `700 12px ${FONT_BC}`, T.ink, 'right', 1.7);
   // panel: the event, the name, the numbers
-  const rows = Math.ceil(M.cells.length / 3), ph = 10 + (M.line ? 14.5 : 0) + 30 + 17 + rows * 32 + (rows - 1) * 7 + 9, pt = 322 - ph;
+  const pb = X ? 339 : 322, rows = Math.ceil(M.cells.length / 3), ph = 10 + (M.line ? 14.5 : 0) + 30 + 17 + rows * 32 + (rows - 1) * 7 + 9, pt = pb - ph;
   rrect(22, pt, 216, ph, 16); ctx.fillStyle = 'rgba(8,10,13,.62)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1; ctx.stroke();
   let y = pt + 10;
   if (M.line) { text(M.line.toUpperCase(), 32, y + 9, `700 10.5px ${FONT_UI}`, T.ink, 'left', .5); y += 14.5; }
-  let nf = 30; const name = M.name.toUpperCase();
+  let nf = 30; const name = M.title.toUpperCase();
   do { ctx.font = `800 ${nf}px ${FONT_BC}`; } while (ctx.measureText(name).width > 194 && --nf > 14);
   text(name, 32, y + 15 + nf * .34, `800 ${nf}px ${FONT_BC}`, '#f5f6f8', 'left', nf * .02); y += 38;
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(32, y, 196, 1); y += 9;
@@ -2060,34 +2159,62 @@ function drawCard(ctx, M, x0, y0, k, pic) {
     text(String(v), cx, cy + 17.5, `700 21px ${FONT_BC}`, '#f5f6f8');
     text(l.toUpperCase(), cx, cy + 30.5, `700 8.5px ${FONT_UI}`, '#b4bcc6', 'left', .5);
   });
-  // avatar (and the crown of the champion)
-  const champ = M.tier === 'champ', ay = (90 + pt) / 2 + (champ ? 12 : 1), as = champ ? 60 : 72;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10 * k; ctx.shadowOffsetY = 8 * k; ctx.textBaseline = 'middle';
-  const em = EMOTES[M.avatar];
-  if (M.avatar === '80') text('80', 130, ay, `italic 800 ${as * .82}px ${FONT_UI}`, '#ff4b4b', 'center');
-  else if (em && em.photo && pic) { ctx.beginPath(); ctx.arc(130, ay, as / 2, 0, Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowColor = clear; ctx.save(); ctx.clip(); ctx.drawImage(pic, 130 - as / 2, ay - as / 2, as, as); ctx.restore(); }
-  else if (em && em.text) {
-    rrect(130 - as / 2, ay - as / 2, as, as, as * .22); ctx.fillStyle = em.cls === 't26' ? '#2a2f3a' : em.cls === 't170' ? '#0b4f8a' : '#b00020'; ctx.fill(); ctx.shadowColor = clear;
-    text(em.text, 130, ay + 2, `900 ${as * .5}px Impact,'Arial Black',${FONT_UI}`, em.cls === 't26' ? '#aab4c8' : em.cls === 't170' ? '#ffffff' : '#ffe14d', 'center');
-  } else text(M.avatar, 130, ay + as * .06, `${as}px ${FONT_EMOJI}`, '#000', 'center');
-  ctx.restore();
-  if (champ) { ctx.save(); ctx.translate(108, 84); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(CROWN)); ctx.restore(); }
-  // foot, in the tip
-  text('MŚ 26/27', 130.5, 338, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.6)', 'center', 1);
-  text(M.foot.toUpperCase(), 130.5, 352.5, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.6)', 'center', 1);
+  /** The user's avatar around a point: the "80", a photo, a text emote or an emoji. */
+  const avatar = (cx, cy, as) => {
+    const em = EMOTES[M.avatar]; ctx.textBaseline = 'middle';
+    if (M.avatar === '80') text('80', cx, cy, `italic 800 ${as * .82}px ${FONT_UI}`, '#ff4b4b', 'center');
+    else if (em && em.photo && pic) { ctx.beginPath(); ctx.arc(cx, cy, as / 2, 0, Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowColor = clear; ctx.save(); ctx.clip(); ctx.drawImage(pic, cx - as / 2, cy - as / 2, as, as); ctx.restore(); }
+    else if (em && em.text) {
+      rrect(cx - as / 2, cy - as / 2, as, as, as * .22); ctx.fillStyle = em.cls === 't26' ? '#2a2f3a' : em.cls === 't170' ? '#0b4f8a' : '#b00020'; ctx.fill(); ctx.shadowColor = clear;
+      text(em.text, cx, cy + as * .03, `900 ${as * .5}px Impact,'Arial Black',${FONT_UI}`, em.cls === 't26' ? '#aab4c8' : em.cls === 't170' ? '#ffffff' : '#ffe14d', 'center');
+    } else text(M.avatar, cx, cy + as * .06, `${as}px ${FONT_EMOJI}`, '#000', 'center');
+    ctx.textBaseline = 'alphabetic';
+  };
+  const disc = (cx, cy, r) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.closePath(); };
+  const shadow = (blur, dy) => { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = blur * k; ctx.shadowOffsetY = dy * k; };
+  if (X && X.hero) {
+    // the darts player in a ring, the role he had, the "unikat" stamp, the owner's avatar
+    const hy = (102 + pt) / 2, p = P(X.hero), hp = pics.hero;
+    ctx.save(); shadow(18, 8); disc(130, hy, 56); const rg = ctx.createLinearGradient(74, hy - 56, 186, hy + 56); [0, .42, .68, 1].forEach((q, i) => rg.addColorStop(q, T.frame[i])); ctx.fillStyle = rg; ctx.fill(); ctx.restore();
+    ctx.save(); disc(130, hy, 52); ctx.fillStyle = '#1a1e25'; ctx.fill(); ctx.clip();
+    if (hp) { const sc = Math.max(104 / hp.width, 104 / hp.height), w = hp.width * sc, h = hp.height * sc; ctx.drawImage(hp, 130 - w / 2, hy - 52 - (h - 104) * .15, w, h); }
+    else { ctx.textBaseline = 'middle'; text(initials(p.name), 130, hy + 2, `700 34px ${FONT_UI}`, '#dfe6ee', 'center'); ctx.textBaseline = 'alphabetic'; }
+    ctx.restore();
+    if (X.role) {
+      const cap = X.role === 'c', ry = hy - 44;
+      disc(86, ry, 17); ctx.fillStyle = 'rgba(8,10,13,.75)'; ctx.fill();
+      disc(86, ry, 15); const g = ctx.createLinearGradient(71, ry - 15, 101, ry + 15); g.addColorStop(0, cap ? '#fff1b8' : '#ffffff'); g.addColorStop(1, cap ? '#e0a81f' : '#9fb0c4'); ctx.fillStyle = g; ctx.fill();
+      text(X.role.toUpperCase(), 86, ry + 6, `800 17px ${FONT_BC}`, cap ? '#2a1c00' : '#1b2530', 'center');
+    }
+    if (X.unique) {
+      ctx.save(); ctx.translate(203, hy - 48); ctx.rotate(10 * Math.PI / 180);
+      ctx.font = `800 11px ${FONT_BC}`; spaced(1.76); const tw = ctx.measureText('UNIKAT').width; spaced(0);
+      rrect(-tw / 2 - 8, -9.5, tw + 16, 19, 5); ctx.fillStyle = 'rgba(8,10,13,.4)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      text('UNIKAT', 1, 4, `800 11px ${FONT_BC}`, '#fff', 'center', 1.76); ctx.restore();
+    }
+    disc(172, hy + 40, 20); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
+    ctx.save(); disc(172, hy + 40, 18); ctx.fillStyle = '#0b0d10'; ctx.fill(); ctx.clip(); avatar(172, hy + 40, 21); ctx.restore();
+  } else {
+    // avatar (and the crown of the champion or of the leader's card)
+    const crown = M.tier === 'champ' || (X && X.crown), top = X ? 102 : 90, ay = (top + pt) / 2 + (crown ? 12 : 1), as = crown ? 60 : 72;
+    ctx.save(); shadow(10, 8); avatar(130, ay, as); ctx.restore();
+    if (crown) { ctx.save(); ctx.translate(108, X ? 104 : 84); ctx.strokeStyle = X ? '#ffffff' : '#ffe08a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(CROWN)); ctx.restore(); }
+  }
+  // foot: in the tip of the shield, under the panel of a plate
+  M.foots.forEach((t, i) => text(t.toUpperCase(), 130.5, pb + 16 + i * 14.5, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.6)', 'center', 1));
   ctx.restore(); ctx.restore();
 }
 // Picture sizes: [width, height, card width, card top, caption baseline (0 = none), caption size].
 const SHARE_FMT = { story: [1080, 1920, 700, 380, 1610, 92], post: [1080, 1350, 590, 120, 1150, 76], card: [1080, 1500, 900, 72, 0, 0] };
 const SHARE_NAMES = [['story', 'Story 9:16'], ['post', 'Post 4:5'], ['card', 'Sama karta']];
-function composeShare(M, fmt, pic) {
+function composeShare(M, fmt, pics) {
   const [W, H, cw, cy, capY, capSize] = SHARE_FMT[fmt], T = TIERS[M.tier], k = cw / 260, ch = 392 * k;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#0b0d10'; ctx.fillRect(0, 0, W, H);
   const g = ctx.createRadialGradient(W / 2, cy + ch * .45, 0, W / 2, cy + ch * .45, W * .8); g.addColorStop(0, T.glow); g.addColorStop(1, clear);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  drawCard(ctx, M, (W - cw) / 2, cy, k, pic);
+  drawCard(ctx, M, (W - cw) / 2, cy, k, pics);
   if (capY) {
     const sp = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
     ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#c3cad3'; ctx.font = `700 34px ${FONT_BC}`; sp(6);
@@ -2101,14 +2228,16 @@ function composeShare(M, fmt, pic) {
   return cv;
 }
 let share = null;            // the open "share the card" sheet: { uid, ev, fmt, url, file }
-const loadPic = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+/** A picture for the canvas; one from another site is asked for with CORS (else the canvas could not be saved), null when it does not load. */
+const loadPic = (src, cors) => new Promise(res => { const im = new Image(); if (cors) { im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; } im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 async function buildShare() {
   const job = share, u = userById(job.uid);
   if (!u) return;
   const M = cardModel(u, job.ev), em = EMOTES[M.avatar];
   try { await Promise.all([document.fonts.load(`800 68px 'Barlow Condensed'`), document.fonts.load(`700 21px 'Barlow Condensed'`)]); } catch {}
-  const pic = em && em.photo ? await loadPic(em.photo) : null;
-  const fmt = job.fmt, blob = await new Promise(res => composeShare(M, fmt, pic).toBlob(res, 'image/jpeg', .92));
+  const heroImg = M.sp && M.sp.hero ? P(M.sp.hero).img : null;
+  const [avPic, heroPic] = await Promise.all([em && em.photo ? loadPic(em.photo) : null, heroImg ? loadPic(heroImg, true) : null]);
+  const fmt = job.fmt, blob = await new Promise(res => composeShare(M, fmt, { av: avPic, hero: heroPic }).toBlob(res, 'image/jpeg', .92));
   if (share !== job || job.fmt !== fmt || !blob) return;
   if (job.url) URL.revokeObjectURL(job.url);
   const slug = u.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gracz';
@@ -2180,7 +2309,7 @@ document.addEventListener('pointermove', e => {
 }));
 const SHARE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 const LOCK_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const SLOT_GLYPH = { nine: '9', fish: '170', killer: '⚔', day: '★' };
+const SLOT_GLYPH = { nine: '9', fish: '170', killer: '⚔', leader: '1', day: '★' };
 /** When a user was last on the page: "5 min temu", "3 godz. temu", "wczoraj 21:40", "sob., 12 gru". */
 function seenAgo(iso) {
   const t = Date.parse(iso || ''), now = Date.now();

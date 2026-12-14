@@ -131,7 +131,7 @@ describe('messages', () => {
       { id: 2, name: 'Ola', rank: 2, prevRank: 1, gain: 19, total: 90 },
     ]);
     expect(msgs[2].body).toBe('Jesteś 2. (▼1), +19 pkt. Manager dnia: Kuba +41');
-    expect(msgs[1].body).toBe('Jesteś 1. (▲1), +41 pkt. Manager dnia: Ty +41 — masz kartę specjalną Gracz dnia ✨');
+    expect(msgs[1].body).toBe('Jesteś 1. (▲1), +41 pkt. Manager dnia: Ty +41 — masz kartę specjalną Manager dnia ✨');
   });
 
   it('window opened', () => {

@@ -366,12 +366,13 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
-export const CARD_KINDS = ['nine', 'fish', 'killer', 'day'];
+export const CARD_KINDS = ['nine', 'killer', 'fish', 'leader', 'day'];
 /**
  * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
  * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. A finished match day
- * (its key is before the day of `now`) gives one to its manager. `ref` names the match side or the day, so a card
- * is stored once; `data` is a snapshot the page draws the card from.
+ * (its key is before the day of `now`) gives one to its manager, and the first one a user ends in the first place gives
+ * him the leader's card (once). `ref` names the match side, the day or just 'leader', so a card is stored once; `data` is
+ * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
 export function specialCards({ matches, timeline, playersById, now }) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
@@ -385,7 +386,7 @@ export function specialCards({ matches, timeline, playersById, now }) {
     if (st.nine > 0) kinds.push('nine');
     if (st.co170 > 0) kinds.push('fish');
     if (m.winner === c.pid && ['out', 'long', 'deb'].includes(playersById[c.pid]?.cat) && seed && seed <= 8) kinds.push('killer');
-    const data = { mid: m.id, pid: c.pid, opp, round: m.round, own: side === 1 ? m.s1 : m.s2, their: side === 1 ? m.s2 : m.s1, pts: c.pts, seed };
+    const data = { mid: m.id, pid: c.pid, opp, round: m.round, own: side === 1 ? m.s1 : m.s2, their: side === 1 ? m.s2 : m.s1, pts: c.pts, seed, role: c.role || '' };
     for (const kind of kinds) out.push({ user: c.user, kind, ref: `${m.id}:p${side}`, day: timeline.days[c.day].key, data });
   }
   timeline.days.forEach((d, i) => {
@@ -397,6 +398,12 @@ export function specialCards({ matches, timeline, playersById, now }) {
       out.push({ user, kind: 'day', ref: d.key, day: d.key, data: { pts: mg.pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 } });
     }
   });
+  for (const [id, s] of Object.entries(timeline.series)) {
+    const i = timeline.days.findIndex((d, k) => d.key < today && s.active[k] && s.rank[k] === 1 && s.cum[k] > 0);
+    if (i < 0) continue;
+    const rest = Object.entries(timeline.series).filter(([o, t]) => o !== id && t.active[i]).map(([, t]) => t.cum[i]);
+    out.push({ user: Number(id), kind: 'leader', ref: 'leader', day: timeline.days[i].key, data: { pts: s.cum[i], lead: rest.length ? s.cum[i] - Math.max(...rest) : 0, n: i + 1 } });
+  }
   return out;
 }
 

@@ -471,12 +471,18 @@ describe('special cards', () => {
     const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: { [matchId(1, 0)]: '2026-12-11T21:00:00Z' } });
     const sameDay = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') });
     expect(sameDay.map(c => `${c.user}:${c.kind}:${c.ref}`).sort()).toEqual(['1:fish:101:p1', '1:nine:101:p1']);
-    expect(sameDay[0].data).toMatchObject({ mid: 101, pid: first.p1, own: 3, their: 0, round: 1 });
+    expect(sameDay[0].data).toMatchObject({ mid: 101, pid: first.p1, own: 3, their: 0, round: 1, role: 'c' });
     expect(sameDay[0].day).toBe('2026-12-11');
     const nextDay = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-12T12:00:00Z') });
     const day = nextDay.find(c => c.kind === 'day');
     expect(day).toMatchObject({ user: 1, ref: '2026-12-11', data: { played: 1, won: 1, t180: 4 } });
     expect(day.data.pts).toBeGreaterThan(0);
     expect(nextDay.filter(c => c.kind === 'day').length).toBe(1);
+    // the leader's card: once, for the first finished day ended in the first place
+    expect(sameDay.some(c => c.kind === 'leader')).toBe(false);
+    const leaders = nextDay.filter(c => c.kind === 'leader');
+    expect(leaders.map(c => `${c.user}:${c.ref}:${c.day}`)).toEqual(['1:leader:2026-12-11']);
+    expect(leaders[0].data).toMatchObject({ pts: day.data.pts, n: 1 });
+    expect(leaders[0].data.lead).toBeGreaterThan(0);
   });
 });
