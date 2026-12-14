@@ -366,6 +366,40 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
+export const CARD_KINDS = ['nine', 'fish', 'killer', 'day'];
+/**
+ * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
+ * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. A finished match day
+ * (its key is before the day of `now`) gives one to its manager. `ref` names the match side or the day, so a card
+ * is stored once; `data` is a snapshot the page draws the card from.
+ */
+export function specialCards({ matches, timeline, playersById, now }) {
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  const recaps = dayRecaps(timeline, matches);
+  const today = dayKey(now);
+  const out = [];
+  for (const c of timeline.contribs) {
+    const m = byId[c.mid], side = m.p1 === c.pid ? 1 : 2, opp = side === 1 ? m.p2 : m.p1;
+    const st = m.stats?.[`p${side}`] || {}, seed = playersById[opp]?.seed || null;
+    const kinds = [];
+    if (st.nine > 0) kinds.push('nine');
+    if (st.co170 > 0) kinds.push('fish');
+    if (m.winner === c.pid && ['out', 'long', 'deb'].includes(playersById[c.pid]?.cat) && seed && seed <= 8) kinds.push('killer');
+    const data = { mid: m.id, pid: c.pid, opp, round: m.round, own: side === 1 ? m.s1 : m.s2, their: side === 1 ? m.s2 : m.s1, pts: c.pts, seed };
+    for (const kind of kinds) out.push({ user: c.user, kind, ref: `${m.id}:p${side}`, day: timeline.days[c.day].key, data });
+  }
+  timeline.days.forEach((d, i) => {
+    const mg = recaps[i].manager;
+    if (!(d.key < today) || !mg || !(mg.pts > 0)) return;
+    for (const user of mg.users) {
+      const mine = timeline.contribs.filter(c => c.day === i && c.user === user);
+      const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
+      out.push({ user, kind: 'day', ref: d.key, day: d.key, data: { pts: mg.pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 } });
+    }
+  });
+  return out;
+}
+
 export const BADGES = [
   { id: 'nine', name: 'Dziewiątka', tier: 'gold', glyph: '9', desc: 'Zawodnik z Twojego składu rzucił 9-dartera.' },
   { id: 'goldcap', name: 'Złoty kapitan', tier: 'gold', glyph: 'C', desc: 'Najwięcej punktów z kapitana w całej rundzie.' },

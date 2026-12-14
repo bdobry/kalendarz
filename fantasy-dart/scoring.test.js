@@ -5,6 +5,7 @@ import {
   eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
   championBonus, championEditable, championPickError, matchOwners, latestDayIds,
   matchDays, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, BADGES,
+  specialCards, leagueTimeline as cardsTimeline,
 } from './src/scoring.js';
 
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
@@ -458,5 +459,24 @@ describe('season story', () => {
     expect(w.league.chatty).toEqual({ users: [1], n: 50 });
     expect(w.league.unlucky).toMatchObject({ user: 3, losses: 1, neg: -6 });
     expect(w.league.messages).toBe(57);
+  });
+});
+
+describe('special cards', () => {
+  it('a nine-darter and a 170 for the owner, the manager of a finished day only', () => {
+    const first = data.r1[0];
+    const matches = buildMatches(data, { [matchId(1, 0)]: res(3, 0, { nine: 1, co170: 1, co100: 1, t180: 4 }) });
+    const users = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    const versionsByUser = { 1: [{ savedAt: '2026-01-01T00:00:00Z', picks: [first.p1], captain: first.p1, vice: 'x' }], 2: [{ savedAt: '2026-01-01T00:00:00Z', picks: [first.p2], captain: 'x', vice: 'y' }] };
+    const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: { [matchId(1, 0)]: '2026-12-11T21:00:00Z' } });
+    const sameDay = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') });
+    expect(sameDay.map(c => `${c.user}:${c.kind}:${c.ref}`).sort()).toEqual(['1:fish:101:p1', '1:nine:101:p1']);
+    expect(sameDay[0].data).toMatchObject({ mid: 101, pid: first.p1, own: 3, their: 0, round: 1 });
+    expect(sameDay[0].day).toBe('2026-12-11');
+    const nextDay = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-12T12:00:00Z') });
+    const day = nextDay.find(c => c.kind === 'day');
+    expect(day).toMatchObject({ user: 1, ref: '2026-12-11', data: { played: 1, won: 1, t180: 4 } });
+    expect(day.data.pts).toBeGreaterThan(0);
+    expect(nextDay.filter(c => c.kind === 'day').length).toBe(1);
   });
 });

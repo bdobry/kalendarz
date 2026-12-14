@@ -66,3 +66,14 @@ CREATE TABLE IF NOT EXISTS push_subs (
   last_ok TEXT,
   fails INTEGER NOT NULL DEFAULT 0
 );
+-- Special cards a user has earned (9-darter, 170, giant killer, manager of the day). Stored so they stay for good;
+-- (user_id, kind, ref) names one card: ref = "<matchId>:p1|p2" or the day key. data = JSON snapshot for drawing it.
+CREATE TABLE IF NOT EXISTS cards (
+  user_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  day TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, kind, ref)
+);

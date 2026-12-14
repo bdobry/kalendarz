@@ -4,7 +4,7 @@ import {
   CATS, ROUNDS, WINDOWS, POINTS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints,
   versionAt, scoreUser, eliminatedSet, openWindow, squadStatus, squadSaveError, rank,
   CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
-  leagueTimeline, dayRecaps, computeBadges, wrapUp, BADGES,
+  leagueTimeline, dayRecaps, computeBadges, wrapUp, BADGES, specialCards,
 } from './scoring.js';
 import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
 
@@ -98,7 +98,28 @@ async function loadLeague(env) {
   };
   const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
   const commentCounts = Object.fromEntries(counts.results.map(r => [r.user_id, r.n]));
-  return { users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), updatedAt, commentCounts };
+  // Special cards that were earned (stored, so a later correction of a result does not take one away). Its own query:
+  // a database without the table yet must not break the API.
+  let cards = [];
+  try { cards = (await env.DB.prepare('SELECT user_id, kind, ref, day, data, created_at FROM cards ORDER BY day, created_at').all()).results; } catch (err) { console.error('cards', err); }
+  return { cards, users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), updatedAt, commentCounts };
+}
+
+/** Stores the special cards earned so far; the ones already stored stay as they are. Returns how many were new. */
+async function syncCards(env, league, now) {
+  try {
+    const story = { users: league.users, versionsByUser: league.versions, matches: league.matches, champ: league.champ, openedAt: league.openedAt };
+    const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
+    const have = new Set((league.cards || []).map(c => `${c.user_id}|${c.kind}|${c.ref}`));
+    const fresh = specialCards({ matches: league.matches, timeline, playersById, now }).filter(c => !have.has(`${c.user}|${c.kind}|${c.ref}`));
+    if (!fresh.length) return 0;
+    const iso = new Date(now).toISOString();
+    await env.DB.batch([
+      ...fresh.map(c => env.DB.prepare('INSERT OR IGNORE INTO cards (user_id, kind, ref, day, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(c.user, c.kind, c.ref, c.day, JSON.stringify(c.data), iso)),
+      bumpRev(env),
+    ]);
+    return fresh.length;
+  } catch (err) { console.error('cards', err); return 0; }
 }
 
 function buildState(league, me, now) {
@@ -180,6 +201,7 @@ function buildState(league, me, now) {
     window: window && { id: window.id, after: window.after, closeAt: window.closeAt, transfers: window.transfers },
     players: data.players.map(p => ({ ...p, out: eliminated.has(p.id), pts: playerPts[p.id] || 0 })),
     matches: outMatches, standings, me: meOut,
+    cards: (league.cards || []).reduce((by, c) => { (by[c.user_id] ||= []).push({ k: c.kind, ref: c.ref, day: c.day, at: c.created_at, ...JSON.parse(c.data) }); return by; }, {}),
     rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT, chatShown: CHAT_SHOWN,
     // Comments and reactions are for league members only.
     comments: me ? league.social.comments : [], reactions: me ? league.social.reactions : [],
@@ -383,6 +405,7 @@ async function handle(req, env, ctx) {
         }
       }
       await bumpRev(env).run();
+      await syncCards(env, after, now);
       const saved = after.matches.find(x => x.id === m.id);
       ctx.waitUntil(pushResult(env, after, saved));
       return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
@@ -405,6 +428,7 @@ async function handle(req, env, ctx) {
       await env.DB.batch([
         env.DB.prepare('DELETE FROM squads WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM champ_picks WHERE user_id = ?').bind(body.id),
+        env.DB.prepare('DELETE FROM cards WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM reactions WHERE user_id = ? OR target IN (SELECT \'c\' || id FROM comments WHERE user_id = ?)').bind(body.id, body.id),
         env.DB.prepare('DELETE FROM comments WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM users WHERE id = ?').bind(body.id),
@@ -450,6 +474,9 @@ export default {
   },
   // Push reminders and the daily summary (wrangler.toml [triggers]).
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(pushCron(env, event.scheduledTime || Date.now(), { loadLeague, buildState }));
+    const now = event.scheduledTime || Date.now();
+    // The card of a day's manager is given once the day is over; this also stores anything a failed save left out.
+    ctx.waitUntil(loadLeague(env).then(league => syncCards(env, league, now)).catch(err => console.error('cards', err)));
+    ctx.waitUntil(pushCron(env, now, { loadLeague, buildState }));
   },
 };
