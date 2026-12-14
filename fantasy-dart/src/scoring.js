@@ -266,6 +266,13 @@ export function matchOwners(m, users, versionsByUser, now, fallback) {
 /** The match day of a result entry: a day runs 06:00–06:00 UTC, so a late session entered after midnight stays with its evening. */
 export const dayKey = iso => new Date(ts(iso) - 6 * 3600e3).toISOString().slice(0, 10);
 
+/** A match day is over once its window (06:00–06:00 UTC) has passed or no match planned inside it is still unplayed.
+ *  plannedOf(m) = the planned start (ISO) or null. */
+export function dayOver(key, matches, plannedOf, now) {
+  const end = Date.parse(key + 'T06:00:00Z') + 864e5;
+  return ts(now) >= end || !matches.some(m => { const p = !m.done && plannedOf(m); return p && ts(p) < end; });
+}
+
 /** Results grouped into match days by entry time, oldest first: [{ key, ids, at }] (`at` = the day's latest entry). */
 export function matchDays(updatedAtById) {
   const days = {};
@@ -467,7 +474,8 @@ const playerRoundPts = (matches, pid, rounds) => matches.filter(m => m.done && r
  * Badges of every user: { [userId]: [{ id, n, day, prog }] } — n = times earned (0 = locked), day = index of the
  * latest match day it was earned on (for "most recent"), prog = progress towards `goal`.
  */
-export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, playersById = {} }) {
+// `over(i)`: whether match day i is finished; the ranking badges of a day still being played wait for its end.
+export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, playersById = {}, over = () => true }) {
   const tl = timeline;
   const out = {};
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
@@ -483,7 +491,7 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
   // ranking after each day: leader, last place (only once the points differ), manager of the day
   tl.days.forEach((d, i) => {
     const act = users.filter(u => tl.series[u.id].active[i]);
-    if (act.length < 2) return;
+    if (act.length < 2 || !over(i)) return;
     const cum = u => tl.series[u.id].cum[i];
     const hi = Math.max(...act.map(cum)), lo = Math.min(...act.map(cum));
     if (hi !== lo) {

@@ -4,7 +4,7 @@ import {
   CATS, ROUNDS, WINDOWS, POINTS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints,
   versionAt, scoreUser, eliminatedSet, openWindow, squadStatus, squadSaveError, rank,
   CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
-  leagueTimeline, dayRecaps, computeBadges, wrapUp, BADGES, specialCards,
+  leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards,
 } from './scoring.js';
 import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, pushLeaderCard } from './push.js';
 
@@ -186,7 +186,8 @@ function buildState(league, me, now) {
   // Season story: points per match day (chart, sparkline), day recaps, badges and the tournament wrap-up.
   const story = { users, versionsByUser: versions, matches, champ, openedAt, roundStart: data.roundStart, commentCounts: league.commentCounts };
   const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
-  const badges = computeBadges({ ...story, timeline, playersById });
+  const plannedOf = m => league.planned[m.id] || PLANNED[m.id] || null;
+  const badges = computeBadges({ ...story, timeline, playersById, over: i => dayOver(timeline.days[i].key, matches, plannedOf, now) });
   const wrap = wrapUp({ ...story, timeline, standings, playersById, me: me ? me.id : null });
 
   let meOut = null;
