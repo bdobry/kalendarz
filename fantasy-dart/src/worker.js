@@ -6,6 +6,7 @@ import {
   CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
   leagueTimeline, dayRecaps, computeBadges, wrapUp, BADGES,
 } from './scoring.js';
+import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
 
 const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
 const MAX_USERS = 60;
@@ -204,12 +205,14 @@ async function auth(req, env) {
 
 const isAdmin = (req, env) => !!env.ADMIN_KEY && req.headers.get('x-admin-key') === env.ADMIN_KEY;
 
-async function handle(req, env) {
+async function handle(req, env, ctx) {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, '');
   const now = Date.now();
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   const route = `${req.method} ${path}`;
+
+  if (path.startsWith('/api/push/')) return pushRoute(route, body, await auth(req, env), env, json, fail);
 
   if (route === 'GET /api/state') {
     const [league, me] = await Promise.all([loadLeague(env), auth(req, env)]);
@@ -248,6 +251,7 @@ async function handle(req, env) {
       env.DB.prepare('INSERT INTO comments (match_id, user_id, text, created_at) VALUES (?, ?, ?, ?)').bind(match, me.id, text, new Date(now).toISOString()),
       bumpRev(env),
     ]);
+    if (match === 0) ctx.waitUntil(pushChat(env, me, text, now));
     return json({ ok: true });
   }
 
@@ -375,10 +379,12 @@ async function handle(req, env) {
       for (const w of WINDOWS) {
         if (!after.openedAt[w.id] && after.matches.filter(x => x.round === w.after).every(x => x.done)) {
           await env.DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind(`${w.id}_open`, iso).run();
+          ctx.waitUntil(pushWindowOpened(env, w));
         }
       }
       await bumpRev(env).run();
       const saved = after.matches.find(x => x.id === m.id);
+      ctx.waitUntil(pushResult(env, after, saved));
       return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
     }
 
@@ -402,6 +408,7 @@ async function handle(req, env) {
         env.DB.prepare('DELETE FROM reactions WHERE user_id = ? OR target IN (SELECT \'c\' || id FROM comments WHERE user_id = ?)').bind(body.id, body.id),
         env.DB.prepare('DELETE FROM comments WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM users WHERE id = ?').bind(body.id),
+        env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(body.id),
         bumpRev(env),
       ]);
       return json({ ok: true });
@@ -432,13 +439,17 @@ async function handle(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     try {
-      return await handle(req, env);
+      return await handle(req, env, ctx);
     } catch (err) {
       console.error(err);
       return fail('Błąd serwera: ' + (err?.message || err), 500);
     }
+  },
+  // Push reminders and the daily summary (wrangler.toml [triggers]).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(pushCron(env, event.scheduledTime || Date.now(), { loadLeague, buildState }));
   },
 };

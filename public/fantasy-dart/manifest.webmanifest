@@ -1,0 +1,19 @@
+{
+  "name": "Fantasy Dart",
+  "short_name": "Fantasy Dart",
+  "description": "Prywatna liga fantasy na MŚ PDC 2026/27",
+  "id": "/fantasy-dart/",
+  "start_url": "/fantasy-dart/",
+  "scope": "/fantasy-dart/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "pl",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

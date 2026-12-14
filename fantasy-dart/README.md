@@ -28,3 +28,23 @@ curl -X POST https://fantasy-dart.bdobry.workers.dev/api/admin/result \
 
 `co100` to liczba checkoutów ≥100 (łącznie ze 170), `co170` — ile z nich to 170. Pominięte pole = nieznane
 (bez punktów za tę statystykę, mecz oznaczony jako „statystyki niepełne”). Ponowne wysłanie nadpisuje wynik.
+
+## Aplikacja i powiadomienia (Android/Chrome)
+
+`public/fantasy-dart/manifest.webmanifest` + `sw.js` (instalacja na ekranie głównym, Web Push). Logika serwera:
+`src/push.js` (VAPID + szyfrowanie aes128gcm na WebCrypto, bez zależności), testy w `push.test.js`.
+
+```sh
+node gen-vapid.mjs                                   # nowa para kluczy + gotowe komendy (raz, potem nie zmieniać)
+npx wrangler secret put VAPID_PUBLIC                 # base64url, surowy klucz publiczny P-256 (65 B)
+npx wrangler secret put VAPID_PRIVATE                # base64url, surowy klucz prywatny (32 B)
+npx wrangler secret put VAPID_SUBJECT                # https://nierobie.pl/fantasy-dart/
+npx wrangler d1 execute fantasy-dart --remote --file=schema.sql   # tabela push_subs
+npx wrangler deploy                                  # razem z cronem co 15 min ([triggers] w wrangler.toml)
+```
+
+Kategorie (włączane per urządzenie w „Więcej”): `window` — otwarcie okna transferowego (przy wpisaniu ostatniego
+wyniku rundy), `reminder` — ~3 h i ~1 h przed zamknięciem okna (tylko komu zostały transfery) i ~2 h przed blokadą
+składów (brak składu / typu na mistrza), `mine` — wynik meczu z Twoim zawodnikiem, `daily` — podsumowanie dnia
+ok. 01:30 czasu PL, `chat` — wiadomość na czacie ligi (domyślnie wyłączone, max 1 na 10 min). Lokalnie cron:
+`npx wrangler dev --test-scheduled`, potem `curl localhost:8787/__scheduled`.

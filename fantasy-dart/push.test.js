@@ -1,0 +1,127 @@
+import { describe, it, expect } from 'vitest';
+import data from './src/data.json';
+import { buildMatches, matchId, ROUNDS, CATS } from './src/scoring.js';
+import {
+  b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, dailyMessages, windowMessage, warsawClock,
+} from './src/push.js';
+
+describe('aes128gcm (RFC 8291)', () => {
+  it('matches the RFC 8291 Appendix A test vector', async () => {
+    const out = await encryptPayload('When I grow up, I want to be a watermelon',
+      'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', 'BTBZMqHH6r4Tts7J_aSIgg', {
+        asPublic: unb64u('BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'),
+        asPrivate: unb64u('yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'),
+        salt: unb64u('DGv6ra1nlYgDCS1FRnbzlw'),
+      });
+    expect(b64u(out)).toBe('DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN');
+  });
+
+  it('round-trips with a freshly generated receiver key pair', async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const uaPublic = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+    const uaPrivate = unb64u((await crypto.subtle.exportKey('jwk', pair.privateKey)).d);
+    const auth = crypto.getRandomValues(new Uint8Array(16));
+    const msg = JSON.stringify({ title: 'Okno transferowe otwarte 🔁', body: 'Zażółć gęślą jaźń' });
+    const out = await encryptPayload(msg, b64u(uaPublic), b64u(auth));
+    expect(out.length).toBe(16 + 4 + 1 + 65 + new TextEncoder().encode(msg).length + 1 + 16);
+    expect([...out.slice(16, 21)]).toEqual([0, 0, 16, 0, 65]); // rs = 4096, idlen = 65
+    expect(out[21]).toBe(4); // keyid = uncompressed sender public key
+    expect(await decryptPayload(out, uaPublic, uaPrivate, auth)).toBe(msg);
+  });
+});
+
+describe('VAPID (RFC 8292)', () => {
+  it('builds an ES256 JWT that verifies with the public key', async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const publicKey = b64u(await crypto.subtle.exportKey('raw', pair.publicKey));
+    const privateKey = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
+    const now = Date.parse('2026-12-20T10:00:00Z');
+    const h = await vapidAuth('https://fcm.googleapis.com/fcm/send/abc:def', { publicKey, privateKey, subject: 'https://nierobie.pl/fantasy-dart/' }, now);
+    const m = /^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/.exec(h);
+    expect(m).toBeTruthy();
+    expect(m[4]).toBe(publicKey);
+    const dec = s => JSON.parse(new TextDecoder().decode(unb64u(s)));
+    expect(dec(m[1])).toEqual({ typ: 'JWT', alg: 'ES256' });
+    expect(dec(m[2])).toEqual({ aud: 'https://fcm.googleapis.com', exp: now / 1000 + 12 * 3600, sub: 'https://nierobie.pl/fantasy-dart/' });
+    const sig = unb64u(m[3]);
+    expect(sig.length).toBe(64);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, sig, new TextEncoder().encode(`${m[1]}.${m[2]}`));
+    expect(ok).toBe(true);
+  });
+});
+
+const ofCat = cat => data.players.filter(p => p.cat === cat).map(p => p.id);
+const squad = () => { const picks = CATS.flatMap(c => ofCat(c.id).slice(0, c.picks)); return { picks, captain: picks[0], vice: picks[1] }; };
+
+describe('reminders', () => {
+  const lock = '2026-12-12T12:30:00Z';
+  const window = { id: 'w1', after: 1, transfers: 2, openedAt: '2026-12-19T23:00:00Z', closeAt: '2026-12-20T12:30:00Z' };
+  const s = squad();
+  const swapped = { ...s, picks: s.picks.map((p, i) => (i === 9 ? ofCat('deb')[5] : p)) }; // one transfer
+  const swapped2 = { ...swapped, picks: swapped.picks.map((p, i) => (i === 8 ? ofCat('long')[5] : p)) }; // two transfers
+  const users = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }, { id: 3, name: 'C' }, { id: 4, name: 'D' }];
+  const versions = {
+    1: [{ savedAt: '2026-12-10T10:00:00Z', ...s }],
+    2: [{ savedAt: '2026-12-10T10:00:00Z', ...s }, { savedAt: '2026-12-20T08:00:00Z', ...swapped }],
+    3: [{ savedAt: '2026-12-10T10:00:00Z', ...s }, { savedAt: '2026-12-20T08:00:00Z', ...swapped2 }],
+  };
+  const at = iso => reminderPlan({ now: Date.parse(iso), lock, window, users, versions, champ: { 1: 'luke-littler' } });
+
+  it('nothing well before the close', () => expect(at('2026-12-20T06:00:00Z')).toEqual([]));
+
+  it('3 h before: users with transfers left (and without a squad), not those who used them all', () => {
+    const [r] = at('2026-12-20T09:45:00Z');
+    expect(r.key).toBe('push:rem:w1:3h');
+    expect(Object.keys(r.messages).map(Number).sort()).toEqual([1, 2, 4]);
+    expect(r.messages[1].body).toContain('2 transfery');
+    expect(r.messages[2].body).toContain('1 transfer ');
+    expect(r.messages[4].body).toContain('Nie masz jeszcze składu');
+  });
+
+  it('1 h before uses its own key', () => expect(at('2026-12-20T11:40:00Z')[0].key).toBe('push:rem:w1:1h'));
+  it('nothing after the close', () => expect(at('2026-12-20T12:31:00Z')).toEqual([]));
+
+  it('2 h before the lock: users missing a squad or the champion tip', () => {
+    const plan = reminderPlan({ now: Date.parse('2026-12-12T11:00:00Z'), lock, window: null, users, versions, champ: { 1: 'luke-littler' } });
+    expect(plan).toHaveLength(1);
+    expect(plan[0].key).toBe(`push:rem:lock:${lock}`);
+    expect(Object.keys(plan[0].messages).map(Number)).toEqual([2, 3, 4]);
+    expect(plan[0].messages[4].body).toBe('Nie masz jeszcze składu ani typu na mistrza.');
+    expect(plan[0].messages[2].body).toBe('Nie masz jeszcze typu na mistrza.');
+  });
+});
+
+describe('messages', () => {
+  it('match result for an owner, with the captain multiplier', () => {
+    const full = { t180: 2, co100: 1, co170: 0, coPct: 50, avg: 101, nine: 0 };
+    const matches = buildMatches(data, { [matchId(1, 0)]: { s1: 3, s2: 0, stats: { p1: full, p2: { ...full, avg: 90 } } } });
+    const m = matches[0];
+    const s = { picks: [m.p1], captain: m.p1, vice: 'x' };
+    const msg = matchMessage(m, [{ savedAt: '2026-01-01T00:00:00Z', ...s }]);
+    // 3 win + 3 sets + 2×180 + 2 co100 + 3 avg = 13, ×2 for the captain
+    expect(msg.body).toMatch(/^Twój kapitan .+: \+26 pkt$/);
+    expect(msg.title).toMatch(/ 3:0 /);
+    expect(msg.tag).toBe('match-101');
+    expect(matchMessage(m, [])).toBe(null);
+    expect(matchMessage(m, [{ savedAt: '2026-01-01T00:00:00Z', picks: ['nobody'], captain: 'nobody', vice: 'x' }])).toBe(null);
+  });
+
+  it('daily summary with rank movement and the manager of the day', () => {
+    const msgs = dailyMessages([
+      { id: 1, name: 'Kuba', rank: 1, prevRank: 2, gain: 41, total: 100 },
+      { id: 2, name: 'Ola', rank: 2, prevRank: 1, gain: 19, total: 90 },
+    ]);
+    expect(msgs[2].body).toBe('Jesteś 2. (▼1), +19 pkt. Manager dnia: Kuba +41');
+    expect(msgs[1].body).toBe('Jesteś 1. (▲1), +41 pkt. Manager dnia: Ty +41');
+  });
+
+  it('window opened', () => {
+    const msg = windowMessage({ id: 'w1', after: 1, transfers: 2 }, '2026-12-20T12:30:00Z');
+    expect(msg.body).toMatch(/^Masz 2 transfery do .*13:30\.$/);
+  });
+
+  it('Warsaw clock', () => {
+    expect(warsawClock(Date.parse('2026-12-20T00:30:00Z'))).toEqual({ date: '2026-12-20', minutes: 90 });
+    expect(ROUNDS[1].n).toBe(64);
+  });
+});
