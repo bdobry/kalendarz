@@ -4,7 +4,7 @@ Prywatna, jednorazowa liga fantasy na MŚ PDC 2026/27. Strona: `nierobie.pl/fant
 (statyczny plik `public/fantasy-dart/index.html`), API: Cloudflare Worker + D1 (`src/worker.js`).
 
 - `src/scoring.js` — cała logika (drabinka, punkty, zasady składu i transferów), testy w `scoring.test.js`.
-- `src/data.json` — zawodnicy, kategorie, drabinka i terminy; generowane przez `build-data.mjs` z Wikipedii (miniaturki: `fetch-images.mjs`, tylko wolne licencje).
+- `src/data.json` — zawodnicy, kategorie, drabinka i terminy; generowane przez `build-data.mjs` z Wikipedii (miniaturki: `fetch-images.mjs`, wolne licencje z Wikipedii; brakujące uzupełnia `fetch-fs-images.mjs` zdjęciami z Flashscore).
 - `schema.sql` — tabele D1.
 
 ```sh
