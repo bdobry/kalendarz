@@ -676,7 +676,8 @@
   .tr-place { width: 20px; flex: none; text-align: center; font: 800 24px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: var(--ink); }
   .tr-pts { font: 800 24px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); }
   .tr-r { display: grid; justify-items: end; flex: none; }
-  .tr-gap { font-size: 10.5px; color: var(--muted); white-space: nowrap; line-height: 1.2; } .tr-gap b { font-weight: 700; }
+  .tr-gap { font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1.2; }
+  .tr-place .move { font-family: system-ui, sans-serif; margin-top: 1px; }
   .tr-spark { flex: none; color: var(--muted); }
   .tr-me { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 5px; background: var(--accent); color: #04130d; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: 2px; }
   .shelf-row { display: flex; align-items: center; gap: 11px; padding: 9px 14px; }
@@ -1188,32 +1189,26 @@ function viewRank() {
     const cap = P(sq.captain);
     return `${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(1).join(' ')}`;
   };
-  // Each row is a strip of the manager's card: its metal for the podium, the place day by day, the gap to the row above.
+  // Each row is a strip of the manager's card: its metal for the podium, the place day by day, the points of the last match day.
   const move = s => {
     const d = !r && s.prevRank != null ? s.prevRank - s.rank : 0;
-    return d ? ` <b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</b>` : '';
+    return d ? `<span class="move ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : '';
   };
   const tier = s => (s.hasSquad && (!r || val(s) > 0) && ['gold', 'silver', 'bronze'][rankOf.get(s.id) - 1]) || 'plain';
-  const gap = (s, i) => {
-    const o = rows[i ? i - 1 : 1];
-    if (!o || !s.hasSquad || !o.hasSquad) return '';
-    const d = val(s) - val(o);
-    return d ? `<b class="${i ? 'neg' : 'pos'}">${signed(d)}</b> ${i ? `do ${rankOf.get(o.id)}.` : `nad ${rankOf.get(o.id)}.`}` : 'remis';
-  };
   const list = rows.map((s, i) => {
     const ranks = r ? [] : seriesOf(s.id).rank;
     return `<button class="trow ${s.id === S.me.id ? 'mine' : ''}" style="${tierVars(tier(s))}" data-act="user" data-id="${s.id}">
-      <span class="tr-place">${rankOf.get(s.id)}</span><span class="avatar">${av(s.avatar)}<i class="pres ${s.presence || 'off'}"></i></span>
+      <span class="tr-place">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}<i class="pres ${s.presence || 'off'}"></i></span>
       <span class="grow"><span class="ellipsis" style="display:block;font-weight:600">${esc(s.name)}${s.id === S.me.id ? ' <span class="tr-me">Ty</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
       ${ranks.length > 1 ? rankSpark(ranks, S.standings.length, 30, 16) : ''}
-      <span class="tr-r"><span class="tr-pts">${fmtPts(val(s))}</span><span class="tr-gap">${gap(s, i)}${move(s)}</span></span></button>`;
+      <span class="tr-r"><span class="tr-pts">${fmtPts(val(s))}</span>${!r && s.gain ? `<span class="tr-gap ${cls(s.gain)}">${signed(s.gain)}</span>` : ''}</span></button>`;
   }).join('');
   const hasMove = rows.some(s => s.prevRank != null);
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
     <div class="stack">
       <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : helpBtn}${seg}</div>
       ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="trows">${list}</div>
-      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}Pod punktami: różnica do gracza wyżej${hasMove && !r ? ' oraz <span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca po ostatnim dniu meczowym' : ''}. „4/4” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2). Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
+      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r ? 'Liczba pod punktami: bilans ostatniego dnia meczowego; <span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca. ' : ''}„4/4” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2). Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
       ${allPlayersLink()}`}
