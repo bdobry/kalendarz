@@ -256,7 +256,12 @@
   header.home { align-items: center; }
   .home-name { display: block; max-width: 100%; font-size: 20px; font-weight: 700; letter-spacing: -.01em; text-align: left; }
   .home-name .muted { font-weight: 400; }
-  .me-btn { width: 40px; height: 40px; font-size: 21px; border: 1px solid var(--line); }
+  .me-btn { position: relative; width: 52px; height: 52px; font-size: 28px; border: 1.5px solid var(--line); }
+  .me-dot { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--bad); color: #fff;
+    font-size: 11.5px; font-weight: 800; line-height: 1; display: grid; place-items: center; border: 2px solid var(--bg); animation: me-ping 2s ease-out infinite; }
+  @keyframes me-ping { 0% { box-shadow: 0 0 0 0 rgba(248,113,113,.55) } 70%, 100% { box-shadow: 0 0 0 9px rgba(248,113,113,0) } }
+  @media (prefers-reduced-motion: reduce) { .me-dot { animation: none; } }
+  .bnew { display: inline-block; margin-top: 2px; padding: 1px 6px; border-radius: 6px; background: var(--bad); color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
   .sec-head { margin: 0 2px 6px; }
   .sec-head .more-link { font-size: 12.5px; color: var(--muted); }
   .place { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; }
@@ -364,7 +369,7 @@
 <script>
 'use strict';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
-const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen' };
+const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen' };
 
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
@@ -837,7 +842,7 @@ function viewHome() {
   const round = S.rounds[currentRound()];
   const today = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<header class="top home"><div class="grow" style="min-width:0"><button class="home-name ellipsis" data-act="me" aria-label="Twój profil">${esc(S.me.name)} <span class="muted">›</span></button><div class="small muted">${round.name} · ${today}</div></div>
-      <button class="avatar me-btn" data-act="me" aria-label="Profil, zasady i ustawienia">${av(S.me.avatar)}</button></header>
+      ${meButton()}</header>
     <div class="stack">${homeBanners()}
       ${S.wrap.ready ? `<button class="wrap-cta" data-act="wrap"><span style="font-size:26px">🏁</span><span class="grow"><b style="display:block">Podsumowanie turnieju jest gotowe</b><span class="small muted">Twój turniej, Twoje decyzje i nagrody ligi</span></span><span class="muted" style="font-size:18px">›</span></button>` : ''}
       ${placeCard(me)}${chatCard()}${myMatchesCard()}${recapStrip()}</div>`;
@@ -970,15 +975,35 @@ function badgeSvg(def, { size = 52, locked = false } = {}) {
     <path d="${sh.d}" transform="translate(0 -.9) ${inner}" fill="none" stroke="${locked ? 'transparent' : 'rgba(0,0,0,.28)'}" stroke-width="1.2"/>
     <text class="${emoji ? 'emoji' : ''}" x="24" y="${sh.cy + 0.5}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="900" font-family="Impact, 'Arial Black', system-ui, sans-serif" fill="${ink}" ${locked || emoji ? '' : 'stroke="rgba(255,255,255,.45)" stroke-width=".6" paint-order="stroke"'}>${esc(def.glyph)}</text></svg>`;
 }
+/** What is waiting behind the avatar button: the notifications offer (not yet seen) and badges earned since the last visit. */
+function meAlerts() {
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem(LS.meSeen)) || {}; } catch {}
+  const push = typeof pwSupported !== 'undefined' && pwSupported && !pwIOS && !seen.push && !(pw.sub && Notification.permission === 'granted');
+  const badges = (S.badges[S.me.id] || []).filter(b => b.n > ((seen.badges || {})[b.id] || 0)).map(b => b.id);
+  return { push, badges, n: badges.length + (push ? 1 : 0) };
+}
+function meButton() {
+  const a = meAlerts();
+  const what = [a.badges.length && `${a.badges.length} ${a.badges.length === 1 ? 'nowa odznaka' : 'nowe odznaki'}`, a.push && 'możesz włączyć powiadomienia'].filter(Boolean).join(', ');
+  return `<button class="avatar me-btn" data-act="me" aria-label="Profil, odznaki i ustawienia${what ? ` — ${what}` : ''}">${av(S.me.avatar)}${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>`;
+}
+/** Opening the profile marks everything as seen; the badges that were new keep a "nowa" tag while the sheet is open. */
+function markMeSeen() {
+  ui.newBadges = new Set(meAlerts().badges);
+  const badges = Object.fromEntries((S.badges[S.me.id] || []).map(b => [b.id, b.n]));
+  localStorage.setItem(LS.meSeen, JSON.stringify({ push: 1, badges }));
+}
 function badgeGrid(uid) {
   const list = S.badges[uid] || [];
   const got = list.filter(b => b.n).length;
   const has = def => (list.find(x => x.id === def.id) || {}).n > 0;
-  const cells = [...S.badgeDefs.filter(has), ...S.badgeDefs.filter(d => !has(d))].map(def => {
+  const fresh = def => uid === S.me.id && !!ui.newBadges && ui.newBadges.has(def.id);
+  const cells = [...S.badgeDefs.filter(fresh), ...S.badgeDefs.filter(d => has(d) && !fresh(d)), ...S.badgeDefs.filter(d => !has(d))].map(def => {
     const b = list.find(x => x.id === def.id) || { n: 0 };
     const locked = !b.n;
     const prog = def.goal && locked ? `<div class="bprog"><i style="width:${Math.min(100, ((b.prog || 0) / def.goal) * 100)}%"></i></div><div class="tiny" style="letter-spacing:0">${b.prog || 0}/${def.goal}</div>` : '';
-    return `<div class="bcell ${locked ? 'locked' : ''}">${badgeSvg(def, { size: 46, locked })}<div class="bname">${esc(def.name)}${b.n > 1 ? ` <span class="muted">×${b.n}</span>` : ''}</div><div class="bdesc">${esc(def.desc)}</div>${prog}</div>`;
+    return `<div class="bcell ${locked ? 'locked' : ''}">${badgeSvg(def, { size: 46, locked })}<div class="bname">${esc(def.name)}${b.n > 1 ? ` <span class="muted">×${b.n}</span>` : ''}</div><div class="bdesc">${esc(def.desc)}</div>${prog}${fresh(def) ? '<span class="bnew">nowa</span>' : ''}</div>`;
   }).join('');
   return `<section><div class="row sec-head"><span class="tiny grow">Odznaki · ${got} z ${S.badgeDefs.length}</span></div><div class="card pad bgrid">${cells}</div></section>`;
 }
@@ -1559,7 +1584,7 @@ const actions = {
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('input[data-input="comment"][data-id="0"]')?.focus(); },
   'chat-filter': id => { ui.chatFilter = id; chatStick = true; render(); },
-  me: () => { openSheet({ type: 'me' }); render(); },
+  me: () => { markMeSeen(); openSheet({ type: 'me' }); render(); },
   chart: () => { openSheet({ type: 'chart', mode: 'pts', hl: null }); render(); },
   'chart-mode': id => { ui.sheet.mode = id; render(); },
   'chart-hl': id => { ui.sheet.hl = ui.sheet.hl === Number(id) ? null : Number(id); render(); },
