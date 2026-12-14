@@ -304,8 +304,25 @@
   .rc-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
   .rc-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; font-size: 17px; flex: none; }
   .rc-ico .cemo { font-size: 24px; }
-  .recap-card { display: block; width: 100%; text-align: left; flex: none; border: 1px dashed #4c3d8f; background: #15122a; border-radius: 12px; padding: 9px 12px; }
-  .recap-card .small { line-height: 1.5; }
+  .feed-ev { display: grid; gap: 6px; }
+  .feed-sep { display: flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .feed-sep::before, .feed-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .feed-sep.violet { color: #a78bfa; font-weight: 700; } .feed-sep.violet::before, .feed-sep.violet::after { background: #2e2752; }
+  .feed-sep.gold { color: var(--gold); font-weight: 700; } .feed-sep.gold::before, .feed-sep.gold::after { background: #3d3415; }
+  .mc-card { display: block; width: 100%; text-align: left; background: #101318; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .mc-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #181c23; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mc-head .win { font-weight: 700; }
+  .mc-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; font-size: 13.5px; line-height: 1.4; }
+  .mc-row + .mc-row { padding-top: 0; }
+  .mc-row .avatar { width: 22px; height: 22px; font-size: 12px; }
+  .lg-card { display: block; width: 100%; text-align: center; background: #15122a; border: 1px solid #2e2752; border-radius: 12px; padding: 9px 10px; }
+  .lg-awards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+  .lg-awards > span { display: grid; justify-items: center; gap: 1px; min-width: 0; }
+  .lg-awards .aw-ico { width: 30px; height: 30px; font-size: 14px; margin-bottom: 2px; }
+  .lg-name { font-size: 13px; max-width: 100%; }
+  .lg-more { display: block; font-size: 12px; color: #a5a0c8; }
+  .lg-note { justify-self: center; text-align: center; font-size: 13px; color: #c9b58a; max-width: 320px; line-height: 1.4; }
+  .lg-note b { color: var(--text); }
   .daynav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
   .dn-btn { width: 44px; height: 44px; border-radius: 11px; background: var(--surface2); font-size: 24px; line-height: 1; display: grid; place-items: center; padding-bottom: 3px; }
   .dn-btn:disabled { opacity: .25; cursor: default; }
@@ -733,7 +750,7 @@ function render() {
   document.querySelectorAll('[data-input="comment"]').forEach(el => { if (el.value) growField(el); });
 }
 
-const TABS = [['matches', '📋', 'Mecze'], ['squad', '🎯', 'Skład'], ['home', '🏠', 'Start'], ['rank', '🏆', 'Ranking'], ['chat', '💬', 'Czat']];
+const TABS = [['matches', '🆚', 'Mecze'], ['squad', '🎯', 'Skład'], ['home', '🏠', 'Start'], ['rank', '🏆', 'Ranking'], ['chat', '💬', 'Czat']];
 function tabs() {
   const dot = { matches: S.comments.some(c => c.m !== 0 && isNew(c)), chat: S.comments.some(c => c.m === 0 && isNew(c)) };
   return `<nav class="tabs"><div>${TABS.map(([id, icon, label]) => `<button data-act="tab" data-id="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}><span>${icon}</span>${label}${dot[id] && ui.tab !== id ? '<i class="tabdot"></i>' : ''}</button>`).join('')}</div></nav>`;
@@ -1098,14 +1115,24 @@ function viewChat() {
     <div class="card pad chat-box" id="chat-box">${chatFeed(f)}</div>
     ${f === 'match' ? '<p class="small muted">Komentarze do meczu piszesz pod meczem — dotknij komentarza, żeby do niego przejść.</p>' : `<div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`}</div>`;
 }
-const matchCommentHtml = c => {
-  const m = S.matches.find(x => x.id === c.m);
-  return `<button class="mc-item" data-act="goto-match" data-id="${c.m}"><span class="tiny" style="display:block">📋 ${esc(matchLabel(m))} · ${fmtAgo(c.at)}</span><span class="small" style="display:block;overflow-wrap:anywhere"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}:</b> ${richText(c.text)}</span></button>`;
-};
+/** A run of comments under one match: a separator and a card headed by the match, so it never reads as a chat message. */
+function matchCommentsHtml(cs) {
+  const m = S.matches.find(x => x.id === cs[0].m);
+  const side = pid => (pid ? `${flag(P(pid))}<span class="${m.done && m.winner === pid ? 'win' : ''}">${esc(shortName(pid))}</span>` : '<span class="muted">do ustalenia</span>');
+  const head = `<span aria-hidden="true">🆚</span><span class="grow ellipsis">${side(m.p1)} <b class="num">${m.done ? `${m.s1}:${m.s2}` : '–'}</b> ${side(m.p2)}</span><span class="small muted" style="flex:none">${S.rounds[m.round].name} ›</span>`;
+  const rows = cs.map(c => `<span class="mc-row"><span class="avatar">${av(userById(c.u)?.avatar)}</span><span style="min-width:0"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="muted" style="font-size:12px">${fmtAgo(c.at)}</span><br><span style="overflow-wrap:anywhere">${richText(c.text)}</span></span></span>`).join('');
+  return `<div class="feed-ev"><div class="feed-sep">Pod meczem</div><button class="mc-card" data-act="goto-match" data-id="${m.id}"><span class="mc-head">${head}</span>${rows}</button></div>`;
+}
+/** League events in the feed: centred, no avatar, a coloured separator — the day recap and an opened transfer window. */
 const recapCardHtml = i => {
   const rc = S.recaps[i];
-  return `<button class="recap-card" data-act="recap" data-id="${i}"><span class="tiny" style="display:block">📰 Liga · podsumowanie dnia · ${dayLong(rc.key)}</span><span class="small" style="display:block">${recapLine(rc) || 'Brak wyróżnień'} <span class="muted">›</span></span></button>`;
+  const items = recapItems(rc);
+  const pick = ['Manager dnia', 'MVP dnia', 'Wtopa dnia', 'Perełka'].map(t => items.find(x => x[1] === t)).filter(Boolean).slice(0, 3);
+  const short = { 'Manager dnia': 'Manager', 'MVP dnia': 'MVP', 'Wtopa dnia': 'Wtopa', 'Perełka': 'Perełka' };
+  const awards = pick.map(([ico, title, name, , tone]) => `<span class="aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-t">${short[title]}</span><b class="lg-name ellipsis">${esc(name)}</b></span>`).join('');
+  return `<div class="feed-ev"><div class="feed-sep violet">Liga · ${dayLong(rc.key)}</div><button class="lg-card" data-act="recap" data-id="${i}">${awards ? `<span class="lg-awards">${awards}</span>` : ''}<span class="lg-more">Podsumowanie dnia meczowego ›</span></button></div>`;
 };
+const windowEventHtml = w => `<div class="feed-ev"><div class="feed-sep gold">Liga · okno transferowe</div><div class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</div></div>`;
 /** League messages, recent comments under matches and the day recaps, in time order; a run of league messages keeps the messenger grouping. */
 function chatFeed(f) {
   const own = thread(0);
@@ -1116,17 +1143,22 @@ function chatFeed(f) {
   if (f !== 'match') own.forEach(c => items.push({ k: 'c', at: c.at, c }));
   if (f !== 'league') S.comments.filter(c => c.m !== 0 && (f === 'match' || inRange(c.at))).forEach(c => items.push({ k: 'm', at: c.at, c }));
   if (f !== 'match') S.recaps.forEach((r, i) => { if (inRange(r.at)) items.push({ k: 'r', at: r.at, i }); });
-  items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.k === 'r') - (b.k === 'r'));
+  if (f !== 'match') S.timeline.windows.forEach(w => { if (w.at && S.roundStart[w.after + 1] && inRange(w.at)) items.push({ k: 'w', at: w.at, w }); });
+  const late = { r: 1, w: 2 };
+  items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (late[a.k] || 0) - (late[b.k] || 0));
   if (!items.length) return f === 'match' ? '<p class="muted small">Pod meczami jeszcze nikt nic nie napisał.</p>'
     : '<p class="muted small">Pusto. Ogólne docinki o składach, transferach i typach lądują tutaj; komentarze do konkretnego meczu — pod meczem w zakładce Mecze.</p>';
-  let out = '', run = [];
+  let out = '', run = [], mrun = [];
   const flush = () => { if (run.length) out += commentsHtml(run, true); run = []; };
+  const flushM = () => { if (mrun.length) out += matchCommentsHtml(mrun); mrun = []; };
   for (const it of items) {
-    if (it.k === 'c') { run.push(it.c); continue; }
+    if (it.k === 'c') { flushM(); run.push(it.c); continue; }
     flush();
-    out += it.k === 'm' ? matchCommentHtml(it.c) : recapCardHtml(it.i);
+    if (it.k === 'm') { if (mrun.length && mrun[0].m !== it.c.m) flushM(); mrun.push(it.c); continue; }
+    flushM();
+    out += it.k === 'r' ? recapCardHtml(it.i) : windowEventHtml(it.w);
   }
-  flush();
+  flush(); flushM();
   const older = f === 'match' ? '' : chatMore === false ? (own.length > 8 ? '<div class="chat-older">To już wszystko</div>' : '') : own.length >= S.chatShown || chatMore ? '<div class="chat-older">Ładowanie starszych…</div>' : '';
   return older + out;
 }
