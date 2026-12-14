@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0b0d10" />
 <link rel="manifest" href="/fantasy-dart/manifest.webmanifest" />
@@ -159,7 +159,13 @@
   .cmt .avatar { width: 28px; height: 28px; font-size: 15px; }
   .cmt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
   .cmt-form { display: flex; gap: 8px; }
-  .cmt-form input { padding: 9px 12px; background: var(--surface); }
+  .cmt-form { align-items: flex-end; }
+  .cmt-form .btn.sm { min-height: 40px; }
+  .cmt-form textarea { flex: 1; min-width: 0; resize: none; display: block; height: 40px; max-height: 124px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line);
+    background: var(--surface); font: inherit; font-size: 15px; line-height: 1.35; color: inherit; outline: none; overflow-y: auto; }
+  .cmt-form textarea:focus { border-color: var(--accent); }
+  body.typing nav.tabs { display: none; }
+  body.typing .chat-view { bottom: var(--kb, 0px); padding-bottom: 8px; }
   .avatar { position: relative; }
   .pres { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--surface); background: #4b5361; }
   .pres.on { background: var(--accent); } .pres.day { background: var(--gold); }
@@ -612,7 +618,7 @@ const commentsHtml = (list, bubbles) => list.map((c, i) => {
 const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}
   <form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
   <button type="button" class="btn sm ghost" style="flex:none;padding:0 10px" data-act="emote-pick" data-id="${mid}" aria-label="Wstaw emotkę" aria-expanded="${ui.emoFor === mid}">😀</button>
-  <input type="text" name="text" maxlength="${S.maxComment}" placeholder="${placeholder}" data-input="comment" data-id="${mid}" value="${esc(ui.cdraft[mid] || '')}" enterkeyhint="send"><button class="btn sm" style="flex:none">Wyślij</button></form>`;
+  <textarea name="text" rows="1" maxlength="${S.maxComment}" placeholder="${placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="btn sm" style="flex:none">Wyślij</button></form>`;
 /** Reactions and comments under an opened match. */
 function socialBlock(m) {
   const by = reactionsOf('m' + m.id);
@@ -724,6 +730,7 @@ function render() {
     if (chatMore == null) chatMore = S.comments.filter(c => c.m === 0).length >= S.chatShown;
   }
   document.body.style.overflow = ui.sheet ? 'hidden' : '';
+  document.querySelectorAll('[data-input="comment"]').forEach(el => { if (el.value) growField(el); });
 }
 
 const TABS = [['matches', '📋', 'Mecze'], ['squad', '🎯', 'Skład'], ['home', '🏠', 'Start'], ['rank', '🏆', 'Ranking'], ['chat', '💬', 'Czat']];
@@ -1582,7 +1589,7 @@ const actions = {
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
-  'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('input[data-input="comment"][data-id="0"]')?.focus(); },
+  'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   'chat-filter': id => { ui.chatFilter = id; chatStick = true; render(); },
   me: () => { markMeSeen(); openSheet({ type: 'me' }); render(); },
   chart: () => { openSheet({ type: 'chart', mode: 'pts', hl: null }); render(); },
@@ -1610,8 +1617,8 @@ const actions = {
     if (next.length > S.maxComment) return toast('Komentarz jest już za długi', true);
     ui.cdraft[mid] = next;
     render();
-    const input = document.querySelector(`input[data-input="comment"][data-id="${mid}"]`);
-    if (input) { input.focus(); input.setSelectionRange(next.length, next.length); }
+    const input = document.querySelector(`[data-input="comment"][data-id="${mid}"]`);
+    if (input) { input.focus(); input.setSelectionRange(next.length, next.length); growField(input); }
   },
   react: async id => {
     const [target, emoji] = id.split('|');
@@ -1796,13 +1803,32 @@ document.addEventListener('submit', e => {
   run(() => forms[f.dataset.form](f.elements));
 });
 document.addEventListener('input', e => {
-  if (e.target.dataset.input === 'comment') { ui.cdraft[e.target.dataset.id] = e.target.value; return; }
+  if (e.target.dataset.input === 'comment') { ui.cdraft[e.target.dataset.id] = e.target.value; growField(e.target); return; }
   if (e.target.dataset.input !== 'pick-q' || !ui.sheet) return;
   ui.sheet.q = e.target.value;
   const tmp = document.createElement('div');
   tmp.innerHTML = renderSheet();
   $('#pick-list').innerHTML = tmp.querySelector('#pick-list').innerHTML;
 });
+
+// Comment fields grow with the text (up to ~5 lines); Enter sends, Shift+Enter starts a new line.
+function growField(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 124) + 'px'; }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.target.dataset?.input !== 'comment') return;
+  e.preventDefault();
+  e.target.form?.requestSubmit();
+});
+// While typing in the chat the tab bar hides and the thread ends right above the on-screen keyboard
+// (Android resizes the page itself via interactive-widget; iOS only shrinks the visual viewport, hence --kb).
+function syncKeyboard() {
+  const v = window.visualViewport;
+  const kb = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+}
+window.visualViewport?.addEventListener('resize', syncKeyboard);
+window.visualViewport?.addEventListener('scroll', syncKeyboard);
+document.addEventListener('focusin', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) { document.body.classList.add('typing'); syncKeyboard(); } });
+document.addEventListener('focusout', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) setTimeout(() => { if (!document.activeElement?.closest?.('.chat-view [data-input="comment"]')) document.body.classList.remove('typing'); }, 150); });
 
 // ---------- full chat: sticking to the bottom and loading older messages ----------
 let chatStick = true, chatLoading = false;
@@ -1846,7 +1872,7 @@ document.addEventListener('error', e => {
 // While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
 // online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
 const quiet = () => !document.hidden && S && (!ui.sheet || ['chart', 'recap', 'wrap'].includes(ui.sheet.type)) && !ui.editProfile && !ui.newCode && !ui.loading
-  && !(document.activeElement && document.activeElement.matches('input'));
+  && !(document.activeElement && document.activeElement.matches('input, textarea'));
 setInterval(async () => {
   if (document.hidden || !S || !S.me) return;
   try {
