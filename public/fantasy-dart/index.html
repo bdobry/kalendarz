@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0b0d10" />
+<link rel="manifest" href="/fantasy-dart/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/fantasy-dart/icons/apple-touch-icon.png" />
 <title>Fantasy Dart</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
 <style>
@@ -950,6 +952,7 @@ function viewMore() {
        <div class="grid2"><button class="btn ghost" data-act="copy" data-id="${esc(S.me.code)}">Skopiuj kod</button><button class="btn ghost" data-act="logout">Wyloguj</button></div>`;
   return `<header class="top"><h1>Więcej</h1></header>
     <div class="stack">${profile}
+      ${pushCard()}
       ${rulesHtml()}
       <button class="btn ghost" data-act="admin">Panel admina</button>
       <p class="small muted center">Liga prywatna, bez związku z PDC. Zdjęcia zawodników: Wikimedia Commons. Emotki: 7TV. Zdjęcie w emoji „polish-eagle”: Sven Mandel, CC BY-SA 4.0 (Wikimedia Commons), kadr.</p>
@@ -1375,6 +1378,115 @@ setInterval(async () => {
   } catch {}
 }, 30000);
 document.addEventListener('visibilitychange', () => { if (quiet()) load(); });
+// ---------- pwa + push ----------
+// "Install as app" (Chrome's beforeinstallprompt) and Web Push (Android/Chrome for now). Everything lives here:
+// pushCard() is drawn in "Więcej", the buttons use data-push (own listener, not the shared actions table).
+const PUSH_CATS = [
+  ['window', 'Otwarcie okna transferowego'],
+  ['reminder', 'Przypomnienia przed zamknięciem okna i blokadą składów'],
+  ['mine', 'Wyniki meczów Twoich zawodników'],
+  ['daily', 'Podsumowanie dnia (rano)'],
+  ['chat', 'Nowe wiadomości na czacie'],
+];
+const pw = { install: null, reg: null, sub: null, prefs: null, syncedFor: null, busy: false };
+const pwIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pwSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pwStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pwRender = () => { if (S && !(document.activeElement && document.activeElement.matches('input[type=text], textarea'))) render(); };
+const pwKey = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/fantasy-dart/sw.js', { scope: '/fantasy-dart/' }).then(async reg => {
+    pw.reg = reg;
+    if (pwSupported) pw.sub = await reg.pushManager.getSubscription();
+    pwRender();
+  }).catch(e => console.warn('sw', e));
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pw.install = e; pwRender(); });
+window.addEventListener('appinstalled', () => { pw.install = null; pwRender(); });
+
+/** Re-sends an existing subscription (links it to whoever is logged in now) and reads its settings. */
+async function pwSync() {
+  if (!pw.sub || !token || pw.syncedFor === token) return;
+  pw.syncedFor = token; // once per login, also when it fails (no retry loop on every render)
+  try { pw.prefs = (await api('/api/push/subscribe', pw.sub.toJSON())).prefs; pwRender(); }
+  catch (e) { console.warn('push sync', e); }
+}
+
+function pushCard() {
+  if (pwIOS) return `<p class="small muted center">Powiadomienia na iPhone'a — wkrótce.</p>`;
+  if (!pwSupported) return '';
+  const install = pw.install && !pwStandalone() ? `<button class="btn ghost" data-push="install" ${pw.busy ? 'disabled' : ''}>📲 Zainstaluj aplikację</button>` : '';
+  let notif;
+  if (Notification.permission === 'denied') {
+    notif = `<div class="banner warn small">Powiadomienia są zablokowane w ustawieniach przeglądarki. Zezwól na nie dla tej strony (ikona kłódki przy adresie → Uprawnienia), a potem wróć tutaj.</div>`;
+  } else if (!pw.sub || Notification.permission !== 'granted') {
+    notif = `<button class="btn" data-push="on" ${pw.busy || !pw.reg ? 'disabled' : ''}>🔔 Włącz powiadomienia</button>`;
+  } else {
+    if (pw.syncedFor !== token) pwSync();
+    const prefs = pw.prefs || {};
+    notif = `<div class="list" style="margin:0 -14px">${PUSH_CATS.map(([k, label]) => `<label class="item row" style="cursor:pointer"><span class="grow small">${label}</span>
+        <input type="checkbox" data-push-pref="${k}" ${prefs[k] ? 'checked' : ''} ${pw.prefs ? '' : 'disabled'} style="width:20px;height:20px;accent-color:var(--accent)"></label>`).join('')}</div>
+      <div class="grid2"><button class="btn ghost" data-push="test" ${pw.busy ? 'disabled' : ''}>Wyślij testowe</button><button class="btn ghost" data-push="off" ${pw.busy ? 'disabled' : ''}>Wyłącz</button></div>`;
+  }
+  return `<div class="card pad stack">
+    <div><div style="font-weight:700">🔔 Aplikacja i powiadomienia</div><div class="small muted">${pw.sub && Notification.permission === 'granted' ? 'Powiadomienia włączone na tym urządzeniu.' : 'Okna transferowe, wyniki Twoich zawodników, podsumowanie dnia.'}</div></div>
+    ${install}${notif}</div>`;
+}
+
+const pushActions = {
+  install: async () => {
+    const e = pw.install;
+    if (!e) return;
+    e.prompt();
+    await e.userChoice.catch(() => {});
+    pw.install = null;
+  },
+  on: async () => {
+    // Asked straight from the click, as browsers require.
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { if (perm === 'denied') toast('Powiadomienia zablokowane w przeglądarce.', true); return; }
+    const { key } = await api('/api/push/key');
+    if (!key) throw new Error('Serwer nie ma jeszcze kluczy powiadomień.');
+    const reg = pw.reg || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    // A subscription made with another (old) server key would never receive anything: replace it.
+    const same = (a, b) => a && a.length === b.length && a.every((x, i) => x === b[i]);
+    if (sub && !same(sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey), pwKey(key))) { await sub.unsubscribe(); sub = null; }
+    sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pwKey(key) });
+    pw.sub = sub;
+    pw.prefs = (await api('/api/push/subscribe', sub.toJSON())).prefs;
+    pw.syncedFor = token;
+    toast('Powiadomienia włączone');
+  },
+  off: async () => {
+    const sub = pw.sub;
+    if (sub) { await api('/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
+    pw.sub = null; pw.prefs = null;
+    toast('Powiadomienia wyłączone');
+  },
+  test: async () => {
+    const r = await api('/api/push/test', {});
+    const bad = r.results.filter(x => x.status < 200 || x.status >= 300);
+    toast(bad.length ? `Nie doszło do ${bad.length} z ${r.results.length} urządzeń (kod ${bad[0].status})` : 'Wysłane — powinno zaraz przyjść', !!bad.length);
+  },
+};
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-push]');
+  if (!el || el.disabled || pw.busy) return;
+  pw.busy = true; pwRender();
+  try { await pushActions[el.dataset.push](); } catch (err) { toast(err.message || 'Nie udało się', true); }
+  finally { pw.busy = false; pwRender(); }
+});
+document.addEventListener('change', async e => {
+  const el = e.target.closest('[data-push-pref]');
+  if (!el || !pw.sub || !pw.prefs) return;
+  const prefs = { ...pw.prefs, [el.dataset.pushPref]: el.checked };
+  try { pw.prefs = (await api('/api/push/prefs', { endpoint: pw.sub.endpoint, prefs })).prefs; }
+  catch (err) { el.checked = !el.checked; toast(err.message, true); if (err.status === 404) { pw.sub = null; pw.prefs = null; pwRender(); } }
+});
+// ---------- end pwa + push ----------
+
 load();
 </script>
 </body>

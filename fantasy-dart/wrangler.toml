@@ -6,3 +6,7 @@ compatibility_date = "2026-11-01"
 binding = "DB"
 database_name = "fantasy-dart"
 database_id = "07bb6d05-dff0-4bc2-8411-56a25ee047c5"
+
+# Push notifications: transfer-window / squad-lock reminders and the daily summary (src/push.js pushCron).
+[triggers]
+crons = ["*/15 * * * *"]

@@ -52,3 +52,17 @@ CREATE TABLE IF NOT EXISTS schedule (
   match_id INTEGER PRIMARY KEY,
   planned TEXT NOT NULL
 );
+-- Web Push subscriptions (one per browser/device). prefs = {"window":true,"reminder":true,"mine":true,"daily":true,"chat":false}.
+-- Existing databases: every statement here is IF NOT EXISTS, so just run the file again:
+--   npx wrangler d1 execute fantasy-dart --remote --file=schema.sql
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  prefs TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_ok TEXT,
+  fails INTEGER NOT NULL DEFAULT 0
+);
