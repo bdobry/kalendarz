@@ -408,7 +408,7 @@ const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
+const ui = { tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -720,8 +720,9 @@ const face = p => p.img
 const userById = id => S.standings.find(s => s.id === id);
 const ownerChips = (list, max = 5) => {
   if (!list || !list.length) return '';
-  const shown = list.slice(0, max).map(o => `<span class="own ${o.role || ''}">${av(userById(o.id)?.avatar)}</span>`).join('');
-  return `<span class="owners">${shown}${list.length > max ? `<span class="own more">+${list.length - max}</span>` : ''}</span>`;
+  const n = list.length > max + 1 ? max : list.length; // "+1" would take the same room as the avatar itself
+  const shown = list.slice(0, n).map(o => `<span class="own ${o.role || ''}">${av(userById(o.id)?.avatar)}</span>`).join('');
+  return `<span class="owners">${shown}${list.length > n ? `<span class="own more">+${list.length - n}</span>` : ''}</span>`;
 };
 /** Who has a player right now, from the squads I am allowed to see (others' public squads and my own). */
 const currentOwners = pid => S.standings.map(s => {
@@ -813,7 +814,7 @@ function viewRank() {
   rows.forEach((s, i) => rankOf.set(s.id, i > 0 && val(rows[i - 1]) === val(s) ? rankOf.get(rows[i - 1].id) : i + 1));
   const played = Object.keys(S.rounds).filter(k => S.matches.some(m => m.round == k && m.done));
   const chips = played.length
-    ? `<div class="chips"><button class="chip" data-act="rank-round" data-id="" aria-pressed="${!r}">Ogółem</button>${played.map(k => `<button class="chip" data-act="rank-round" data-id="${k}" aria-pressed="${r == k}">${S.rounds[k].name}</button>`).join('')}${S.timeline.days.length ? '<button class="chip" data-act="chart">📈 Wykres</button>' : ''}</div>` : '';
+    ? `<div class="chips"><button class="chip" data-act="rank-round" data-id="" aria-pressed="${!r && !ui.rankChart}">Ogółem</button>${played.map(k => `<button class="chip" data-act="rank-round" data-id="${k}" aria-pressed="${!ui.rankChart && r == k}">${S.rounds[k].name}</button>`).join('')}${S.timeline.days.length ? `<button class="chip" data-act="chart" aria-pressed="${!!ui.rankChart}">📈 Wykres</button>` : ''}</div>` : '';
   const sub = s => {
     const sq = s.id === S.me.id ? S.me.squad : s.squad;
     if (!s.hasSquad) return 'bez składu';
@@ -842,9 +843,9 @@ function viewRank() {
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
     <div class="stack">
       ${chips}
-      <div class="card list"><div class="rank-head tiny"><span class="rank">#</span><span class="grow">Gracz · w grze · kapitan</span><span>${r ? 'Pkt w rundzie' : `Pkt${hasMove ? ' · ost. dzień' : ''}`}</span></div>${list}</div>
+      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="card list"><div class="rank-head tiny"><span class="rank">#</span><span class="grow">Gracz · w grze · kapitan</span><span>${r ? 'Pkt w rundzie' : `Pkt${hasMove ? ' · ost. dzień' : ''}`}</span></div>${list}</div>
       ${recapLink()}
-      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread && withSquad.length >= 3 ? ' 🥄 ostatnie miejsce.' : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Obok imienia: 3 ostatnio zdobyte odznaki. Dotknij gracza, żeby zobaczyć jego skład i odznaki.</p>
+      <p class="small muted">${hasMove && !r ? '<span class="pos">▲</span><span class="neg">▼</span> zmiana miejsca i zielona liczba pod punktami: bilans ostatniego dnia meczowego. ' : ''}„W grze” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2).${spread && withSquad.length >= 3 ? ' 🥄 ostatnie miejsce.' : ''} Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Obok imienia: 3 ostatnio zdobyte odznaki. Dotknij gracza, żeby zobaczyć jego skład i odznaki.</p>`}
     </div>`;
 }
 
@@ -1611,7 +1612,6 @@ function renderSheet() {
   }
   if (sh.type === 'all') return sheetWrap('Wszyscy zawodnicy', allPlayersSheet(sh));
   if (sh.type === 'me') return sheetWrap(`${av(S.me.avatar)} ${esc(S.me.name)}`, moreContent());
-  if (sh.type === 'chart') return sheetWrap('📈 Punkty w czasie', chartSheet(sh));
   if (sh.type === 'recap') return sheetWrap('Dzień meczowy', recapSheet(sh));
   if (sh.type === 'wrap') return wrapSheet(sh);
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
@@ -1655,7 +1655,7 @@ const actions = {
   avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
   'code-done': () => { ui.newCode = null; ui.tab = 'squad'; render(); },
-  'rank-round': id => { ui.rankRound = id ? Number(id) : null; render(); },
+  'rank-round': id => { ui.rankRound = id ? Number(id) : null; ui.rankChart = null; render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markSeen(0); render(); },
@@ -1663,9 +1663,9 @@ const actions = {
   'past-toggle': () => { ui.showPast = !ui.showPast; render(); },
   'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; render(); },
   me: () => { markMeSeen(); openSheet({ type: 'me' }); render(); },
-  chart: () => { openSheet({ type: 'chart', mode: 'pts', hl: null }); render(); },
-  'chart-mode': id => { ui.sheet.mode = id; render(); },
-  'chart-hl': id => { ui.sheet.hl = ui.sheet.hl === Number(id) ? null : Number(id); render(); },
+  chart: () => { ui.rankChart = ui.rankChart || { mode: 'pts', hl: null }; render(); },
+  'chart-mode': id => { ui.rankChart.mode = id; render(); },
+  'chart-hl': id => { ui.rankChart.hl = ui.rankChart.hl === Number(id) ? null : Number(id); render(); },
   recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
   'recap-nav': id => { ui.sheet.day = Math.max(0, Math.min(S.recaps.length - 1, ui.sheet.day + Number(id))); history.replaceState(navState(), ''); render(); },
   wrap: () => { openSheet({ type: 'wrap', slide: 0 }); render(); },
@@ -1952,7 +1952,7 @@ document.addEventListener('error', e => {
 
 // While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
 // online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
-const quiet = () => !document.hidden && S && (!ui.sheet || ['chart', 'recap', 'wrap'].includes(ui.sheet.type)) && !ui.editProfile && !ui.newCode && !ui.loading
+const quiet = () => !document.hidden && S && (!ui.sheet || ['recap', 'wrap'].includes(ui.sheet.type)) && !ui.editProfile && !ui.newCode && !ui.loading
   && !(document.activeElement && document.activeElement.matches('input, textarea'));
 setInterval(async () => {
   if (document.hidden || !S || !S.me) return;
@@ -1983,7 +1983,7 @@ const safeToReload = () => !ui.newCode && !ui.editProfile && !ui.loading
   && !(S && S.me && S.me.squad && ui.draft && draftDirty())
   && !Object.values(ui.cdraft).some(Boolean)
   && !document.querySelector('input:focus, textarea:focus')
-  && (document.hidden || !ui.sheet || ['chart', 'recap'].includes(ui.sheet.type));
+  && (document.hidden || !ui.sheet || ['recap'].includes(ui.sheet.type));
 async function checkPage() {
   if (!pageNew && Date.now() - pageCheckedAt >= PAGE_CHECK_EVERY) {
     pageCheckedAt = Date.now();
