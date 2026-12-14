@@ -373,6 +373,8 @@ export const BADGES = [
   { id: 'manager', name: 'Manager dnia', tier: 'silver', glyph: '★', desc: 'Najlepszy wynik dnia meczowego.', multi: true },
   { id: 'sniper', name: 'Snajper', tier: 'silver', glyph: '◎', desc: 'Zawodnik wzięty w oknie zdobył dla Ciebie 20+ pkt przed kolejnym oknem.' },
   { id: 'gem', name: 'Perełka', tier: 'silver', glyph: '◆', desc: '10+ pkt z zawodnika, którego nikt inny nie miał w tym meczu.' },
+  { id: 'polska', name: 'Polska gurom!', tier: 'silver', glyph: 'PL', desc: 'Polak z Twojego składu wygrał mecz.', multi: true },
+  { id: 'vicepres', name: 'Wiceprezes', tier: 'bronze', glyph: 'V', desc: 'Wicekapitan zdobył więcej punktów niż kapitan w tym samym dniu.', multi: true },
   { id: 'machine', name: 'Maszyna', tier: 'bronze', glyph: '180', desc: '100 × 180 rzuconych przez Twoich zawodników.', goal: 100 },
   { id: 'chatty', name: 'Gaduła', tier: 'bronze', glyph: '💬', desc: '50 wiadomości na czacie i pod meczami.', goal: 50 },
   { id: 'lantern', name: 'Czerwona latarnia', tier: 'joke', glyph: '🏮', desc: 'Ostatnie miejsce po dniu meczowym.' },
@@ -417,7 +419,7 @@ const playerRoundPts = (matches, pid, rounds) => matches.filter(m => m.done && r
  * Badges of every user: { [userId]: [{ id, n, day, prog }] } — n = times earned (0 = locked), day = index of the
  * latest match day it was earned on (for "most recent"), prog = progress towards `goal`.
  */
-export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline }) {
+export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, playersById = {} }) {
   const tl = timeline;
   const out = {};
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
@@ -455,7 +457,12 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
       if (machineDay == null && n180 >= 100) machineDay = c.day;
       if (st.nine > 0) earn(u.id, 'nine', c.day);
       if (c.pts >= GEM_PTS && ownersOf(tl.contribs, c.mid, c.pid).length === 1) earn(u.id, 'gem', c.day);
+      if (playersById[c.pid]?.country === 'POL' && byId[c.mid].winner === c.pid) earn(u.id, 'polska', c.day);
     }
+    // vice-president: on a day both played, the vice-captain brought more than the captain
+    const byDay = {};
+    for (const c of mine) if (c.role) (byDay[c.day] ||= { c: null, v: null })[c.role] = (byDay[c.day][c.role] || 0) + c.pts;
+    for (const [day, r] of Object.entries(byDay)) if (r.c != null && r.v != null && r.v > r.c) earn(u.id, 'vicepres', Number(day));
     earn(u.id, 'machine', machineDay, n180);
     // sniper: a player taken in a window brought 20+ points before the next window
     for (const t of userTransfers(versionsByUser[u.id] || [], openedAt, roundStart)) {

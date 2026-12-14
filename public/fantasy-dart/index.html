@@ -840,7 +840,7 @@ function viewHome() {
       <button class="avatar me-btn" data-act="me" aria-label="Profil, zasady i ustawienia">${av(S.me.avatar)}</button></header>
     <div class="stack">${homeBanners()}
       ${S.wrap.ready ? `<button class="wrap-cta" data-act="wrap"><span style="font-size:26px">🏁</span><span class="grow"><b style="display:block">Podsumowanie turnieju jest gotowe</b><span class="small muted">Twój turniej, Twoje decyzje i nagrody ligi</span></span><span class="muted" style="font-size:18px">›</span></button>` : ''}
-      ${placeCard(me)}${myMatchesCard()}${recapStrip()}${chatCard()}</div>`;
+      ${placeCard(me)}${chatCard()}${myMatchesCard()}${recapStrip()}</div>`;
 }
 
 /** Things to do now: no squad yet, the squad still open, a transfer window with a countdown. */

@@ -388,6 +388,24 @@ describe('season story', () => {
     expect(get(1, 'machine')).toMatchObject({ n: 0, prog: 2 });
     expect(get(2, 'goldcap').n).toBe(0); // round 1 not finished yet
   });
+  it('awards Polska gurom! and Wiceprezes', () => {
+    const ratajski = data.r1[30]; // match 131
+    const all = { 101: res(3, 0), 103: res(3, 1), 131: res(3, 0) };
+    const ms = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-11T21:00:00.000Z']));
+    const vs = { 1: [{ savedAt: at, picks: [m101.p2, m103.p1, ratajski.p1], captain: m101.p2, vice: m103.p1 }],
+      2: [{ savedAt: at, picks: [m101.p1, m103.p1, ratajski.p2], captain: m101.p1, vice: m103.p1 }] };
+    const u = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    const t = leagueTimeline({ users: u, versionsByUser: vs, matches: ms, updatedAtById: upd });
+    const b = computeBadges({ users: u, versionsByUser: vs, matches: ms, timeline: t, playersById });
+    const get = (uid, id) => b[uid].find(x => x.id === id);
+    expect(playersById[ratajski.p1].country).toBe('POL');
+    expect(get(1, 'polska')).toMatchObject({ n: 1, day: 0 });
+    expect(get(2, 'polska').n).toBe(0); // had the loser
+    // user 1: C Kist -3×2 = -6 < V Cullen 5×1.5; user 2: C Littler 6×2 = 12 > V Cullen 7,5
+    expect(get(1, 'vicepres')).toMatchObject({ n: 1, day: 0 });
+    expect(get(2, 'vicepres').n).toBe(0);
+  });
   it('awards the golden captain once a round is finished', () => {
     const all = sweep([1]);
     const ms = buildMatches(data, all);

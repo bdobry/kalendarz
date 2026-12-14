@@ -154,7 +154,7 @@ function buildState(league, me, now) {
   // Season story: points per match day (chart, sparkline), day recaps, badges and the tournament wrap-up.
   const story = { users, versionsByUser: versions, matches, champ, openedAt, roundStart: data.roundStart, commentCounts: league.commentCounts };
   const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
-  const badges = computeBadges({ ...story, timeline });
+  const badges = computeBadges({ ...story, timeline, playersById });
   const wrap = wrapUp({ ...story, timeline, standings, playersById, me: me ? me.id : null });
 
   let meOut = null;
