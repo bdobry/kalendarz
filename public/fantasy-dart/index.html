@@ -9,6 +9,8 @@
 <link rel="apple-touch-icon" href="/fantasy-dart/icons/apple-touch-icon.png" />
 <title>Fantasy Dart</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" />
 <style>
   :root {
     --bg: #0b0d10; --surface: #14171c; --surface2: #1b1f26; --line: #262b33;
@@ -356,12 +358,14 @@
   .rcap-ph .aw-ico { position: absolute; bottom: -5px; left: -8px; width: 22px; height: 22px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--tone); }
   .rcap-ph .aw-svg { width: 13px; height: 13px; }
   .hero { display: flex; gap: 14px; align-items: center; padding: 14px 14px 14px 12px; border-radius: 16px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 0 0, #232a33 0%, var(--surface) 55%); }
-  .fmini { position: relative; width: 100px; height: 146px; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); }
-  .fmini > span { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 12px 6px 0; line-height: 1; color: var(--fi); background: var(--fb); clip-path: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%); }
+  .fmini { position: relative; width: 100px; height: 146px; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); --shape: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%); }
+  .fmini::before { content: ''; position: absolute; inset: 0; background: var(--frame); clip-path: var(--shape); }
+  .fmini > span { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 12px 6px 0; line-height: 1; color: var(--ink); clip-path: var(--shape); transform: scale(.955, .972);
+    background: radial-gradient(95% 60% at 85% 0, var(--a1), transparent 70%), radial-gradient(85% 55% at 0 100%, var(--a2), transparent 70%), var(--base); }
   .fm-av { display: grid; place-items: center; height: 54px; font-size: 46px; } .fm-av .emote { height: 50px; border-radius: 8px; } .fm-av .a80 { font-size: 34px; }
-  .fmini > span > i { width: 56px; height: 1.5px; background: var(--fl); margin: 8px 0 7px; }
-  .fmini b { font-size: 30px; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .fmini b.long { font-size: 23px; padding: 3.5px 0; }
-  .fmini small { font-size: 9px; font-weight: 800; letter-spacing: .1em; margin-top: 2px; }
+  .fmini > span > i { width: 56px; height: 1.5px; background: currentColor; opacity: .4; margin: 8px 0 6px; }
+  .fmini b { font: 800 34px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; } .fmini b.long { font-size: 26px; padding: 4px 0; }
+  .fmini small { font-size: 9px; font-weight: 800; letter-spacing: .1em; margin-top: 1px; }
   .hero-side { min-width: 0; display: grid; gap: 8px; justify-items: start; }
   .hero-rank { display: flex; align-items: baseline; gap: 8px; text-align: left; } .hero-rank > b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
   .hero-pills { display: flex; flex-wrap: wrap; gap: 6px; } .hero-pills span { padding: 3px 8px; border-radius: 8px; background: var(--surface2); font-size: 12.5px; white-space: nowrap; }
@@ -460,43 +464,70 @@
   .fc-side .face { width: 32px; height: 32px; }
   .pdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4b5361; margin-right: 6px; }
   .pdot.on { background: var(--accent); } .pdot.day { background: var(--gold); }
-  .fcard { width: 196px; height: 292px; flex: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,.55)); touch-action: pan-y; cursor: grab;
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .fcard { position: relative; width: 196px; height: 296px; flex: none; --shape: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 84%, 50% 100%, 0 84%);
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,.55)) drop-shadow(0 0 14px var(--glow)); touch-action: pan-y; cursor: grab;
     transform: perspective(700px) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)); transition: transform .18s ease-out; will-change: transform; }
+  .fcard::before { content: ''; position: absolute; inset: 0; background: var(--frame); clip-path: var(--shape); }
+  .fcard.champ::before { background: conic-gradient(from var(--ang), #ffd772, #fff7d6, #f59e0b, #fb7185, #a78bfa, #38bdf8, #ffd772); animation: fk-spin 6s linear infinite; }
+  @keyframes fk-spin { to { --ang: 360deg; } }
   .fcard.in { animation: fc-in .75s cubic-bezier(.2, .9, .25, 1.15) backwards; }
   @keyframes fc-in { 0% { opacity: 0; transform: perspective(700px) rotateY(-95deg) scale(.78); } 55% { opacity: 1; } 100% { transform: perspective(700px) rotateY(0) scale(1); } }
-  .fcard > div::before { content: ''; position: absolute; inset: 3px; z-index: -1; clip-path: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%);
-    background: repeating-linear-gradient(118deg, rgba(255,255,255,.1) 0 1.5px, transparent 1.5px 9px), radial-gradient(120% 70% at 50% 0, rgba(255,255,255,.35), transparent 60%), var(--fb); }
+  /* The card is drawn 260 x 392 and scaled down, so the picture for sharing (drawCard) can use the same numbers. */
+  .fk { position: absolute; left: 2.5px; top: 2.5px; width: 260px; height: 392px; transform-origin: 0 0; transform: scale(.7346, .7423); padding: 32px 22px 38px; display: flex; flex-direction: column;
+    color: #f5f6f8; overflow: hidden; isolation: isolate; clip-path: var(--shape);
+    background: radial-gradient(95% 60% at 85% 0, var(--a1), transparent 70%), radial-gradient(85% 55% at 0 100%, var(--a2), transparent 70%), var(--base); }
+  .fk-board { position: absolute; left: 50%; top: 41%; width: 400px; height: 400px; transform: translate(-50%, -50%); border-radius: 50%; z-index: -2; color: var(--ink); opacity: .34;
+    background: radial-gradient(circle closest-side, transparent 0 5.4%, currentColor 5.4% 6%, transparent 6% 12.4%, currentColor 12.4% 13%, transparent 13% 50.5%, currentColor 50.5% 51%, transparent 51% 57%, currentColor 57% 57.5%, transparent 57.5% 86.5%, currentColor 86.5% 87%, transparent 87% 93%, currentColor 93% 93.6%, transparent 93.6%);
+    -webkit-mask: radial-gradient(circle closest-side, #000 40%, rgba(0,0,0,.3) 100%); mask: radial-gradient(circle closest-side, #000 40%, rgba(0,0,0,.3) 100%); }
+  .fk-board::before, .fk-board::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+  .fk-board::before { background: repeating-conic-gradient(from -9.3deg, currentColor 0 .6deg, transparent .6deg 18deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 12.9%, #000 13% 93%, transparent 93.1%); mask: radial-gradient(circle closest-side, transparent 12.9%, #000 13% 93%, transparent 93.1%); }
+  .fk-board::after { opacity: .4; background: repeating-conic-gradient(from -9deg, currentColor 0 18deg, transparent 18deg 36deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 51%, #000 51.1% 57%, transparent 57.1% 87%, #000 87.1% 93%, transparent 93.1%); mask: radial-gradient(circle closest-side, transparent 51%, #000 51.1% 57%, transparent 57.1% 87%, #000 87.1% 93%, transparent 93.1%); }
+  .fk-holo { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: screen; opacity: .55; background: repeating-linear-gradient(115deg, rgba(255,0,128,.16) 0, rgba(255,220,0,.16) 12%, rgba(0,200,255,.16) 24%, rgba(255,0,128,.16) 36%); background-size: 300% 300%; animation: fk-holo 7s linear infinite; }
+  @keyframes fk-holo { to { background-position: 300% 0; } }
+  .fk-crown { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); }
   .fc-shine { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: soft-light;
-    background: radial-gradient(circle at calc(var(--gx, 30) * 1%) calc(var(--gy, 20) * 1%), rgba(255,255,255,.85), transparent 45%),
-      linear-gradient(112deg, transparent 38%, rgba(255,255,255,.9) 50%, transparent 62%) calc(var(--sx, 120) * 1%) 0 / 300% 100% no-repeat; }
+    background: radial-gradient(circle at calc(var(--gx, 30) * 1%) calc(var(--gy, 20) * 1%), rgba(255,255,255,.6), transparent 45%),
+      linear-gradient(112deg, transparent 38%, rgba(255,255,255,.7) 50%, transparent 62%) calc(var(--sx, 120) * 1%) 0 / 300% 100% no-repeat; }
   .fcard.in .fc-shine { animation: fc-sweep 1.1s .45s ease-in-out backwards; }
   @keyframes fc-sweep { from { background-position: 0 0, 120% 0; } to { background-position: 0 0, -20% 0; } }
   .fcard.in .fc-av { animation: fc-pop .5s .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
   @keyframes fc-pop { from { transform: scale(.4); opacity: 0; } }
-  .fc-av { filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); transform: translate(calc(var(--ry, 0) * .25px), calc(var(--rx, 0) * -.25px)); }
-  @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av { animation: none; transform: none; } }
-  .fcard > div { width: 100%; height: 100%; padding: 20px 16px 0; display: flex; flex-direction: column; position: relative; isolation: isolate; color: var(--fi); background: var(--fr); clip-path: polygon(0 5%, 11% 0, 89% 0, 100% 5%, 100% 86%, 50% 100%, 0 86%); }
-  .fcard.gold, .fmini.gold { --fr: linear-gradient(135deg, #fff6cf, #8a5a06 50%, #ffe9a0); --fb: linear-gradient(135deg, #fff1b8 0%, #f2b524 42%, #c98a12 72%, #f7cf55 100%); --fi: #3a2600; --fl: rgba(58,38,0,.38); }
-  .fcard.silver, .fmini.silver { --fr: linear-gradient(135deg, #fff, #5e6a79 50%, #f2f5f8); --fb: linear-gradient(135deg, #fff 0%, #b8c4d2 42%, #8794a4 72%, #dfe6ee 100%); --fi: #1b2530; --fl: rgba(27,37,48,.38); }
-  .fcard.bronze, .fmini.bronze { --fr: linear-gradient(135deg, #ffe6cc, #6e3d19 50%, #f0bf93); --fb: linear-gradient(135deg, #ffd9b0 0%, #c9814a 42%, #9a5a2c 72%, #e3a873 100%); --fi: #3d1f0a; --fl: rgba(61,31,10,.4); }
-  .fcard.joke, .fmini.joke { --fr: linear-gradient(135deg, #ffd0d0, #7a0d12 50%, #ff9a9a); --fb: linear-gradient(135deg, #ffb4b4 0%, #e5383b 42%, #a3161c 72%, #f26a6a 100%); --fi: #3b0508; --fl: rgba(59,5,8,.4); }
-  .fc-top { display: flex; align-items: flex-start; gap: 6px; }
-  .fc-rate { display: flex; flex-direction: column; align-items: center; line-height: 1; min-width: 56px; }
-  .fc-rate b { font-size: 44px; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-  .fc-rate b.long { font-size: 30px; padding: 7px 0; }
-  .fc-rate span { font-size: 11px; font-weight: 800; letter-spacing: .08em; margin-top: 2px; }
-  .fc-rate i { width: 30px; height: 1.5px; background: var(--fl); margin: 6px 0; }
-  .fc-rate em { font-size: 17px; font-weight: 900; font-style: normal; }
-  .fc-rate small { font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-  .fc-av { flex: 1; display: grid; place-items: center; font-size: 78px; line-height: 1; padding-top: 6px; min-width: 0; }
-  .fc-av .emote { height: 84px; border-radius: 10px; } .fc-av .a80 { font-size: 60px; }
-  .fc-name { margin-top: 8px; padding: 5px 0; border-top: 1.5px solid var(--fl); border-bottom: 1.5px solid var(--fl); text-align: center; font-size: 14px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fc-name.sm { font-size: 11.5px; letter-spacing: 0; padding: 6.5px 0; }
-  .fc-name.two { font-size: 11px; letter-spacing: 0; line-height: 1.15; padding: 3px 0; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .fc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 2px; margin-top: 8px; }
-  .fc-stats span { display: grid; justify-items: center; line-height: 1.1; }
-  .fc-stats b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
-  .fc-stats small { font-size: 8.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av, .fk-holo, .fcard.champ::before { animation: none; } .fcard { transform: none; } }
+  .fk-brand { position: absolute; left: 0; right: 0; top: 13px; text-align: center; font-size: 8.5px; font-weight: 600; line-height: 1; letter-spacing: .2em; color: rgba(255,255,255,.7); }
+  .fk-top { display: flex; justify-content: space-between; align-items: flex-start; font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .fk-pts { display: flex; align-items: baseline; gap: 5px; color: var(--ink); line-height: .8; }
+  .fk-pts b { font-size: 68px; font-weight: 800; font-variant-numeric: tabular-nums; } .fk-pts b.long { font-size: 52px; }
+  .fk-pts span { font-size: 15px; font-weight: 700; letter-spacing: .1em; }
+  .fk-rank { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; line-height: 1; }
+  .fk-rank b { min-width: 34px; height: 34px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center; font-size: 24px; font-weight: 800; background: var(--ink); color: #0b0d10; }
+  .fk-rank span { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+  .fc-av { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 72px; line-height: 1; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); transform: translate(calc(var(--ry, 0) * .25px), calc(var(--rx, 0) * -.25px)); }
+  .fcard.champ .fc-av { font-size: 60px; padding-top: 22px; }
+  .fc-av .emote { height: 76px; border-radius: 10px; } .fc-av .a80 { font-size: 58px; }
+  .fk-bot { border-radius: 16px; padding: 10px 10px 9px; background: rgba(8,10,13,.62); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+  .fk-ev { font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fc-name { font: 800 30px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; height: 30px; display: flex; align-items: center; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+  .fk-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.14); }
+  .fk-stats span { display: grid; gap: 2px; line-height: 1; }
+  .fk-stats b { font: 700 21px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .fk-stats small { font-size: 8.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #b4bcc6; white-space: nowrap; }
+  .fk-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; font-size: 8.5px; font-weight: 600; line-height: 1; letter-spacing: .12em; color: rgba(255,255,255,.6); }
+  .fk-tmr { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+  .fk-tmr > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+  .spcs { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .spc-l { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .spc { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
+  .spc::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--tone); }
+  .spc[aria-pressed=true] { border-color: var(--tone); }
+  .shr-bg { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); }
+  .shr { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; gap: 12px; }
+  .shr-grip { width: 40px; height: 4px; border-radius: 2px; background: #3a404a; justify-self: center; }
+  .shr-prev { display: grid; place-items: center; height: min(44vh, 380px); }
+  .shr-prev img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(44vh, 380px); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+  .shr-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
   .brow { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
   .brow-l { display: flex; gap: 4px; margin-top: 8px; }
   .brow-c { display: grid; justify-items: center; gap: 3px; width: 78px; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; }
@@ -590,6 +621,7 @@
 <div id="app" class="wrap"><p class="muted center" style="padding-top:40vh">Ładowanie…</p></div>
 <div id="sheet"></div>
 <div id="toast"></div>
+<div id="share"></div>
 <script>
 'use strict';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
@@ -677,7 +709,7 @@ function closeSheet() { if (!ui.sheet) return; ui.sheet = null; ui.adminMatch = 
 window.addEventListener('popstate', e => {
   if (!S) return;
   const st = e.state || { tab: 'home', sheet: null };
-  ui.tab = TABS.some(t => t[0] === st.tab) ? st.tab : 'home'; ui.sheet = st.sheet || null; ui.player = st.player || null; ui.adminMatch = null; ui.editProfile = false; ui.reactFor = null; ui.emoFor = null;
+  ui.tab = TABS.some(t => t[0] === st.tab) ? st.tab : 'home'; ui.sheet = st.sheet || null; ui.player = st.player || null; ui.adminMatch = null; ui.editProfile = false; ui.reactFor = null; ui.emoFor = null; closeShare();
   if (S.me && ui.tab === 'chat' && !ui.sheet) { chatStick = true; markChatSeen(); }
   render();
 });
@@ -979,7 +1011,7 @@ function render() {
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
   const fcName = $('#sheet .fc-name');
-  if (fcName && fcName.scrollWidth > fcName.clientWidth + 1) fcName.classList.add('two'); // only a name that still does not fit goes to two lines
+  if (fcName && fcName.scrollWidth > fcName.clientWidth + 1) fcName.style.fontSize = Math.max(14, Math.floor(30 * fcName.clientWidth / fcName.scrollWidth)) + 'px'; // a long name gets smaller letters
   const nbox = $('#chat-box');
   if (nbox) {
     // Messenger-like: stay at the newest message unless the reader scrolled up; after older ones were added
@@ -1194,7 +1226,7 @@ function heroHome(me) {
   const what = [a.badges.length && `${a.badges.length} ${a.badges.length === 1 ? 'nowa odznaka' : 'nowe odznaki'}`, a.push && 'możesz włączyć powiadomienia'].filter(Boolean).join(', ');
   const total = fmtPts(me.total);
   return `<div class="hero">
-    <button class="fmini ${cardTier(me)}" data-act="me" aria-label="Twoja karta gracza: ${total} pkt${what ? ` — ${what}` : ''}"><span><span class="fm-av">${av(S.me.avatar)}</span><i></i><b class="${total.length > 3 ? 'long' : ''}">${total}</b><small>PKT</small></span>${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>
+    <button class="fmini" style="${tierVars(cardModel(me, activeSpecial(me.id)).tier)}" data-act="me" aria-label="Twoja karta gracza: ${total} pkt${what ? ` — ${what}` : ''}"><span><span class="fm-av">${av(S.me.avatar)}</span><i></i><b class="${total.length > 3 ? 'long' : ''}">${total}</b><small>PKT</small></span>${a.n ? `<i class="me-dot">${a.n}</i>` : ''}</button>
     <div class="grow hero-side">
       <button class="home-name ellipsis" data-act="me">${esc(S.me.name)} <span class="muted">›</span></button>
       <button class="hero-rank" data-act="tab" data-id="rank" aria-label="Ranking"><b>${me.rank}.</b><span class="small muted">z ${n}${gap ? ` · ${gap}` : ''}${d ? ` <b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</b>` : ''}</span></button>
@@ -1812,15 +1844,273 @@ function cardTier(u) {
   if (u.rank <= 3) return 'silver';
   return ranked.length >= 4 && u.hasSquad && u.rank === last ? 'joke' : 'bronze';
 }
-function fifaCard(u) {
+// Colours of every card: the place in the table (gold, silver, bronze, joke), a special card for a day, the champion.
+// One table for the page (CSS variables) and for the picture that is shared (drawCard).
+const TIERS = {
+  gold: { base: '#15120a', a1: 'rgba(245,190,60,.6)', a2: 'rgba(190,120,10,.4)', glow: 'rgba(245,190,60,.3)', ink: '#ffd772', frame: ['#fff6cf', '#b8860b', '#ffe9a0', '#8a5a06'] },
+  silver: { base: '#101317', a1: 'rgba(200,214,230,.5)', a2: 'rgba(110,130,155,.35)', glow: 'rgba(159,176,196,.25)', ink: '#dfe6ee', frame: ['#ffffff', '#7d8998', '#f2f5f8', '#5e6a79'] },
+  bronze: { base: '#15100c', a1: 'rgba(224,150,90,.5)', a2: 'rgba(150,80,35,.38)', glow: 'rgba(201,129,74,.25)', ink: '#f0b184', frame: ['#ffe6cc', '#a5632f', '#f0bf93', '#6e3d19'] },
+  joke: { base: '#160b0c', a1: 'rgba(255,90,95,.5)', a2: 'rgba(150,20,30,.4)', glow: 'rgba(229,56,59,.3)', ink: '#ff8f92', frame: ['#ffd0d0', '#c1272d', '#ff9a9a', '#7a0d12'] },
+  nine: { base: ['#2a1470', '#6d28d9', '#0ea5e9'], a1: 'rgba(255,255,255,.35)', a2: 'rgba(236,72,153,.5)', glow: 'rgba(139,92,246,.5)', ink: '#ffffff', frame: ['#f5d0fe', '#8b5cf6', '#67e8f9', '#6d28d9'], holo: true },
+  fish: { base: ['#04213f', '#0b62a8', '#22c7e0'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(34,211,238,.4)', glow: 'rgba(14,165,233,.45)', ink: '#ffffff', frame: ['#e0f2fe', '#0ea5e9', '#a5f3fc', '#075985'] },
+  killer: { base: ['#36082a', '#b0155a', '#f08a2e'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(251,146,60,.45)', glow: 'rgba(225,29,116,.45)', ink: '#ffffff', frame: ['#ffe4e6', '#e11d74', '#fdba74', '#9d174d'] },
+  day: { base: ['#04261a', '#0c7a51', '#8fd12b'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(163,230,53,.4)', glow: 'rgba(34,197,94,.45)', ink: '#ffffff', frame: ['#dcfce7', '#16a34a', '#d9f99d', '#166534'] },
+  champ: { base: '#120e07', a1: 'rgba(255,224,130,.6)', a2: 'rgba(244,114,182,.3)', glow: 'rgba(245,190,60,.5)', ink: '#ffe08a', frame: ['#ffd772', '#fff7d6', '#f59e0b', '#fb7185', '#a78bfa', '#38bdf8', '#ffd772'], holo: true },
+};
+const tierVars = t => {
+  const c = TIERS[t], f = c.frame;
+  const base = Array.isArray(c.base) ? `linear-gradient(165deg,${c.base[0]},${c.base[1]} 52%,${c.base[2]})` : c.base;
+  return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]})`;
+};
+// Special cards, the rarest first: one shows instead of the usual card until the end of the next match day.
+const SPECIALS = { nine: '9-darter', fish: 'Big Fish', killer: 'Pogromca', day: 'Gracz dnia' };
+const SPECIAL_ORDER = Object.keys(SPECIALS);
+const finalDone = () => S.matches.some(m => m.round === 7 && m.done);
+/** Match days in order: the closed ones from the timeline and, after them, the one still being played. */
+function cardDays() {
+  const days = S.timeline.days.map(d => ({ key: d.key, ids: d.ids }));
+  const known = new Set(days.flatMap(d => d.ids));
+  const open = S.matches.filter(m => m.done && !known.has(m.id)).map(m => m.id);
+  if (open.length) days.push({ key: null, ids: open });
+  return days;
+}
+/** What a user's squad did on one day that earns a special card. */
+function dayEvents(uid, day) {
+  const out = [];
+  for (const id of day.ids) {
+    const m = S.matches.find(x => x.id === id);
+    if (!m || !m.done) continue;
+    for (const { side, role } of ownedIn(m, uid)) {
+      const st = m.stats?.[side] || {}, pid = m[side], opp = m[side === 'p1' ? 'p2' : 'p1'];
+      const base = { m, side, role, pid, opp, day, id: `${m.id}${side}` };
+      if (st.nine > 0) out.push({ k: 'nine', ...base });
+      if (st.co170 > 0) out.push({ k: 'fish', ...base });
+      const seed = P(opp)?.seed;
+      if (winnerOf(m) === pid && ['out', 'long', 'deb'].includes(P(pid)?.cat) && seed && seed <= 8) out.push({ k: 'killer', ...base });
+    }
+  }
+  const rc = day.key && S.recaps.find(r => r.key === day.key);
+  if (rc?.manager?.pts > 0 && rc.manager.users.includes(uid)) out.push({ k: 'day', day, pts: rc.manager.pts, id: day.key });
+  return out.sort((a, b) => SPECIAL_ORDER.indexOf(a.k) - SPECIAL_ORDER.indexOf(b.k));
+}
+/** The special card a user holds now: from the latest match day, else from the one before it. After the final the cards are frozen. */
+function activeSpecial(uid) {
+  if (finalDone()) return null;
+  const days = cardDays();
+  for (let i = days.length - 1; i >= Math.max(0, days.length - 2); i--) {
+    const ev = dayEvents(uid, days[i])[0];
+    if (ev) return { ...ev, fresh: i === days.length - 1 };
+  }
+  return null;
+}
+/** Every special card a user has earned, the newest first. */
+const cardCollection = uid => cardDays().flatMap(d => dayEvents(uid, d)).reverse();
+const sameEv = (a, b) => !!a && !!b && a.k === b.k && a.id === b.id;
+/** The card shown in a user's sheet: one picked from the collection, else the current one. */
+function sheetEv(u) {
+  const pick = ui.cardEv && ui.cardEv.uid === u.id ? cardCollection(u.id)[ui.cardEv.i] : null;
+  return pick ? { ...pick, picked: true } : activeSpecial(u.id);
+}
+/** Everything a card shows, for the page and for the picture. */
+function cardModel(u, ev) {
   const st = cardStats(u);
-  const total = fmtPts(u.total);
-  const cells = [[`${st.won}/${st.played}`, 'Wygrane'], [st.record == null ? '–' : signed(st.record), 'Rekord'], [fmtPts(st.cap), 'Kapitan'],
+  let tier = cardTier(u);
+  let label = u.rank === 1 ? 'Lider' : u.rank <= 3 ? 'Podium' : tier === 'joke' ? 'Ostatni' : 'Miejsce';
+  let foot = '#' + String(u.rank).padStart(2, '0'), line = '', caption = u.rank === 1 ? 'Lider ligi' : `${u.rank}. miejsce w lidze`;
+  let cells = [[`${st.won}/${st.played}`, 'Wygrane'], [st.record == null ? '–' : signed(st.record), 'Rekord'], [fmtPts(st.cap), 'Kapitan'],
     [st.alive == null ? '?' : `${st.alive}/${st.size}`, 'W grze'], [st.t180, '180-tki'], [st.co170, '170-tki']];
-  return `<div class="fcard ${cardTier(u)}${ui.cardIn ? ' in' : ''}" data-total="${u.total}" role="img" aria-label="Karta gracza ${esc(u.name)}: ${total} pkt, ${u.rank}. miejsce"><div>
-    <div class="fc-top"><div class="fc-rate"><b class="${total.length > 3 ? 'long' : ''}">${total}</b><span>PKT</span><i></i><em>${u.rank}.</em><small>${u.rank === 1 ? 'Lider' : 'Miejsce'}</small></div><span class="fc-av">${av(u.avatar)}</span></div>
-    <div class="fc-name ${[...u.name].length > 16 ? 'sm' : ''}">${esc(u.name)}</div>
-    <div class="fc-stats">${cells.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div><i class="fc-shine"></i></div></div>`;
+  if (ev) {
+    tier = ev.k; label = SPECIALS[ev.k]; foot = 'Karta specjalna';
+    if (ev.k === 'day') {
+      let won = 0, played = 0, t180 = 0;
+      for (const id of ev.day.ids) {
+        const m = S.matches.find(x => x.id === id);
+        for (const { side } of m && m.done ? ownedIn(m, u.id) : []) { played++; if (winnerOf(m) === m[side]) won++; t180 += m.stats?.[side]?.t180 || 0; }
+      }
+      line = dayLong(ev.day.key); caption = `Gracz dnia · ${line}`;
+      cells = [[signed(ev.pts), 'Tego dnia'], [`${won}/${played}`, 'Wygrane'], [t180, '180-tki']];
+    } else {
+      const { m, side, pid, opp } = ev, own = side === 'p1' ? m.s1 : m.s2, their = side === 'p1' ? m.s2 : m.s1;
+      line = `${shortName(pid)} · ${S.rounds[m.round].name}`; caption = `${SPECIALS[ev.k]} · ${shortName(pid)}`;
+      const third = ev.k === 'nine' ? ['9', 'Lotek'] : ev.k === 'fish' ? ['170', 'Checkout'] : [`nr ${P(opp).seed}`, 'Pokonany'];
+      cells = [[`${own}:${their}`, 'Wynik'], [signed((m.pts?.[side].total || 0) * roleMult(ev.role)), 'Punkty'], third];
+    }
+  } else if (finalDone() && u.hasSquad) {
+    foot = 'Finał';
+    if (u.rank === 1) {
+      const second = S.standings.find(x => x.id !== u.id && x.hasSquad);
+      tier = 'champ'; label = 'Mistrz'; line = 'Mistrz ligi 2026/27'; caption = line;
+      cells = [[signed(u.total - (second ? second.total : 0)), 'Nad drugim'], [seriesOf(u.id).rank.filter(r => r === 1).length, 'Dni liderem'], cells[1], cells[0], cells[4], [signed(u.champBonus || 0), 'Typ mistrza']];
+    } else {
+      label = u.rank === 2 ? 'Wicemistrz' : u.rank === 3 ? '3. miejsce' : tier === 'joke' ? 'Latarnia' : 'Miejsce';
+      caption = u.rank === 2 ? 'Wicemistrz ligi 2026/27' : tier === 'joke' ? 'Czerwona latarnia 2026/27' : `${u.rank}. miejsce · finał 2026/27`;
+    }
+  }
+  return { tier, label, foot, line, cells, caption, pts: fmtPts(u.total), total: u.total, rank: u.rank, name: u.name, avatar: u.avatar };
+}
+const CROWN = 'M4 26 2 8l10 8L22 3l10 13 10-8-2 18z';
+function fifaCard(u, ev) {
+  const M = cardModel(u, ev), T = TIERS[M.tier];
+  return `<div class="fcard ${M.tier}${ui.cardIn ? ' in' : ''}" style="${tierVars(M.tier)}" data-total="${u.total}" role="img" aria-label="Karta gracza ${esc(u.name)}: ${M.pts} pkt, ${u.rank}. miejsce${ev ? `, karta specjalna ${SPECIALS[ev.k]}` : ''}"><div class="fk">
+    <i class="fk-board"></i>${T.holo ? '<i class="fk-holo"></i>' : ''}${M.tier === 'champ' ? `<svg class="fk-crown" width="44" height="30" viewBox="0 0 44 30" fill="none" stroke="#ffe08a" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="${CROWN}"/></svg>` : ''}
+    <div class="fk-brand">FANTASY DART</div>
+    <div class="fk-top"><div class="fk-pts"><b class="${M.pts.length > 3 ? 'long' : ''}">${M.pts}</b><span>PKT</span></div><div class="fk-rank"><b>${M.rank}</b><span>${M.label}</span></div></div>
+    <div class="fc-av">${av(u.avatar)}</div>
+    <div class="fk-bot">${M.line ? `<div class="fk-ev">${esc(M.line)}</div>` : ''}<div class="fc-name">${esc(u.name)}</div>
+      <div class="fk-stats">${M.cells.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div></div>
+    <div class="fk-foot"><span>MŚ 26/27</span><span>${M.foot.toUpperCase()}</span></div><i class="fc-shine"></i></div></div>`;
+}
+/** Under the card: how long the special card stays, or the way back from one picked in the collection. */
+function cardTimer(u, ev) {
+  if (!ev) return '';
+  const clock = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  if (ev.picked && !sameEv(ev, activeSpecial(u.id))) return `<div class="fk-tmr"><span>z kolekcji</span><button class="more-link" data-act="card-ev" data-id="-1">aktualna karta ›</button></div>`;
+  return `<div class="fk-tmr"><span>${clock}${ev.fresh === false ? 'ostatni dzień' : 'do końca następnego dnia meczowego'}</span>karta specjalna</div>`;
+}
+/** The special cards a user has earned; a tap shows one on the card. */
+function cardShelf(u, shown) {
+  const col = cardCollection(u.id);
+  if (!col.length) return '';
+  const chips = col.map((e, i) => `<button class="spc" style="--tone:${TIERS[e.k].frame[1]}" data-act="card-ev" data-id="${i}" aria-pressed="${sameEv(e, shown)}">${SPECIALS[e.k]} <span class="muted" style="font-weight:400">${esc(e.k === 'day' ? dayLong(e.day.key) : shortName(e.pid))}</span></button>`).join('');
+  return `<div class="spcs"><span class="tiny">Karty specjalne · ${col.length}</span><div class="spc-l">${chips}</div></div>`;
+}
+
+// ---------- the card as a JPG: drawn on a canvas with the same numbers as the CSS above ----------
+const FONT_BC = "'Barlow Condensed','Arial Narrow',system-ui,sans-serif", FONT_UI = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+const FONT_EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+const clear = 'rgba(0,0,0,0)';
+function drawCard(ctx, M, x0, y0, k, pic) {
+  const T = TIERS[M.tier], W = 260, H = 392;
+  const shape = (kx = 1, ky = 1) => {
+    ctx.beginPath();
+    [[0, .05], [.11, 0], [.89, 0], [1, .05], [1, .84], [.5, 1], [0, .84]].forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](W / 2 + (px - .5) * W * kx, H / 2 + (py - .5) * H * ky));
+    ctx.closePath();
+  };
+  const spaced = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
+  const text = (t, x, y, font, color, align = 'left', sp = 0) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; spaced(sp); ctx.fillText(t, x, y); spaced(0); };
+  const rrect = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  ctx.save(); ctx.translate(x0, y0); ctx.scale(k, k); ctx.textBaseline = 'alphabetic';
+  // frame
+  ctx.save(); ctx.shadowColor = T.glow; ctx.shadowBlur = 46 * k; shape();
+  let fr;
+  if (M.tier === 'champ' && ctx.createConicGradient) { fr = ctx.createConicGradient(0, W / 2, H / 2); T.frame.forEach((c, i, a) => fr.addColorStop(i / (a.length - 1), c)); }
+  else { fr = ctx.createLinearGradient(0, 0, W, H); [0, .42, .68, 1].forEach((p, i) => fr.addColorStop(p, T.frame[i])); }
+  ctx.fillStyle = fr; ctx.fill(); ctx.restore();
+  // body
+  ctx.save(); shape(.974, .983); ctx.clip();
+  if (Array.isArray(T.base)) { const g = ctx.createLinearGradient(W * .35, 0, W * .65, H); g.addColorStop(0, T.base[0]); g.addColorStop(.52, T.base[1]); g.addColorStop(1, T.base[2]); ctx.fillStyle = g; } else ctx.fillStyle = T.base;
+  ctx.fillRect(0, 0, W, H);
+  for (const [cx, cy, r, c] of [[W * .85, 0, W * .95, T.a1], [0, H, W * .9, T.a2]]) { const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, c); g.addColorStop(.7, clear); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  // dartboard: rings, wires, every other field of the treble and the double ring
+  ctx.save(); ctx.translate(130, 161); ctx.strokeStyle = ctx.fillStyle = T.ink; const R = 200, ang = i => ((i * 18 - 9 - 90) * Math.PI) / 180;
+  ctx.globalAlpha = .3; ctx.lineWidth = 1;
+  [.057, .127, .507, .572, .867, .933].forEach(r => { ctx.beginPath(); ctx.arc(0, 0, r * R, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.lineWidth = .8;
+  for (let i = 0; i < 20; i++) { const a = ang(i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * .13 * R, Math.sin(a) * .13 * R); ctx.lineTo(Math.cos(a) * .93 * R, Math.sin(a) * .93 * R); ctx.stroke(); }
+  ctx.globalAlpha = .11;
+  for (let i = 0; i < 20; i += 2) for (const [r1, r2] of [[.507, .572], [.867, .933]]) { ctx.beginPath(); ctx.arc(0, 0, r2 * R, ang(i), ang(i + 1)); ctx.arc(0, 0, r1 * R, ang(i + 1), ang(i), true); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  if (T.holo) {
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .55; const g = ctx.createLinearGradient(0, H * .15, W, H * .75);
+    ['rgba(255,0,128,.16)', 'rgba(255,220,0,.16)', 'rgba(0,200,255,.16)'].forEach((c, i) => { for (let n = 0; n < 3; n++) g.addColorStop(Math.min(1, (n * 3 + i) / 8.5), c); });
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  const gl = ctx.createLinearGradient(0, H * .25, W, H * .6); gl.addColorStop(.28, clear); gl.addColorStop(.44, 'rgba(255,255,255,.12)'); gl.addColorStop(.58, clear);
+  ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+  // top: the league, points, place
+  text('FANTASY DART', 131, 20.5, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.7)', 'center', 1.7);
+  const ptsFont = `800 ${M.pts.length > 3 ? 52 : 68}px ${FONT_BC}`;
+  text(M.pts, 22, 82, ptsFont, T.ink);
+  ctx.font = ptsFont; const pw = ctx.measureText(M.pts).width;
+  text('PKT', 27 + pw, 82, `700 15px ${FONT_BC}`, T.ink, 'left', 1.5);
+  ctx.font = `800 24px ${FONT_BC}`; const cw = Math.max(34, ctx.measureText(String(M.rank)).width + 12);
+  rrect(238 - cw, 32, cw, 34, 10); ctx.fillStyle = T.ink; ctx.fill();
+  text(String(M.rank), 238 - cw / 2, 57.5, `800 24px ${FONT_BC}`, '#0b0d10', 'center');
+  text(M.label.toUpperCase(), 238, 82, `700 12px ${FONT_BC}`, T.ink, 'right', 1.7);
+  // panel: the event, the name, the numbers
+  const rows = Math.ceil(M.cells.length / 3), ph = 10 + (M.line ? 14.5 : 0) + 30 + 17 + rows * 32 + (rows - 1) * 7 + 9, pt = 322 - ph;
+  rrect(22, pt, 216, ph, 16); ctx.fillStyle = 'rgba(8,10,13,.62)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1; ctx.stroke();
+  let y = pt + 10;
+  if (M.line) { text(M.line.toUpperCase(), 32, y + 9, `700 10.5px ${FONT_UI}`, T.ink, 'left', .5); y += 14.5; }
+  let nf = 30; const name = M.name.toUpperCase();
+  do { ctx.font = `800 ${nf}px ${FONT_BC}`; } while (ctx.measureText(name).width > 194 && --nf > 14);
+  text(name, 32, y + 15 + nf * .34, `800 ${nf}px ${FONT_BC}`, '#f5f6f8', 'left', nf * .02); y += 38;
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(32, y, 196, 1); y += 9;
+  M.cells.forEach(([v, l], i) => {
+    const cx = 32 + (i % 3) * 66.7, cy = y + Math.floor(i / 3) * 39;
+    text(String(v), cx, cy + 17.5, `700 21px ${FONT_BC}`, '#f5f6f8');
+    text(l.toUpperCase(), cx, cy + 30.5, `700 8.5px ${FONT_UI}`, '#b4bcc6', 'left', .5);
+  });
+  // avatar (and the crown of the champion)
+  const champ = M.tier === 'champ', ay = (90 + pt) / 2 + (champ ? 12 : 1), as = champ ? 60 : 72;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10 * k; ctx.shadowOffsetY = 8 * k; ctx.textBaseline = 'middle';
+  const em = EMOTES[M.avatar];
+  if (M.avatar === '80') text('80', 130, ay, `italic 800 ${as * .82}px ${FONT_UI}`, '#ff4b4b', 'center');
+  else if (em && em.photo && pic) { ctx.beginPath(); ctx.arc(130, ay, as / 2, 0, Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowColor = clear; ctx.save(); ctx.clip(); ctx.drawImage(pic, 130 - as / 2, ay - as / 2, as, as); ctx.restore(); }
+  else if (em && em.text) {
+    rrect(130 - as / 2, ay - as / 2, as, as, as * .22); ctx.fillStyle = em.cls === 't26' ? '#2a2f3a' : em.cls === 't170' ? '#0b4f8a' : '#b00020'; ctx.fill(); ctx.shadowColor = clear;
+    text(em.text, 130, ay + 2, `900 ${as * .5}px Impact,'Arial Black',${FONT_UI}`, em.cls === 't26' ? '#aab4c8' : em.cls === 't170' ? '#ffffff' : '#ffe14d', 'center');
+  } else text(M.avatar, 130, ay + as * .06, `${as}px ${FONT_EMOJI}`, '#000', 'center');
+  ctx.restore();
+  if (champ) { ctx.save(); ctx.translate(108, 84); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(CROWN)); ctx.restore(); }
+  // foot, in the tip
+  text('MŚ 26/27', 130.5, 338, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.6)', 'center', 1);
+  text(M.foot.toUpperCase(), 130.5, 352.5, `600 8.5px ${FONT_UI}`, 'rgba(255,255,255,.6)', 'center', 1);
+  ctx.restore(); ctx.restore();
+}
+// Picture sizes: [width, height, card width, card top, caption baseline (0 = none), caption size].
+const SHARE_FMT = { story: [1080, 1920, 700, 380, 1610, 92], post: [1080, 1350, 590, 120, 1150, 76], card: [1080, 1500, 900, 72, 0, 0] };
+const SHARE_NAMES = [['story', 'Story 9:16'], ['post', 'Post 4:5'], ['card', 'Sama karta']];
+function composeShare(M, fmt, pic) {
+  const [W, H, cw, cy, capY, capSize] = SHARE_FMT[fmt], T = TIERS[M.tier], k = cw / 260, ch = 392 * k;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0b0d10'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, cy + ch * .45, 0, W / 2, cy + ch * .45, W * .8); g.addColorStop(0, T.glow); g.addColorStop(1, clear);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawCard(ctx, M, (W - cw) / 2, cy, k, pic);
+  if (capY) {
+    const sp = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
+    ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#c3cad3'; ctx.font = `700 34px ${FONT_BC}`; sp(6);
+    const top = Math.max(70, cy * .42);
+    ctx.textAlign = 'left'; ctx.fillText('FANTASY DART', 64, top); ctx.textAlign = 'right'; ctx.fillText('MŚ 2026/27', W - 64, top);
+    const cap = M.caption.toUpperCase(); let size = capSize; sp(3);
+    do { ctx.font = `800 ${size}px ${FONT_BC}`; } while (ctx.measureText(cap).width > W - 120 && --size > 30);
+    ctx.textAlign = 'center'; ctx.fillStyle = T.ink; ctx.fillText(cap, W / 2, capY); sp(0);
+    ctx.fillStyle = '#aab2bc'; ctx.font = `400 32px ${FONT_UI}`; ctx.fillText('nierobie.pl/fantasy-dart', W / 2, capY + 62);
+  }
+  return cv;
+}
+let share = null;            // the open "share the card" sheet: { uid, ev, fmt, url, file }
+const loadPic = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+async function buildShare() {
+  const job = share, u = userById(job.uid);
+  if (!u) return;
+  const M = cardModel(u, job.ev), em = EMOTES[M.avatar];
+  try { await Promise.all([document.fonts.load(`800 68px 'Barlow Condensed'`), document.fonts.load(`700 21px 'Barlow Condensed'`)]); } catch {}
+  const pic = em && em.photo ? await loadPic(em.photo) : null;
+  const fmt = job.fmt, blob = await new Promise(res => composeShare(M, fmt, pic).toBlob(res, 'image/jpeg', .92));
+  if (share !== job || job.fmt !== fmt || !blob) return;
+  if (job.url) URL.revokeObjectURL(job.url);
+  const slug = u.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gracz';
+  job.url = URL.createObjectURL(blob); job.file = new File([blob], `karta-${slug}.jpg`, { type: 'image/jpeg' });
+  renderShare();
+}
+function renderShare() {
+  const el = $('#share');
+  if (!share) { el.innerHTML = ''; return; }
+  const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
+  el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="Udostępnij kartę">
+    <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">Udostępnij kartę</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
+    <div class="seg">${SHARE_NAMES.map(([id, l]) => `<button data-act="share-fmt" data-id="${id}" aria-pressed="${share.fmt === id}">${l}</button>`).join('')}</div>
+    <div class="shr-prev">${share.file ? `<img src="${share.url}" alt="Podgląd obrazka z kartą">` : '<span class="small muted">Rysuję kartę…</span>'}</div>
+    <div class="small muted" style="text-align:center">${share.file ? `${esc(share.file.name)} · JPG ${SHARE_FMT[share.fmt][0]} × ${SHARE_FMT[share.fmt][1]}` : '&nbsp;'}</div>
+    <div class="shr-acts">${canSend ? '<button class="btn" data-act="share-send">Wyślij…</button>' : ''}<button class="btn ${canSend ? 'ghost' : ''}" data-act="share-save" ${share.file ? '' : 'disabled'}>Zapisz JPG</button></div></div>`;
+}
+function closeShare() {
+  if (!share) return;
+  if (share.url) URL.revokeObjectURL(share.url);
+  share = null; renderShare();
 }
 /** The card leans after the phone (where the browser gives the tilt without asking) or after a finger or the mouse on it. */
 const cardTilt = { rx: 0, ry: 0, base: null, raf: 0 };
@@ -1841,7 +2131,7 @@ function setTilt(rx, ry) {
 }
 function cardEnter() {
   cardTilt.base = null; cardTilt.rx = cardTilt.ry = 0;
-  const c = document.querySelector('.fcard.in'), b = c?.querySelector('.fc-rate b');
+  const c = document.querySelector('.fcard.in'), b = c?.querySelector('.fk-pts b');
   const total = Number(c?.dataset.total);
   if (!b || !total || calm()) return;
   const step = Number.isInteger(total) ? 1 : 0.5, t0 = performance.now(), final = b.textContent;
@@ -2080,9 +2370,11 @@ function userSheet(sh) {
   const tabsDef = [['squad', 'Skład'], ...(mine ? [] : [['duel', 'Pojedynek']]), ['more', 'Odznaki i rundy']];
   const tab = tabsDef.some(t => t[0] === sh.tab) ? sh.tab : 'squad';
   const seg = `<div class="seg">${tabsDef.map(([id, l]) => `<button data-act="user-tab" data-id="${id}" aria-pressed="${tab === id}">${l}</button>`).join('')}</div>`;
-  const hero = `<div class="card fc-panel"><div class="fc-hero">${fifaCard(u)}${cardSide(u)}</div>${badgeRow(u)}</div>`;
+  const ev = sheetEv(u);
+  const hero = `<div class="card fc-panel"><div class="fc-hero">${fifaCard(u, ev)}${cardSide(u)}</div>${cardTimer(u, ev)}${cardShelf(u, ev)}${badgeRow(u)}</div>`;
   const body = tab === 'duel' ? duelScore(u, me) + duelTab(u, me) : tab === 'more' ? userMoreTab(u) : userSquadTab(u, sh);
-  const extra = mine ? `<button class="btn sm ghost" data-act="settings" style="position:relative">⚙ Ustawienia${meAlerts().push ? '<i class="tabdot" style="top:-3px;left:auto;right:-3px"></i>' : ''}</button>` : '';
+  const shareBtn = '<button class="btn sm ghost" data-act="card-share" aria-label="Udostępnij kartę" title="Udostępnij kartę" style="display:inline-grid;place-items:center;padding:6px 10px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>';
+  const extra = shareBtn + (mine ? `<button class="btn sm ghost" data-act="settings" style="position:relative">⚙ Ustawienia${meAlerts().push ? '<i class="tabdot" style="top:-3px;left:auto;right:-3px"></i>' : ''}</button>` : '');
   return sheetWrap(mine ? 'Twoja karta' : 'Karta gracza', `<div class="stack">${hero}${seg}${body}</div>`, '', extra);
 }
 
@@ -2216,6 +2508,12 @@ const sh_adminOk = () => !!adminKey;
 
 // ---------- actions ----------
 const actions = {
+  'card-ev': id => { const i = Number(id); ui.cardEv = i < 0 || (ui.cardEv && ui.cardEv.i === i) ? null : { uid: ui.sheet.id, i }; ui.cardIn = true; render(); },
+  'card-share': () => { const u = userById(ui.sheet.id); share = { uid: u.id, ev: sheetEv(u), fmt: 'story', url: null, file: null }; renderShare(); buildShare(); },
+  'share-fmt': id => { if (!share || share.fmt === id) return; share.fmt = id; share.file = null; renderShare(); buildShare(); },
+  'share-send': () => { if (share?.file) navigator.share({ files: [share.file], title: 'Fantasy Dart' }).catch(e => { if (e.name !== 'AbortError') toast('Nie udało się udostępnić', true); }); },
+  'share-save': () => { if (!share?.file) return; const a = document.createElement('a'); a.href = share.url; a.download = share.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('Zapisano JPG'); },
+  'share-close': () => closeShare(),
   reload: () => load(),
   tab: id => { goTab(id); ui.editProfile = false; window.scrollTo(0, 0); render(); },
   auth: id => { ui.auth = id; render(); },
@@ -2229,7 +2527,7 @@ const actions = {
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   'past-toggle': () => { ui.showPast = !ui.showPast; render(); },
   'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
-  me: id => { markMeSeen('badges'); ui.cardIn = true; openSheet({ type: 'user', id: S.me.id, tab: id === 'more' ? 'more' : 'squad' }); render(); },
+  me: id => { markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; openSheet({ type: 'user', id: S.me.id, tab: id === 'more' ? 'more' : 'squad' }); render(); },
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
   rules: () => { if (ui.player) { ui.player = null; history.replaceState(navState(), ''); } openSheet({ type: 'rules' }); render(); },
@@ -2290,7 +2588,7 @@ const actions = {
     chatOlder.delete(Number(id));
     await load();
   },
-  user: id => { if (Number(id) === S.me.id) markMeSeen('badges'); ui.cardIn = true; openSheet({ type: 'user', id: Number(id), tab: 'squad' }); render(); },
+  user: id => { if (Number(id) === S.me.id) markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; openSheet({ type: 'user', id: Number(id), tab: 'squad' }); render(); },
   close: () => { closeSheet(); render(); },
   pick: id => { openSheet({ type: 'pick', cat: id, q: '' }); render(); },
   choose: id => {
