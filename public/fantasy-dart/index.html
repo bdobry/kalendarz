@@ -82,13 +82,14 @@
   .slot-empty { padding: 12px 14px; width: 100%; text-align: left; color: var(--accent); font-weight: 600; }
   .savebar { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); padding: 10px 14px; background: linear-gradient(transparent, var(--bg) 35%); z-index: 5; }
   .savebar > div { max-width: 532px; margin: 0 auto; }
-  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(13, 15, 19, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(13, 15, 19, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 16; }   /* above the sheets and the darter's drawer: the menu is always there */
   nav.tabs > div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
   nav.tabs button { padding: 9px 0 10px; font-size: 11px; color: var(--muted); display: grid; gap: 2px; justify-items: center; }
   nav.tabs button span { font-size: 19px; filter: grayscale(1); opacity: .6; }
   nav.tabs button[aria-current=page] { color: var(--text); font-weight: 600; }
   nav.tabs button[aria-current=page] span { filter: none; opacity: 1; }
-  .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 10; overflow-y: auto; }
+  :root { --navh: calc(62px + env(safe-area-inset-bottom)); }
+  .sheet { position: fixed; inset: 0 0 var(--navh); background: var(--bg); z-index: 10; overflow-y: auto; }
   .sheet-head { position: sticky; top: 0; background: var(--bg); padding: 12px 14px; border-bottom: 1px solid var(--line); z-index: 1; }
   .sheet-head .row { max-width: 532px; margin: 0 auto; }
   .toast { position: fixed; left: 50%; bottom: calc(130px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; z-index: 30; max-width: 90vw; text-align: center; }
@@ -691,9 +692,9 @@
   .sh-cell:first-child { border-top: 0; }
   .why-row.tiny { font-size: 11px; }
   .clash { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 12px; width: 100%; border-color: #5c4a1f; background: #1f1a0f; }
-  .psheet-bg { position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
+  .psheet-bg { position: fixed; inset: 0 0 var(--navh); z-index: 15; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
   .psheet-x { position: absolute; inset: 0; width: 100%; }
-  .psheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+  .psheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: calc(100% - 5vh); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 0 14px 20px; display: grid; gap: 12px; }
   .psheet-bg.in { animation: ps-fade .2s ease-out; } .psheet-bg.in .psheet { animation: ps-up .26s cubic-bezier(.2, .85, .3, 1); }
   @keyframes ps-fade { from { background: rgba(0,0,0,0); } } @keyframes ps-up { from { transform: translateY(60%); opacity: .4; } }
   @media (prefers-reduced-motion: reduce) { .psheet-bg.in, .psheet-bg.in .psheet { animation: none; } }
@@ -826,7 +827,7 @@ async function load() {
     syncChat();
     if (S.me && (!ui.draft || untouched)) initDraft();
     if (ui.round == null) ui.round = currentRound();
-    if (!navReady) { tabFromHash(); history.replaceState(navState(), '', location.pathname + location.search); navReady = true; }
+    if (!navReady) { navReady = true; syncFromHistory(); }
     if (S.me && openThread() != null) openThread() === 0 ? markChatSeen() : markSeen(openThread());
   } catch (e) {
     if (!S) { $('#app').innerHTML = `<p class="center muted" style="padding-top:30vh">Nie udało się połączyć z ligą.<br>${esc(e.message)}</p><p class="center" style="margin-top:16px"><button class="btn sm ghost" data-act="reload">Spróbuj ponownie</button></p>`; return; }
@@ -843,38 +844,106 @@ function currentRound() {
   return finished && rounds.includes(r + 1) ? r + 1 : r;
 }
 
-// ---------- back button ----------
-// Every tab change and every opened sheet is a history entry, so the browser's "back" (or the swipe on a phone)
-// closes the sheet or returns to the previous tab instead of leaving the page.
-const navState = () => ({ tab: ui.tab, sheet: ui.sheet, player: ui.player || null });
+// ---------- routing: the address says what is on screen ----------
+// Every view has its own address after "#", so a refresh, a link from a notification and the browser's back/forward
+// (or the swipe on a phone) land on the same view:
+//   #start (or nothing)  #sklad  #czat  #ranking[/runda-N]  #mecze[/runda-N | /mecz-ID]
+//   then, for a sheet on top of the tab: /konto[/pojedynek|/odznaki]  /gracz-ID[/…]  /ustawienia  /zasady
+//   /dzien-YYYY-MM-DD  /podsumowanie  /admin[/mecz-ID]  /wybor-KAT  /zawodnicy  /mistrz
+//   and last, for a darter's drawer: /zawodnik-ID        e.g. #ranking/gracz-5/zawodnik-luke-littler
+// Opening something is a new history entry; a filter or an inner tab only rewrites the current one. Every entry keeps
+// the full view in history.state (with `d`, how many entries of the app lie behind it), so "Zamknij" can step back
+// when there is an entry to go back to, and otherwise (opened straight from a link) just drops the sheet.
+const TAB_SLUG = { home: 'start', squad: 'sklad', chat: 'czat', rank: 'ranking', matches: 'mecze' };
+const USER_TAB_SLUG = { duel: 'pojedynek', more: 'odznaki' };
 let navReady = false;
-function goTab(id) { if (ui.tab === id && !ui.sheet && !ui.player) return; if (id !== 'chat') ui.chatNewFrom = null; ui.tab = id; ui.sheet = null; ui.player = null; history.pushState(navState(), ''); }
-function openPlayer(pid, uid) { ui.player = { pid, uid: uid || null }; ui.playerIn = true; history.pushState(navState(), ''); }
-function closePlayer() { if (!ui.player) return; ui.player = null; if (history.state && history.state.player) history.back(); }
-function openSheet(sheet) { ui.sheet = sheet; history.pushState(navState(), ''); }
-function closeSheet() { if (!ui.sheet) return; ui.sheet = null; ui.adminMatch = null; if (history.state && history.state.sheet) history.back(); }
-window.addEventListener('popstate', e => {
-  if (!S) return;
-  const st = e.state || { tab: 'home', sheet: null };
-  ui.tab = TABS.some(t => t[0] === st.tab) ? st.tab : 'home'; ui.sheet = st.sheet || null; ui.player = st.player || null; ui.adminMatch = null; ui.editProfile = false; ui.reactFor = null; ui.emoFor = null; closeShare();
-  if (S.me && ui.tab === 'chat' && !ui.sheet) { chatStick = true; markChatSeen(); }
-  render();
-});
-
-// Links from push notifications open a tab: /fantasy-dart/#start, #sklad, #czat, #ranking, #mecze.
-const HASH_TABS = { start: 'home', sklad: 'squad', czat: 'chat', ranking: 'rank', mecze: 'matches' };
-function tabFromHash() {
-  const id = HASH_TABS[location.hash.slice(1)];
-  if (!id) return false;
-  ui.tab = id; ui.sheet = null; ui.player = null;
-  return true;
+function routeHash() {
+  const seg = [];
+  if (ui.tab === 'rank' && ui.rankRound) seg.push('runda-' + ui.rankRound);
+  if (ui.tab === 'matches') {
+    if (ui.openMatch) seg.push('mecz-' + ui.openMatch);
+    else if (ui.round != null && ui.round !== currentRound()) seg.push('runda-' + ui.round);
+  }
+  const sh = ui.sheet;
+  if (sh) {
+    if (sh.type === 'user') { seg.push(S.me && sh.id === S.me.id ? 'konto' : 'gracz-' + sh.id); if (USER_TAB_SLUG[sh.tab]) seg.push(USER_TAB_SLUG[sh.tab]); }
+    else if (sh.type === 'recap') { const rc = S.recaps[sh.day]; seg.push(rc ? 'dzien-' + rc.key : 'dzien'); }
+    else if (sh.type === 'pick') seg.push('wybor-' + sh.cat);
+    else if (sh.type === 'admin') { seg.push('admin'); if (ui.adminMatch) seg.push('mecz-' + ui.adminMatch); }
+    else seg.push({ settings: 'ustawienia', rules: 'zasady', wrap: 'podsumowanie', all: 'zawodnicy', champ: 'mistrz' }[sh.type]);
+  }
+  if (ui.player) seg.push('zawodnik-' + ui.player.pid);
+  if (ui.tab !== 'home' || seg.length) seg.unshift(TAB_SLUG[ui.tab]);
+  if (seg[0] === 'start' && seg.length > 1) seg.shift();   // a sheet over the start screen: #konto, not #start/konto
+  return seg.length ? '#' + seg.join('/') : '';
 }
-window.addEventListener('hashchange', () => {
-  if (!S || !tabFromHash()) return;
-  history.replaceState(navState(), '', location.pathname + location.search);
-  if (S.me && ui.tab === 'chat') { chatStick = true; markChatSeen(); }
+/** Reads an address (see above) into `ui`; whatever it does not know is skipped. */
+function applyRoute(hash) {
+  const seg = decodeURIComponent(hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+  const tab = Object.keys(TAB_SLUG).find(k => TAB_SLUG[k] === seg[0]);
+  if (tab) seg.shift();
+  ui.tab = tab || 'home'; ui.sheet = null; ui.player = null; ui.adminMatch = null;
+  if (ui.tab === 'rank') ui.rankRound = null;
+  if (ui.tab === 'matches') { ui.openMatch = null; ui.round = currentRound(); }
+  const num = s => Number(s.split('-').pop());
+  for (const s of seg) {
+    const sh = ui.sheet;
+    if (/^runda-\d+$/.test(s) && !sh && S.rounds[num(s)]) { if (ui.tab === 'rank') ui.rankRound = num(s); if (ui.tab === 'matches') ui.round = num(s); }
+    else if (/^mecz-\d+$/.test(s) && S.matches.some(m => m.id === num(s))) {
+      if (sh?.type === 'admin') ui.adminMatch = num(s);
+      else if (!sh && ui.tab === 'matches') { ui.openMatch = num(s); ui.round = Math.floor(num(s) / 100); }
+    }
+    else if (s.startsWith('zawodnik-') && P(s.slice(9)) && S.me) ui.player = { pid: s.slice(9), uid: null };
+    else if (!S.me || ui.player) continue;     // sheets need a manager; nothing goes over the darter's drawer
+    else if (sh?.type === 'user' && Object.values(USER_TAB_SLUG).includes(s)) sh.tab = Object.keys(USER_TAB_SLUG).find(k => USER_TAB_SLUG[k] === s);
+    else if (s === 'konto') ui.sheet = { type: 'user', id: S.me.id, tab: 'squad' };
+    else if (/^gracz-\d+$/.test(s) && userById(num(s))) ui.sheet = { type: 'user', id: num(s), tab: 'squad' };
+    else if (s.startsWith('dzien')) { const i = S.recaps.findIndex(r => 'dzien-' + r.key === s); ui.sheet = { type: 'recap', day: i < 0 ? lastRecap() : i }; }
+    else if (s.startsWith('wybor-') && catOf(s.slice(6)) && editable()) ui.sheet = { type: 'pick', cat: s.slice(6), q: '' };
+    else if (s === 'zawodnicy') ui.sheet = { type: 'all', q: '', f: 'all' };
+    else if (s === 'mistrz') ui.sheet = { type: 'champ', q: '' };
+    else if (s === 'podsumowanie' && S.wrap?.me) ui.sheet = { type: 'wrap', slide: 0 };
+    else if (s === 'ustawienia') ui.sheet = { type: 'settings' };
+    else if (s === 'zasady') ui.sheet = { type: 'rules' };
+    else if (s === 'admin') ui.sheet = { type: 'admin' };
+  }
+}
+const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, adminMatch: ui.adminMatch || null });
+const navUrl = h => location.pathname + location.search + h;
+/** A new history entry for what `ui` shows now. */
+function navPush() { const st = navState(); st.d = (history.state?.d || 0) + 1; history.pushState(st, '', navUrl(st.h)); }
+/** The current entry follows `ui` (a filter, an inner tab, a scrolled slide). */
+function navReplace() { const st = navState(); st.d = history.state?.d || 0; history.replaceState(st, '', navUrl(st.h)); }
+function applyState(st) {
+  ui.tab = TAB_SLUG[st.tab] ? st.tab : 'home'; ui.sheet = st.sheet || null; ui.player = st.player || null; ui.adminMatch = st.adminMatch || null;
+  if ('round' in st) { ui.round = st.round ?? ui.round; ui.openMatch = st.openMatch ?? null; ui.rankRound = st.rankRound ?? null; }
+}
+/** Restores the view of the current history entry, or reads it from the address when the entry is not ours. */
+function syncFromHistory() {
+  const st = history.state;
+  if (st && st.h === location.hash) applyState(st);
+  else { applyRoute(location.hash); navReplace(); }
+}
+/** Step back to the previous view: through history when there is an entry of the app behind this one, else in place. */
+function navBack(undo) {
+  if ((history.state?.d || 0) > 0) { undo(); history.back(); }
+  else { undo(); navReplace(); }
+}
+function goTab(id) { if (ui.tab === id && !ui.sheet && !ui.player) return; if (id !== 'chat') ui.chatNewFrom = null; ui.tab = id; ui.sheet = null; ui.player = null; ui.adminMatch = null; navPush(); }
+function openPlayer(pid, uid) { ui.player = { pid, uid: uid || null }; ui.playerIn = true; navPush(); }
+function closePlayer() { if (!ui.player) return; navBack(() => { ui.player = null; }); }
+function openSheet(sheet) { ui.sheet = sheet; ui.adminMatch = null; navPush(); }
+function closeSheet() { if (!ui.sheet) return; navBack(() => { ui.sheet = null; ui.player = null; ui.adminMatch = null; }); }
+function onNav() {
+  if (!S || !navReady) return;
+  syncFromHistory();
+  ui.editProfile = false; ui.reactFor = null; ui.emoFor = null; closeShare();
+  if (S.me && ui.tab === 'chat' && !ui.sheet) { chatStick = true; markChatSeen(); }
+  if (S.me && openThread()) markSeen(openThread());
   render();
-});
+}
+window.addEventListener('popstate', onNav);
+window.addEventListener('hashchange', () => { if (history.state?.h !== location.hash) onNav(); });   // a link or a typed address
 
 // ---------- comments and reactions ----------
 // Thread 0 is the league-wide one ("Tematy zamykane"), the others belong to a match. `seen` remembers, per thread,
@@ -1151,7 +1220,7 @@ function render() {
   const sameSheet = scrollKey.split('#')[0] === (render.scrollKey || '').split('#')[0];
   const skOld = !same && sameSheet ? $('#sheet .sheet')?.scrollTop || 0 : sk;
   render.scrollKey = scrollKey;
-  $('#sheet').innerHTML = (ui.sheet ? renderSheet() : '') + (ui.player ? playerSheet() : '');
+  $('#sheet').innerHTML = S.me && !ui.newCode ? (ui.sheet ? renderSheet() : '') + (ui.player ? playerSheet() : '') : '';
   if (sameSheet && skOld && $('#sheet .sheet')) $('#sheet .sheet').scrollTop = skOld;
   if (same && pk && $('#sheet .psheet')) $('#sheet .psheet').scrollTop = pk;
   ui.playerIn = false;
@@ -2960,10 +3029,10 @@ const actions = {
   auth: id => { ui.auth = id; render(); },
   avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
-  'code-done': () => { ui.newCode = null; ui.tab = 'squad'; render(); },
-  'rank-round': id => { ui.rankRound = id ? Number(id) : null; ui.rankChart = null; render(); },
-  round: id => { ui.round = Number(id); ui.openMatch = null; render(); },
-  match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); render(); },
+  'code-done': () => { ui.newCode = null; ui.tab = 'squad'; ui.sheet = null; ui.player = null; navReplace(); render(); },
+  'rank-round': id => { ui.rankRound = id ? Number(id) : null; ui.rankChart = null; navReplace(); render(); },
+  round: id => { ui.round = Number(id); ui.openMatch = null; navReplace(); render(); },
+  match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   'past-toggle': () => { ui.showPast = !ui.showPast; render(); },
@@ -2979,20 +3048,20 @@ const actions = {
   },
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
-  rules: () => { if (ui.player) { ui.player = null; history.replaceState(navState(), ''); } openSheet({ type: 'rules' }); render(); },
+  rules: () => { ui.player = null; openSheet({ type: 'rules' }); render(); },
   'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; render(); },
   'rank-help': () => { ui.rankHelp = !ui.rankHelp; render(); },
-  'user-tab': id => { ui.sheet.tab = id; history.replaceState(navState(), ''); render(); },
-  'user-scope': id => { ui.sheet.scope = id ? Number(id) : null; history.replaceState(navState(), ''); render(); },
+  'user-tab': id => { ui.sheet.tab = id; navReplace(); render(); },
+  'user-scope': id => { ui.sheet.scope = id ? Number(id) : null; navReplace(); render(); },
   player: ref => { const [pid, uid] = String(ref).split('|'); openPlayer(pid, Number(uid) || null); render(); },
   'player-close': () => { closePlayer(); render(); },
   'chart-mode': id => { ui.rankChart.mode = id; render(); },
   'chart-hl': id => { ui.rankChart.hl = ui.rankChart.hl === Number(id) ? null : Number(id); render(); },
   recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
-  'recap-day': id => { ui.sheet.day = Number(id); history.replaceState(navState(), ''); render(); },
+  'recap-day': id => { ui.sheet.day = Number(id); navReplace(); render(); },
   wrap: () => { openSheet({ type: 'wrap', slide: 0 }); render(); },
-  'wrap-nav': id => { ui.sheet.slide = Math.max(0, Math.min(2, ui.sheet.slide + Number(id))); history.replaceState(navState(), ''); render(); },
-  'wrap-restart': () => { ui.sheet.slide = 0; history.replaceState(navState(), ''); render(); },
+  'wrap-nav': id => { ui.sheet.slide = Math.max(0, Math.min(2, ui.sheet.slide + Number(id))); navReplace(); render(); },
+  'wrap-restart': () => { ui.sheet.slide = 0; navReplace(); render(); },
   'wrap-share': async () => {
     const me = S.standings.find(s => s.id === S.me.id);
     const text = `Fantasy Dart MŚ 2026/27: ${me.rank}. miejsce na ${S.standings.length}, ${fmtPts(me.total)} pkt 🎯`;
@@ -3003,7 +3072,7 @@ const actions = {
   // "101" opens a match; "101|57" also scrolls to comment 57 under it and flashes it.
   'goto-match': ref => {
     const [id, cid] = String(ref).split('|').map(Number);
-    ui.sheet = null; ui.player = null; ui.tab = 'matches'; history.replaceState(navState(), ''); ui.round = Math.floor(id / 100); ui.openMatch = id; markSeen(id); render();
+    ui.sheet = null; ui.player = null; ui.adminMatch = null; ui.tab = 'matches'; ui.round = Math.floor(id / 100); ui.openMatch = id; ui.reactFor = null; navPush(); markSeen(id); render();
     requestAnimationFrame(() => {
       const target = (cid && document.querySelector(`.social .cmt[data-cid="${cid}"]`)) || document.querySelector(`.match[data-id="${id}"]`);
       if (!target) return;
@@ -3079,16 +3148,16 @@ const actions = {
   'edit-profile': () => { ui.editProfile = !ui.editProfile; ui.avatar = null; ui.nameInput = null; render(); },
   logout: () => {
     if (!confirm(`Wylogować? Żeby wrócić, potrzebujesz kodu: ${S.me.code}`)) return;
-    token = null; localStorage.removeItem(LS.token); ui.draft = null; ui.auth = 'login'; load();
+    token = null; localStorage.removeItem(LS.token); ui.draft = null; ui.auth = 'login'; ui.tab = 'home'; ui.sheet = null; ui.player = null; navReplace(); load();
   },
   admin: () => { openSheet({ type: 'admin' }); render(); },
-  'admin-match': id => { ui.adminMatch = Number(id); render(); document.querySelector('.sheet').scrollTo(0, 0); },
-  'admin-back': () => { ui.adminMatch = null; render(); },
+  'admin-match': id => { ui.adminMatch = Number(id); navPush(); render(); document.querySelector('.sheet').scrollTo(0, 0); },
+  'admin-back': () => { navBack(() => { ui.adminMatch = null; }); render(); },
   'admin-logout': () => { adminKey = null; localStorage.removeItem(LS.admin); render(); },
   'admin-del-result': async () => {
     if (!confirm('Usunąć wynik tego meczu?')) return;
     await adminApi('/api/admin/result/delete', { id: ui.adminMatch });
-    ui.adminMatch = null; await load(); toast('Wynik usunięty');
+    navBack(() => { ui.adminMatch = null; }); await load(); toast('Wynik usunięty');
   },
   'admin-del-user': async id => {
     const u = S.standings.find(s => s.id === Number(id));
@@ -3143,7 +3212,7 @@ const forms = {
       sets: { [m.p1]: num('p1.sets'), [m.p2]: num('p2.sets') },
       stats: { [m.p1]: line('p1'), [m.p2]: line('p2') },
     });
-    ui.adminMatch = null; await load(); toast('Wynik zapisany');
+    navBack(() => { ui.adminMatch = null; }); await load(); toast('Wynik zapisany');
   },
 };
 
