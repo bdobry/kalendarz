@@ -1297,10 +1297,10 @@ function viewRank() {
   const hasMove = rows.some(s => s.prevRank != null);
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
     <div class="stack">
-      ${ui.rankChart ? '' : dartersTop(r)}
       <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : helpBtn}${seg}</div>
       ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="trows">${list}</div>
       ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r ? 'Liczba pod punktami: bilans ostatniego dnia meczowego; <span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca. ' : ''}„4/4” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2). Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
+      ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
       ${allPlayersLink()}`}
