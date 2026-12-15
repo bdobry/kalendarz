@@ -344,6 +344,7 @@
   .mc-vs { align-items: start; } .mc-side { align-items: flex-start; } .mc-side .face { width: 34px; height: 34px; } .mc-score { margin-top: 5px; }
   .mc-who { display: grid; gap: 4px; min-width: 0; } .mc-side.r .mc-who { justify-items: end; }
   .mc-meta { display: flex; align-items: center; gap: 6px; } .mc-meta .owners { padding-left: 5px; }
+  .mc-card { cursor: pointer; } .mc-rx { padding: 0 14px 11px; margin-top: -3px; }
   .mc-rows { display: block; border-top: 1px solid var(--line); background: #101318; padding: 2px 0; }
   .mc-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 14px; font-size: 13.5px; line-height: 1.4; }
   .mc-row + .mc-row { padding-top: 0; }
@@ -1957,7 +1958,8 @@ function matchCommentsHtml(cs) {
   const head = `<span class="mc-head"><span class="tiny grow">Pod meczem · ${esc(S.rounds[m.round].name)}</span><span class="more-link">mecz ›</span></span>
     <span class="mc-vs">${side(m.p1)}<b class="num mc-score">${m.done ? `${m.s1}:${m.s2}` : m.planned ? fmtHM(m.planned) : '–'}</b>${side(m.p2, true)}</span>`;
   const rows = cs.map(c => `<span class="mc-row"><span class="avatar">${av(userById(c.u)?.avatar)}</span><span style="min-width:0"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="muted" style="font-size:12px">${fmtHM(c.at)}</span><br><span style="overflow-wrap:anywhere">${richText(c.text)}</span></span></span>`).join('');
-  return `<button class="mc-card" data-act="goto-match" data-id="${m.id}|${cs[cs.length - 1].id}">${head}<span class="mc-rows">${rows}</span></button>`;
+  // a div, not a button: the match's reactions inside are buttons of their own (react / "+"), the rest of the card opens the match
+  return `<div class="mc-card" role="button" tabindex="0" data-act="goto-match" data-id="${m.id}|${cs[cs.length - 1].id}">${head}<div class="mc-rx">${reactBar('m' + m.id, true)}</div><span class="mc-rows">${rows}</span></div>`;
 }
 /** League events in the feed: centred, no avatar, a coloured separator — the day recap and an opened transfer window. */
 const recapCardHtml = (i, bare) => {
