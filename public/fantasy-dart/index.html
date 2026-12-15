@@ -1497,13 +1497,14 @@ function viewRank() {
   const hasMove = rows.some(s => s.prevRank != null);
   return `<header class="top"><h1>Ranking</h1><span class="row" style="gap:8px;align-self:center"><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span>${ui.rankChart ? '' : helpBtn}</span></header>
     <div class="stack">
-      <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
-      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}<div class="trows">${list}</div>
-      ${ui.rankHelp ? rankLegend(r, hasMove && !r && !byAvg) : ''}
+      <div class="tools">${chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
+      ${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}
+      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="trows">${list}</div>
+      ${ui.rankHelp ? rankLegend(r, hasMove && !r && !byAvg) : ''}`}
       ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
-      ${allPlayersLink()}`}
+      ${allPlayersLink()}
     </div>`;
 }
 
@@ -3635,7 +3636,8 @@ const actions = {
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
   rules: () => { ui.player = null; openSheet({ type: 'rules' }); render(); },
-  'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; render(); },
+  // the chart is the whole tournament, so it goes with "Ogółem"; a round chip brings the table of that round back
+  'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; if (ui.rankChart && ui.rankRound) { ui.rankRound = null; navReplace(); } render(); },
   'rank-help': () => { ui.rankHelp = !ui.rankHelp; render(); },
   'user-tab': id => { ui.sheet.tab = id; navReplace(); render(); },
   'user-scope': id => { ui.sheet.scope = id ? Number(id) : null; navReplace(); render(); },
