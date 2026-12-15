@@ -757,7 +757,7 @@
   .dt-o { height: 21px; display: flex; align-items: center; }
   .dt-o .owners { padding-left: 5px; }
   /* the squad of the round as dots: won, out, still to play, then a dash for everyone who went out earlier; the captain is the long one */
-  .rlegend { display: grid; grid-template-columns: 64px 1fr; gap: 9px 12px; align-items: center; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+  .rlegend { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 9px 12px; align-items: center; padding: 12px 14px; font-size: 13px; color: var(--muted); }
   .rlegend .lg-mark { display: flex; justify-content: center; align-items: center; font-size: 12px; color: var(--text); white-space: nowrap; }
   .rlegend .lg-av { position: relative; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--surface2); }
   .rlegend .lg-av .pres { width: 9px; height: 9px; }
@@ -1446,7 +1446,7 @@ function rankLegend(r, withMove) {
     ['<span>śr. <b>10</b></span>', 'punkty na rozegrany mecz (bez typu na mistrza)'],
     [`<span class="row" style="gap:5px">${pres('on')}${pres('day')}${pres('off')}</span>`, 'online · w ciągu doby · dawniej'],
   ].filter(Boolean);
-  return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}<button class="btn ghost sm" data-act="rank-help" style="grid-column:1/-1;justify-self:end">Zamknij</button></div>`;
+  return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}<button class="btn ghost sm" data-act="rank-help" style="position:absolute;top:8px;right:8px">Zamknij</button></div>`;
 }
 function viewRank() {
   const r = ui.rankRound; // null = whole tournament
