@@ -633,4 +633,31 @@ describe('special cards', () => {
     const before = buildMatches(data, sweep([1, 2, 3, 4, 5, 6]));
     expect(specialCards({ matches: before, timeline: cardsTimeline({ users, versionsByUser, matches: before, updatedAtById: upd }), playersById, now: Date.parse('2027-01-05T12:00:00Z') }).some(c => c.kind === 'season')).toBe(false);
   });
+  it('gives the round champion card and the less-is-more badge for a finished round', () => {
+    const all = sweep([1, 2]);
+    const matches = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, id < 200 ? '2026-12-11T20:00:00.000Z' : '2026-12-20T20:00:00.000Z']));
+    const r2 = matches.filter(m => m.round === 2);
+    const users = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }, { id: 3, name: 'C' }];
+    const v = picks => [{ savedAt: '2026-01-01T00:00:00Z', picks, captain: 'x', vice: 'y' }];
+    // A: three winners and a loser of round 2 (the most points), B: two winners (the best average), C: nobody
+    const versionsByUser = { 1: v([r2[0].winner, r2[1].winner, r2[2].winner, r2[3].loser]), 2: v([r2[4].winner, r2[5].winner]) };
+    const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: upd });
+    const now = Date.parse('2026-12-22T12:00:00Z');
+    const round = specialCards({ matches, timeline, playersById, now }).filter(c => c.kind === 'round');
+    expect(round.map(c => `${c.user}:${c.ref}`)).toEqual(['1:r1', '1:r2']);
+    const a2 = timeline.contribs.filter(c => c.user === 1 && c.round === 2).reduce((n, c) => n + c.pts, 0);
+    const b2 = timeline.contribs.filter(c => c.user === 2 && c.round === 2).reduce((n, c) => n + c.pts, 0);
+    expect(a2).toBeGreaterThan(b2);
+    expect(round[1]).toMatchObject({ day: '2026-12-20', data: { round: 2, pts: a2, played: 4, won: 3, lead: a2 - b2 } });
+    const b = computeBadges({ users, versionsByUser, matches, timeline, playersById });
+    expect(b[2].find(x => x.id === 'less')).toMatchObject({ n: 1, day: 1 });   // round 2 only: the first round does not count
+    expect(b[1].find(x => x.id === 'less').n).toBe(0);
+    expect(b[3].find(x => x.id === 'less').n).toBe(0);
+    // an unfinished round gives neither
+    const part = { ...all }; delete part[216];
+    const pm = buildMatches(data, part), pt = cardsTimeline({ users, versionsByUser, matches: pm, updatedAtById: upd });
+    expect(specialCards({ matches: pm, timeline: pt, playersById, now }).filter(c => c.kind === 'round').map(c => c.ref)).toEqual(['r1']);
+    expect(computeBadges({ users, versionsByUser, matches: pm, timeline: pt, playersById })[2].find(x => x.id === 'less').n).toBe(0);
+  });
 });

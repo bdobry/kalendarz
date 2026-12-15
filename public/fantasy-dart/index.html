@@ -749,6 +749,25 @@
   .dt-p { font: 800 19px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .dt-o { height: 21px; display: flex; align-items: center; }
   .dt-o .owners { padding-left: 5px; }
+  /* the squad of the round as dots: won, out, still to play, then a dash for everyone who went out earlier; the captain is the long one */
+  .pips { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .pip { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #4b5361; flex: none; }
+  .pip.w { background: var(--accent); border-color: var(--accent); }
+  .pip.l { background: var(--bad); border-color: var(--bad); }
+  .pip.c { width: 17px; border-radius: 4px; }
+  .pip.x { width: 6px; height: 2px; border: 0; border-radius: 1px; background: #353b45; }
+  .tr-sub { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .tr-sub b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tr-avg { font-size: 11px; color: var(--muted); white-space: nowrap; line-height: 1.2; }
+  .tr-avg b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .seg.sort { flex: none; padding: 3px; } .seg.sort button { padding: 5px 9px; border-radius: 8px; font-size: 12.5px; }
+  .rstrip { padding: 9px 12px 10px; }
+  .rstrip-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; }
+  .rstrip-h b { font-weight: 600; white-space: nowrap; }
+  .rstrip-bar { display: flex; gap: 2px; height: 8px; margin-top: 7px; }
+  .rstrip-bar i { display: block; border-radius: 4px; min-width: 0; }
+  .rstrip-leg { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 7px; font-size: 11.5px; color: var(--muted); }
+  .rstrip-leg i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
   .tr-me { display: inline-block; flex: none; padding: 1px 5px; border-radius: 5px; background: var(--accent); color: #04130d; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: 2px; }
   .shelf-row { display: flex; align-items: center; gap: 11px; padding: 9px 14px; }
   .shelf-row .avatar { width: 28px; height: 28px; font-size: 15px; margin-left: -7px; box-shadow: 0 0 0 2px var(--surface); }
@@ -781,7 +800,7 @@ const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
+const ui = { tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, rankSort: 'pts', auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1230,6 +1249,9 @@ function render() {
   wrapPaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
+  // the chosen round stays in view in the ranking's strip of chips (it shares the row with the sort and view switches)
+  const rchip = $('.tools .chips .chip[aria-pressed=true]');
+  if (rchip) rchip.parentNode.scrollLeft = rchip.offsetLeft - rchip.parentNode.offsetLeft - (rchip.parentNode.clientWidth - rchip.clientWidth) / 2;
   const deckEl = $('#sheet .deck');
   if (deckEl && ui.deck) deckEl.scrollLeft = ui.deck.idx * DECK_STEP;
   for (const n of document.querySelectorAll('#sheet .deck .fc-name')) if (n.scrollWidth > n.clientWidth + 1) n.style.fontSize = Math.max(14, Math.floor(30 * n.clientWidth / n.scrollWidth)) + 'px';
@@ -1333,10 +1355,65 @@ function dartersTop(r) {
   }).join('');
   return `<section><div class="row sec-head" style="margin:0 2px 6px"><span class="tiny grow">Najlepsi zawodnicy${r ? ` · ${S.rounds[r].name}` : ''}</span><button class="tiny" data-act="all-players" style="color:var(--muted)">wszyscy ›</button></div><div class="dts">${tiles}</div></section>`;
 }
+/** The round being played: the latest one with a result. `live` while some of its matches still have none. */
+function roundNow() {
+  const r = Math.max(0, ...S.matches.filter(m => m.done).map(m => m.round));
+  if (!r) return null;
+  const ms = S.matches.filter(m => m.round === r), done = ms.filter(m => m.done).length;
+  return { r, done, of: ms.length, live: done < ms.length };
+}
+/**
+ * Every manager's squad in one round, from the owners of its matches: w = players who won, l = who went out, n = still to play,
+ * x = the rest of the squad (out before the round); cap = where the captain is among them ('' = not in the round).
+ */
+function roundDots(r) {
+  const size = S.cats.reduce((n, c) => n + c.picks, 0), by = new Map();
+  const of = id => by.get(id) || by.set(id, { w: 0, l: 0, n: 0, x: 0, cap: '' }).get(id);
+  for (const m of S.matches) {
+    if (m.round !== r || !m.owners) continue;
+    for (const side of ['p1', 'p2']) for (const o of m.owners[side]) {
+      const k = !m.done ? 'n' : (m.s1 > m.s2) === (side === 'p1') ? 'w' : 'l', d = of(o.id);
+      d[k]++; if (o.role === 'c') d.cap = k;
+    }
+  }
+  for (const d of by.values()) d.x = Math.max(0, size - d.w - d.l - d.n);
+  return by;
+}
+/** Matches counted for every manager: { [userId]: { all, [round]: n } }. */
+function playedCounts() {
+  const by = {};
+  for (const m of S.matches) {
+    if (!m.done || !m.owners) continue;
+    for (const side of ['p1', 'p2']) for (const o of m.owners[side]) { const c = (by[o.id] ||= { all: 0 }); c.all++; c[m.round] = (c[m.round] || 0) + 1; }
+  }
+  return by;
+}
+const pipsHtml = d => {
+  const one = (k, cap) => `<i class="pip ${k === 'n' ? '' : k}${cap ? ' c' : ''}"></i>`;
+  const group = k => (d[k] ? (d.cap === k ? one(k, true) + one(k).repeat(d[k] - 1) : one(k).repeat(d[k])) : '');
+  const played = d.w + d.l, total = played + d.n;
+  return `<span class="pips" role="img" aria-label="Zagrało ${played} z ${total}: ${d.w} wygrało, ${d.l} odpadło">${group('w')}${group('l')}${group('n')}${one('x').repeat(d.x)}</span><span><b>${played}</b>/${total}</span>`;
+};
+/** While a round is being played: how far it is, and what became of the players of all the squads in it. */
+function roundStrip(now, dots) {
+  let w = 0, l = 0, n = 0;
+  for (const d of dots.values()) { w += d.w; l += d.l; n += d.n; }
+  const all = w + l + n;
+  if (!all) return '';
+  return `<div class="card rstrip"><div class="rstrip-h"><b>${S.rounds[now.r].name} trwa</b><span class="muted">mecze ${now.done} z ${now.of}</span></div>
+    <div class="rstrip-bar" role="img" aria-label="Zawodnicy ze składów: ${w} wygrało, ${l} odpadło, ${n} przed grą"><i style="width:${(w / all) * 100}%;background:var(--accent)"></i><i style="width:${(l / all) * 100}%;background:var(--bad)"></i><i style="flex:1;background:var(--surface2)"></i></div>
+    <div class="rstrip-leg"><span><i style="background:var(--accent)"></i>${w} wygrało</span><span><i style="background:var(--bad)"></i>${l} odpadło</span><span><i style="background:#3a414d"></i>${n} przed grą</span></div></div>`;
+}
 function viewRank() {
   const r = ui.rankRound; // null = whole tournament
-  const val = s => (r ? s.byRound[r] || 0 : s.total);
-  const rows = [...S.standings].sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, 'pl'));
+  const byAvg = ui.rankSort === 'avg';
+  const now = roundNow(), dots = now || r ? roundDots(r || now.r) : new Map(), cnt = playedCounts();
+  const pts = s => (r ? s.byRound[r] || 0 : s.total);
+  // points per counted match; the champion tip is not a match, so it stays out of the average
+  const nOf = s => (r ? cnt[s.id]?.[r] : cnt[s.id]?.all) || 0;
+  const avg = s => (nOf(s) ? (r ? s.byRound[r] || 0 : s.total - (s.champBonus || 0)) / nOf(s) : null);
+  const val = s => (byAvg ? avg(s) ?? -Infinity : pts(s));
+  const rows = [...S.standings].sort((a, b) => val(b) - val(a) || pts(b) - pts(a) || a.name.localeCompare(b.name, 'pl'));
   const rankOf = new Map();
   rows.forEach((s, i) => rankOf.set(s.id, i > 0 && val(rows[i - 1]) === val(s) ? rankOf.get(rows[i - 1].id) : i + 1));
   const played = Object.keys(S.rounds).filter(k => S.matches.some(m => m.round == k && m.done));
@@ -1346,33 +1423,41 @@ function viewRank() {
   const icoC = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12.5l4-5 3 2.5 5-6.5"/></svg>';
   const seg = S.timeline.days.length ? `<div class="seg ico"><button data-act="rank-view" data-id="table" aria-pressed="${!ui.rankChart}" aria-label="Tabela" title="Tabela">${icoT}</button><button data-act="rank-view" data-id="chart" aria-pressed="${!!ui.rankChart}" aria-label="Wykres" title="Wykres">${icoC}</button></div>` : '';
   const helpBtn = `<button class="help-btn" data-act="rank-help" aria-pressed="${!!ui.rankHelp}" aria-label="Legenda">?</button>`;
+  const sortSeg = rows.some(s => nOf(s))
+    ? `<div class="seg sort"><button data-act="rank-sort" data-id="pts" aria-pressed="${!byAvg}" title="Sortuj po punktach">Pkt</button><button data-act="rank-sort" data-id="avg" aria-pressed="${byAvg}" title="Sortuj po średniej punktów na mecz">Śr.</button></div>` : '';
   const sub = s => {
-    const sq = s.id === S.me.id ? S.me.squad : s.squad;
-    if (!s.hasSquad) return 'bez składu';
-    if (!sq) return 'skład ukryty do startu sesji';
+    const sq = s.id === S.me.id ? S.me.squad : s.squad, d = dots.get(s.id);
+    if (!s.hasSquad) return '<span class="small muted ellipsis" style="display:block">bez składu</span>';
+    if (d && d.w + d.l + d.n) return `<span class="tr-sub">${pipsHtml(d)}</span>`;
+    if (!sq) return '<span class="small muted ellipsis" style="display:block">skład ukryty do startu sesji</span>';
     const cap = P(sq.captain);
-    return `${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${cap.name.split(' ').slice(1).join(' ')}`;
+    return `<span class="small muted ellipsis" style="display:block">${sq.picks.filter(id => !P(id).out).length}/${sq.picks.length} · C: ${esc(cap.name.split(' ').slice(1).join(' '))}</span>`;
+  };
+  const right = s => {
+    const a = avg(s);
+    if (byAvg) return `<span class="tr-pts">${a == null ? '–' : fmtPts(a)}</span><span class="tr-avg"><b>${fmtPts(pts(s))}</b> pkt</span>`;
+    return `<span class="tr-pts">${fmtPts(pts(s))}</span>${a == null ? '' : `<span class="tr-avg">śr. <b>${fmtPts(a)}</b></span>`}`;
   };
   // Each row is a strip of the manager's card: its metal for the podium, the place day by day, the points of the last match day.
   const move = s => {
-    const d = !r && s.prevRank != null ? s.prevRank - s.rank : 0;
+    const d = !r && !byAvg && s.prevRank != null ? s.prevRank - s.rank : 0;
     return d ? `<span class="move ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : '';
   };
-  const tier = s => (s.hasSquad && (!r || val(s) > 0) && ['gold', 'silver', 'bronze'][rankOf.get(s.id) - 1]) || 'plain';
+  const tier = s => (s.hasSquad && (byAvg ? avg(s) != null : !r || val(s) > 0) && ['gold', 'silver', 'bronze'][rankOf.get(s.id) - 1]) || 'plain';
   const list = rows.map((s, i) => {
     const ranks = r ? [] : seriesOf(s.id).rank;
     return `<button class="trow ${s.id === S.me.id ? 'mine' : ''}" style="${tierVars(tier(s))}" data-act="user" data-id="${s.id}">
       <span class="tr-place">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}<i class="pres ${s.presence || 'off'}"></i></span>
-      <span class="grow" style="min-width:0"><span class="tr-name"><span class="ellipsis">${esc(s.name)}</span>${s.id === S.me.id ? '<span class="tr-me">Ty</span>' : ''}${trBadges(s.id)}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
+      <span class="grow" style="min-width:0"><span class="tr-name"><span class="ellipsis">${esc(s.name)}</span>${s.id === S.me.id ? '<span class="tr-me">Ty</span>' : ''}${trBadges(s.id)}</span>${sub(s)}</span>
       ${ranks.length > 1 ? rankSpark(ranks, S.standings.length, 30, 16) : ''}
-      <span class="tr-r"><span class="tr-pts">${fmtPts(val(s))}</span>${!r && s.gain ? `<span class="tr-gap ${cls(s.gain)}">${signed(s.gain)}</span>` : ''}</span></button>`;
+      <span class="tr-r">${right(s)}</span></button>`;
   }).join('');
   const hasMove = rows.some(s => s.prevRank != null);
-  return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
+  return `<header class="top"><h1>Ranking</h1><span class="row" style="gap:8px;align-self:center"><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span>${ui.rankChart ? '' : helpBtn}</span></header>
     <div class="stack">
-      <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : helpBtn}${seg}</div>
-      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="trows">${list}</div>
-      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r ? 'Liczba pod punktami: bilans ostatniego dnia meczowego; <span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca. ' : ''}„4/4” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2). Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
+      <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
+      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}<div class="trows">${list}</div>
+      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r && !byAvg ? '<span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca po ostatnim dniu meczowym. ' : ''}Kropki to skład w ${r ? 'tej' : 'trwającej'} rundzie: <span class="pos">●</span> wygrał, <span class="neg">●</span> odpadł, ○ jeszcze nie grał, kreska: nie gra w tej rundzie; dłuższa kropka to kapitan (punkty ×2), „7/10” to ilu już zagrało. „śr.” to punkty na rozegrany mecz (bez typu na mistrza); „Pkt / Śr.” zmienia sortowanie. Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
       ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
@@ -2534,6 +2619,7 @@ const TIERS = {
   leader: { base: ['#2b1703', '#b0700a', '#ffd15c'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(255,214,102,.45)', glow: 'rgba(245,190,60,.5)', ink: '#ffffff', frame: ['#fff6cf', '#d99a12', '#ffe9a0', '#8a5a06'] },
   day: { base: ['#04261a', '#0c7a51', '#8fd12b'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(163,230,53,.4)', glow: 'rgba(34,197,94,.45)', ink: '#ffffff', frame: ['#dcfce7', '#16a34a', '#d9f99d', '#166534'] },
   season: { base: ['#080c1f', '#1f2a66', '#c99a2e'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(255,214,102,.4)', glow: 'rgba(201,154,46,.45)', ink: '#ffffff', frame: ['#fff1c2', '#3949a8', '#ffd97a', '#1b2259'] },
+  round: { base: ['#1c0733', '#6b21a8', '#e9b949'], a1: 'rgba(255,255,255,.26)', a2: 'rgba(255,214,102,.42)', glow: 'rgba(168,85,247,.45)', ink: '#ffffff', frame: ['#fdf0c4', '#9333ea', '#ffd97a', '#4c1d95'] },
   mvp: { base: ['#0e1420', '#2c3e5c', '#7f9cc4'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(148,178,220,.35)', glow: 'rgba(120,150,200,.3)', ink: '#ffffff', frame: ['#e8eef7', '#6b7f9e', '#c9d6e8', '#3c4a61'] },
   champ: { base: '#120e07', a1: 'rgba(255,224,130,.6)', a2: 'rgba(244,114,182,.3)', glow: 'rgba(245,190,60,.5)', ink: '#ffe08a', frame: ['#ffd772', '#fff7d6', '#f59e0b', '#fb7185', '#a78bfa', '#38bdf8', '#ffd772'], holo: true },
 };
@@ -2543,11 +2629,12 @@ const tierVars = t => {
   return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]});--f0:${f[0]};--f1:${f[1]};--f2:${f[2]};--f3:${f[3]}`;
 };
 // Special cards, the rarest first. They never replace the usual card: they open from the album next to it or from the carousel.
-const SPECIALS = { season: 'Karta sezonu', nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', fish: 'Big Fish', day: 'Manager dnia', mvp: 'MVP dnia' };
+const SPECIALS = { season: 'Karta sezonu', nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', round: 'Mistrz rundy', fish: 'Big Fish', day: 'Manager dnia', mvp: 'MVP dnia' };
 const SPECIAL_ORDER = Object.keys(SPECIALS);
 // Rarity: 0 common, 1 rare, 2 epic, 3 legendary. A card for a match that only one manager got is a "unikat" and goes one step up.
 // The season card goes by the final place: legendary for the champion, epic for the podium, rare for the rest.
-const RARITY = { season: 1, nine: 3, killer: 2, cap: 2, dom: 2, leader: 2, fish: 1, day: 1, mvp: 0 }, RARITY_NAMES = ['Zwykła', 'Rzadka', 'Epicka', 'Legendarna'];
+// The round champion's card goes by the round: common in rounds 1-2, rare in 3-4, epic from the quarter-finals.
+const RARITY = { round: 0, season: 1, nine: 3, killer: 2, cap: 2, dom: 2, leader: 2, fish: 1, day: 1, mvp: 0 }, RARITY_NAMES = ['Zwykła', 'Rzadka', 'Epicka', 'Legendarna'];
 // The foil of the rarity plate (colours along a 135° gradient) and its gem, for the page and the picture.
 const METALS = [['#ddd6cc', '#8f877c', '#cfc7bb', '#6f685f'], ['#ffffff', '#aab4c2', '#eef2f6', '#8592a3'], ['#fff3c4', '#e2ae2e', '#fff0b0', '#b07a10'], ['#ffd6f5', '#b8a6ff', '#9be8ff', '#fff3b0', '#ffb3d9']];
 const GEM = 'M3 .5h5l3 3.3L5.5 10.5 0 3.8z';
@@ -2555,7 +2642,7 @@ const matchCard = ev => 'pid' in ev;
 /** How many managers hold the same card (the same match side). */
 const cardCopies = ev => Object.values(S.cards || {}).filter(list => list.some(c => sameEv(c, ev))).length;
 const cardUnique = ev => matchCard(ev) && cardCopies(ev) === 1 && S.standings.filter(s => s.hasSquad).length > 1;
-const cardRarity = ev => (ev.k === 'season' ? (ev.rank === 1 ? 3 : ev.rank <= 3 ? 2 : 1) : Math.min(3, RARITY[ev.k] + (cardUnique(ev) ? 1 : 0)));
+const cardRarity = ev => (ev.k === 'season' ? (ev.rank === 1 ? 3 : ev.rank <= 3 ? 2 : 1) : ev.k === 'round' ? (ev.round >= 5 ? 2 : ev.round >= 3 ? 1 : 0) : Math.min(3, RARITY[ev.k] + (cardUnique(ev) ? 1 : 0)));
 // Outlines of a card (fractions of its box): the shield of the usual card, the plate of a special one. For the page and the picture.
 const SHAPES = { shield: [[0, .05], [.11, 0], [.89, 0], [1, .05], [1, .84], [.5, 1], [0, .84]], plate: [[.09, 0], [.91, 0], [1, .06], [1, .94], [.91, 1], [.09, 1], [0, .94], [0, .06]] };
 const shapeCss = name => `polygon(${SHAPES[name].map(([x, y]) => `${+(x * 100).toFixed(2)}% ${+(y * 100).toFixed(2)}%`).join(',')})`;
@@ -2575,6 +2662,7 @@ function cardMotif(kind, rar) {
   else if (kind === 'cap') stroke = Array.from({ length: 13 }, (_, i) => `M0 ${60 + i * 26}L130 ${20 + i * 26}L260 ${60 + i * 26}`).join('');
   else if (kind === 'fish') stroke = [68, 82, 98, 116, 136, 158, 182, 208, 236, 266, 298].map(ring).join('');
   else if (kind === 'season') { fill = rays(16); stroke = [58, 66, 74].map(ring).join(''); }
+  else if (kind === 'round') { fill = rays(10); stroke = [64, 150].map(ring).join(''); }
   else if (kind === 'mvp') { fill = rays(8); stroke = [96, 180].map(ring).join(''); }
   else if (kind === 'killer') stroke = Array.from({ length: 22 }, (_, i) => `M${-300 + i * 26} 392L${-70 + i * 26} 0`).join('');
   else { fill = rays(9); stroke = [66, 150, 236].map(ring).join(''); }
@@ -2621,6 +2709,10 @@ function cardModel(u, ev) {
       line = 'Sezon MŚ 2026/27'; caption = `Karta sezonu · ${ev.rank}. miejsce`;
       sp.big = String(ev.rank); sp.bigLabel = `miejsce z ${ev.of}`; sp.crown = ev.rank === 1;
       cells = [[fmtPts(ev.pts), 'Punkty'], [`${ev.won}/${ev.played}`, 'Wygrane'], [ev.t180, '180-tki']];
+    } else if (ev.k === 'round') {
+      line = S.rounds[ev.round].name; caption = `Mistrz rundy · ${line}`;
+      sp.big = fmtPts(ev.pts); sp.bigLabel = 'pkt rundy'; sp.crown = true;
+      cells = [[`${ev.won}/${ev.played}`, 'Wygrane'], [signed(ev.lead), 'Przewaga'], date];
     } else if (ev.k === 'leader') {
       line = `Pierwszy raz · ${dayLong(ev.day)}`; caption = `Lider ligi · ${dayLong(ev.day)}`;
       sp.big = '1'; sp.bigLabel = 'miejsce'; sp.crown = true;
@@ -2688,7 +2780,7 @@ function miniCard(M) {
 function cardCaption(u, ev) {
   if (!ev) return '<b>Karta gracza</b><span class="muted">miejsce i liczby na dziś</span>';
   const rar = `${RARITY_NAMES[cardRarity(ev)]}${cardUnique(ev) ? ' · unikat' : ''} · `;
-  const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'season' ? `${ev.rank}. miejsce z ${ev.of} · ${fmtPts(ev.pts)} pkt${ev.top ? ` · najlepszy: ${shortName(ev.top)}` : ''}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
+  const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'round' ? `${S.rounds[ev.round].name} · ${fmtPts(ev.pts)} pkt` : ev.k === 'season' ? `${ev.rank}. miejsce z ${ev.of} · ${fmtPts(ev.pts)} pkt${ev.top ? ` · najlepszy: ${shortName(ev.top)}` : ''}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
   return `<b>${SPECIALS[ev.k]}</b><span class="muted">${esc(what)}</span>`;
 }
 /** Under the single card: what lies on top and the way into the carousel. */
@@ -3067,7 +3159,7 @@ document.addEventListener('pointermove', e => {
 }));
 const SHARE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 const LOCK_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const SLOT_GLYPH = { nine: '9', killer: '⚔', cap: 'C', dom: '✸', leader: '1', fish: '170', day: '★', mvp: 'MVP', season: '🏁' };
+const SLOT_GLYPH = { nine: '9', killer: '⚔', cap: 'C', dom: '✸', leader: '1', fish: '170', day: '★', mvp: 'MVP', season: '🏁', round: '♛' };
 /** When a user was last on the page: "5 min temu", "3 godz. temu", "wczoraj 21:40", "sob., 12 gru". */
 function seenAgo(iso) {
   const t = Date.parse(iso || ''), now = Date.now();
@@ -3462,6 +3554,7 @@ const actions = {
   avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
   'code-done': () => { ui.newCode = null; ui.tab = 'squad'; ui.sheet = null; ui.player = null; navReplace(); render(); },
+  'rank-sort': id => { ui.rankSort = id === 'avg' ? 'avg' : 'pts'; render(); },
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; ui.rankChart = null; navReplace(); render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; navReplace(); render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },

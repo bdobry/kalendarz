@@ -401,7 +401,7 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
-export const CARD_KINDS = ['season', 'nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day', 'mvp'];
+export const CARD_KINDS = ['season', 'nine', 'killer', 'cap', 'dom', 'leader', 'round', 'fish', 'day', 'mvp'];
 export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
 export const DOM_LEAD = 25;    // the day's manager this far ahead of the next user gets the "Dominator" card
 /**
@@ -411,9 +411,32 @@ export const DOM_LEAD = 25;    // the day's manager this far ahead of the next u
  * (`over(i)`, by default: its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead),
  * one to every user who counted the day's MVP (the player with the most base points that day), and the first one a user ends in the first place gives
  * him the leader's card (once). Once the final is over, everyone with a squad gets the season card (place among the users
- * with a squad, points, wins, 180s, best player). `ref` names the match side, the day, 'leader' or 'season', so a card is stored once; `data` is
+ * with a squad, points, wins, 180s, best player). A finished round (every match of it has a result) gives the round champion's card
+ * to whoever got the most points in it (everyone tied at the top; `ref` 'r<round>'). `ref` names the match side, the day, 'leader' or 'season', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
+/**
+ * The table of every finished round: [{ round, day (index of its last match day), rows: [{ user, pts, n, won }] }],
+ * rows sorted by points. Only users who counted a match in the round are listed; n = matches counted, won = of them won.
+ */
+export function roundTables(matches, timeline) {
+  const byId = Object.fromEntries(matches.map(m => [m.id, m]));
+  const dayOf = Object.fromEntries(timeline.days.flatMap((d, i) => d.ids.map(id => [id, i])));
+  const out = [];
+  for (const r of Object.keys(ROUNDS).map(Number)) {
+    const ms = matches.filter(m => m.round === r);
+    if (!ms.length || !ms.every(m => m.done)) continue;
+    const by = {};
+    for (const c of timeline.contribs) {
+      if (c.round !== r) continue;
+      const x = (by[c.user] ||= { user: c.user, pts: 0, n: 0, won: 0 });
+      x.pts += c.pts; x.n++; if (byId[c.mid].winner === c.pid) x.won++;
+    }
+    out.push({ round: r, day: Math.max(0, ...ms.map(m => dayOf[m.id] ?? 0)), rows: Object.values(by).sort((a, b) => b.pts - a.pts || a.user - b.user) });
+  }
+  return out;
+}
+
 export function specialCards({ matches, timeline, playersById, now, over = i => timeline.days[i].key < dayKey(now), recaps = dayRecaps(timeline, matches) }) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
   const out = [];
@@ -455,6 +478,15 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     const rest = Object.entries(timeline.series).filter(([o, t]) => o !== id && t.active[i]).map(([, t]) => t.cum[i]);
     out.push({ user: Number(id), kind: 'leader', ref: 'leader', day: timeline.days[i].key, data: { pts: s.cum[i], lead: rest.length ? s.cum[i] - Math.max(...rest) : 0, n: i + 1 } });
   }
+  for (const row of roundTables(matches, timeline)) {
+    const top = row.rows[0];
+    if (!top || !(top.pts > 0)) continue;
+    const second = row.rows.find(x => x.pts < top.pts);
+    for (const x of row.rows.filter(x => x.pts === top.pts)) {
+      out.push({ user: x.user, kind: 'round', ref: `r${row.round}`, day: timeline.days[row.day].key,
+        data: { round: row.round, pts: x.pts, played: x.n, won: x.won, lead: second ? x.pts - second.pts : 0 } });
+    }
+  }
   const last = timeline.days.length - 1;
   if (byId[701]?.done && last >= 0 && over(last)) {
     const rows = rank(Object.entries(timeline.series).filter(([, s]) => s.active[last]).map(([id, s]) => ({ id: Number(id), name: '', total: s.cum[last] })));
@@ -482,6 +514,7 @@ export const BADGES = [
   { id: 'gem', name: 'Perełka', tier: 'silver', glyph: '◆', desc: '10+ pkt z zawodnika, którego nikt inny nie miał w tym meczu.' },
   { id: 'polska', name: 'Polska gurom!', tier: 'silver', glyph: 'PL', desc: 'Polak z Twojego składu wygrał mecz.', multi: true },
   { id: 'vicepres', name: 'Wiceprezes', tier: 'bronze', glyph: 'V', desc: 'Wicekapitan zdobył więcej punktów niż kapitan w tej samej rundzie (po mnożnikach).', multi: true },
+  { id: 'less', name: 'Mniej znaczy więcej', tier: 'bronze', glyph: '⚖', desc: 'Najwyższa średnia punktów na mecz w zakończonej rundzie (od 2. rundy), gdy rundę na punkty wygrał ktoś inny.', multi: true },
   { id: 'machine', name: 'Maszyna', tier: 'bronze', glyph: '180', desc: '100 × 180 rzuconych przez Twoich zawodników.', goal: 100 },
   { id: 'collector', name: 'Kolekcjoner', tier: 'bronze', glyph: '🃏', desc: '5 kart specjalnych w kolekcji.', goal: 5 },
   { id: 'finish', name: 'Do mety', tier: 'bronze', glyph: '🏁', desc: 'Skład w grze każdego dnia meczowego, od pierwszego do finału.' },
@@ -495,6 +528,8 @@ export const ROCKET_PLACES = 3;
 export const COLLECT_CARDS = 5;
 export const SNIPER_PTS = 20;
 export const GEM_PTS = 10;
+export const LESS_FROM = 2;     // "Mniej znaczy więcej" starts with this round: in the first one everybody has ten matches
+export const LESS_MIN = 2;      // and needs this many counted matches in the round (one in the final)
 
 /** Rounds of play that follow a transfer window, up to the next window. */
 const windowRounds = w => {
@@ -628,6 +663,14 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
     if (top <= 0) continue;
     const day = Math.max(...ms.map(m => dayOf[m.id] ?? -1));
     for (const [uid, v] of Object.entries(cap)) if (v === top) earn(uid, 'goldcap', day);
+  }
+  // less is more: the best points-per-match of a finished round, unless he is also the round's champion on points
+  for (const t of roundTables(matches, tl)) {
+    if (t.round < LESS_FROM || !t.rows.length) continue;
+    const ok = t.rows.filter(x => x.n >= (t.round === 7 ? 1 : LESS_MIN));
+    const best = Math.max(-Infinity, ...ok.map(x => x.pts / x.n));
+    if (!(best > 0)) continue;
+    for (const x of ok) if (x.pts / x.n === best && x.pts < t.rows[0].pts && out[x.user]) earn(x.user, 'less', t.day);
   }
   return out;
 }
