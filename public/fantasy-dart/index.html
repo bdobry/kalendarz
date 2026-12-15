@@ -730,7 +730,22 @@
   .tr-gap { font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1.2; }
   .tr-place .move { font-family: system-ui, sans-serif; margin-top: 1px; }
   .tr-spark { flex: none; color: var(--muted); }
-  .tr-me { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 5px; background: var(--accent); color: #04130d; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: 2px; }
+  .tr-name { display: flex; align-items: center; gap: 5px; min-width: 0; font-weight: 600; }
+  .tr-name > .ellipsis { min-width: 0; }
+  .tr-b { display: flex; align-items: center; gap: 2px; flex: none; }
+  .tr-b svg { display: block; }
+  .dts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+  .dts::-webkit-scrollbar { display: none; }
+  .dt { position: relative; flex: none; width: 92px; display: grid; justify-items: center; gap: 3px; padding: 9px 6px 7px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .dt:first-child { border-color: #6b5520; background: linear-gradient(170deg, #2a2312, var(--surface) 70%); }
+  .dt .face { width: 42px; height: 42px; }
+  .dt-pl { position: absolute; top: 4px; left: 7px; font: 800 15px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: var(--muted); }
+  .dt:first-child .dt-pl { color: var(--gold); }
+  .dt-n { max-width: 100%; font: 700 14.5px/1.1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .dt-p { font: 800 19px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .dt-o { height: 21px; display: flex; align-items: center; }
+  .dt-o .owners { padding-left: 5px; }
+  .tr-me { display: inline-block; flex: none; padding: 1px 5px; border-radius: 5px; background: var(--accent); color: #04130d; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: 2px; }
   .shelf-row { display: flex; align-items: center; gap: 11px; padding: 9px 14px; }
   .shelf-row .avatar { width: 28px; height: 28px; font-size: 15px; margin-left: -7px; box-shadow: 0 0 0 2px var(--surface); }
   .shelf-row .who { display: flex; padding-left: 7px; }
@@ -1220,6 +1235,31 @@ function leagueCards() {
   const none = SPECIAL_ORDER.filter(k => !kinds.includes(k)).map(k => SPECIALS[k]);
   return `<div class="card list"><div class="rank-head tiny"><span class="grow">Karty specjalne w lidze · ${all.length}</span><span>kto ma</span></div>${rows}${none.length ? `<div class="shelf-row small muted" style="display:block">Jeszcze nikt: ${none.join(', ')}</div>` : ''}</div>`;
 }
+/** The last three badges a manager earned, small, after the name in the ranking. */
+function trBadges(uid) {
+  const got = earnedBadges(uid).slice(0, 3);
+  return got.length ? `<span class="tr-b">${got.map(b => `<span title="${esc(b.def.name)}${b.n > 1 ? ` ×${b.n}` : ''}">${badgeSvg(b.def, { size: 17 })}</span>`).join('')}</span>` : '';
+}
+/** The darters with the most points (the whole tournament or one round), a strip above the managers' ranking. */
+function dartersTop(r) {
+  const pts = {};
+  for (const m of S.matches) {
+    if (!m.done || !m.pts || (r && m.round != r)) continue;
+    if (m.p1) pts[m.p1] = (pts[m.p1] || 0) + m.pts.p1.total;
+    if (m.p2) pts[m.p2] = (pts[m.p2] || 0) + m.pts.p2.total;
+  }
+  const top = Object.entries(pts).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || P(a[0]).name.localeCompare(P(b[0]).name, 'pl')).slice(0, 10);
+  if (!top.length) return '';
+  let place = 0;
+  const tiles = top.map(([pid, v], i) => {
+    if (!i || v !== top[i - 1][1]) place = i + 1;
+    const p = P(pid), own = currentOwners(pid);
+    return `<button class="dt" data-act="player" data-id="${esc(pid)}"><span class="dt-pl">${place}</span>${face(p)}
+      <span class="dt-n ellipsis">${esc(shortName(pid))}</span><span class="dt-p">${fmtPts(v)}</span>
+      <span class="dt-o">${own.length ? ownerChips(own, 2) : '<span class="tiny">nikt</span>'}</span></button>`;
+  }).join('');
+  return `<section><div class="row sec-head" style="margin:0 2px 6px"><span class="tiny grow">Najlepsi zawodnicy${r ? ` · ${S.rounds[r].name}` : ''}</span><button class="tiny" data-act="all-players" style="color:var(--muted)">wszyscy ›</button></div><div class="dts">${tiles}</div></section>`;
+}
 function viewRank() {
   const r = ui.rankRound; // null = whole tournament
   const val = s => (r ? s.byRound[r] || 0 : s.total);
@@ -1250,13 +1290,14 @@ function viewRank() {
     const ranks = r ? [] : seriesOf(s.id).rank;
     return `<button class="trow ${s.id === S.me.id ? 'mine' : ''}" style="${tierVars(tier(s))}" data-act="user" data-id="${s.id}">
       <span class="tr-place">${rankOf.get(s.id)}${move(s)}</span><span class="avatar">${av(s.avatar)}<i class="pres ${s.presence || 'off'}"></i></span>
-      <span class="grow"><span class="ellipsis" style="display:block;font-weight:600">${esc(s.name)}${s.id === S.me.id ? ' <span class="tr-me">Ty</span>' : ''}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
+      <span class="grow" style="min-width:0"><span class="tr-name"><span class="ellipsis">${esc(s.name)}</span>${s.id === S.me.id ? '<span class="tr-me">Ty</span>' : ''}${trBadges(s.id)}</span><span class="small muted ellipsis" style="display:block">${esc(sub(s))}</span></span>
       ${ranks.length > 1 ? rankSpark(ranks, S.standings.length, 30, 16) : ''}
       <span class="tr-r"><span class="tr-pts">${fmtPts(val(s))}</span>${!r && s.gain ? `<span class="tr-gap ${cls(s.gain)}">${signed(s.gain)}</span>` : ''}</span></button>`;
   }).join('');
   const hasMove = rows.some(s => s.prevRank != null);
   return `<header class="top"><h1>Ranking</h1><span class="muted small">${S.standings.length} graczy (${S.standings.filter(u => u.presence === 'on').length} online)</span></header>
     <div class="stack">
+      ${ui.rankChart ? '' : dartersTop(r)}
       <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : helpBtn}${seg}</div>
       ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="trows">${list}</div>
       ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r ? 'Liczba pod punktami: bilans ostatniego dnia meczowego; <span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca. ' : ''}„4/4” to zawodnicy składu, którzy nie odpadli; C to kapitan (punkty ×2). Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
