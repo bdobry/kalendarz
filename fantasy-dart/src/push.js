@@ -320,13 +320,13 @@ export const pushChat = (env, author, text, now) => safe((async () => {
 export const pushTest = (env, me) => sendTo(env, [me.id], 'test', { title: 'Fantasy Dart 🎯', body: `Działa! Powiadomienia dla: ${me.name}.`, url: URLS.start, tag: 'test', ttl: 600 });
 
 /** Cron (every 15 min): reminders, and the summary of a match day once it is over. */
-export async function pushCron(env, now, { loadLeague, state }) {
+/** snap = the league snapshot (src/league.js), valid at `now`; state() = the whole state for nobody in particular. */
+export async function pushCron(env, now, { snap, state }) {
   if (!env.VAPID_PUBLIC) return;
   const any = await env.DB.prepare('SELECT 1 FROM push_subs LIMIT 1').first();
   if (!any) return;
-  const league = await loadLeague(env);
-  const window = openWindow(league.matches, data, league.openedAt, now);
-  for (const r of reminderPlan({ now, lock: league.lock, window, users: league.users, versions: league.versions, champ: league.champ })) {
+  const { lock, window, versions, champ } = snap.private;
+  for (const r of reminderPlan({ now, lock, window, users: snap.standings, versions, champ })) {
     // Claiming "1h" also covers "3h" that we never got to (no 3 h reminder an hour before).
     if (r.key.endsWith(':1h')) await claim(env, r.key.replace(/:1h$/, ':3h'), 'skipped');
     if (await claim(env, r.key, new Date(now).toISOString())) await sendTo(env, Object.keys(r.messages).map(Number), 'reminder', uid => r.messages[uid]);
@@ -335,10 +335,9 @@ export async function pushCron(env, now, { loadLeague, state }) {
   // not between 1:00 and 7:00 Warsaw time; only for the newest day, and once per day.
   const clock = warsawClock(now);
   if (clock.minutes < 60 || clock.minutes >= 420) {
-    const st = await state();
-    const i = st.recaps.length - 1, day = st.recaps[i];
+    const day = snap.lastDay;
     if (day?.over && now - Date.parse(day.key + 'T06:00:00Z') < 3 * 864e5 && await claim(env, `push:daily:${day.key}`, new Date(now).toISOString())) {
-      const msgs = dailyMessages(st.standings);
+      const msgs = dailyMessages((await state()).standings);
       await sendTo(env, null, 'daily', uid => msgs[uid] || null);
     }
   }

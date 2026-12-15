@@ -172,6 +172,23 @@ describe('cron and cards of the day', () => {
     expect(idle.n).toBeLessThanOrEqual(3);   // rev + last_seen; no subscriptions, so no push work
   });
 
+  it('reminders and the daily summary come from the snapshot (no extra read of the league)', async () => {
+    // VAPID_PRIVATE missing: the cron plans and claims as usual, sending stops at once (nothing leaves the test)
+    env.VAPID_PUBLIC = 'x';
+    const sub = () => env.DB.sqlite.prepare("INSERT INTO push_subs (user_id, endpoint, p256dh, auth, prefs, created_at) VALUES (1, 'https://push.invalid/1', 'k', 'a', '{}', '2026-12-09T00:00:00Z')").run();
+    const claimed = () => env.DB.sqlite.prepare("SELECT key FROM settings WHERE key LIKE 'push:%' ORDER BY key").all().map(r => r.key);
+    at('2026-12-12T08:30:00Z');   // 1.5 h before the lock: the lock reminder (manager 3 has no squad)
+    f.seed(env.DB, Date.now()); sub();
+    await state();
+    const run = await queries(async () => { await worker.scheduled({ scheduledTime: Date.now() }, env, ctx); await settle(); });
+    expect(claimed()).toContain('push:rem:lock:2026-12-12T10:00:00Z');
+    expect(run.n).toBeLessThanOrEqual(8);   // rev, last_seen, any subscription, the claims; not the whole league
+    at('2026-12-14T09:00:00Z');   // the morning after: the day of 13 Dec is over
+    env.DB = new FakeD1(); dropL1(); f.seed(env.DB, Date.now()); sub();
+    await worker.scheduled({ scheduledTime: Date.now() }, env, ctx); await settle();
+    expect(claimed().some(k => k.startsWith('push:daily:2026-12-13'))).toBe(true);
+  });
+
   it('a card is announced only by the instance that stored it', async () => {
     at('2026-12-14T12:00:00Z');
     f.seed(env.DB, Date.now());

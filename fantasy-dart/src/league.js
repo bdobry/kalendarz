@@ -37,8 +37,9 @@ export const COMMENTS_SHOWN = 200;   // latest comments under matches in the sta
 export const CHAT_SHOWN = 150;       // latest messages of the league-wide thread in the state; older ones come in pages
 export const outComment = c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at });
 export const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
-/** A snapshot is recomputed at least this often, whatever else holds (a safety net, e.g. for a manual fix without a rev bump). */
-export const MAX_AGE = 30 * 60e3;
+/** A snapshot is recomputed at least this often, whatever else holds: only a safety net (every write through the API
+ *  bumps rev, a manual fix in the database is followed by POST /api/admin/refresh), so it can be long. */
+export const MAX_AGE = 6 * 3600e3;
 
 // Planned start of every first-round match: a session plays its matches in schedule order, about an hour apart.
 // Display only (scoring uses the session start); the `schedule` table overrides it with the published time.
@@ -257,6 +258,8 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
     open: outMatches.flatMap((o, i) => (o.owners && !started(o) ? [{ i, m: o }] : [])),
     standings, wrap: { ...wrapAll, league: { ...wrapAll.league, per: undefined } }, wrapMe,
     // per-viewer inputs; never sent as they are
+    // the newest match day, for the cron's daily summary (it parses the whole state only when there is one to send)
+    lastDay: recaps.length ? { key: recaps[recaps.length - 1].key, over: over(recaps.length - 1) } : null,
     private: {
       champ, lock, window,
       versions,

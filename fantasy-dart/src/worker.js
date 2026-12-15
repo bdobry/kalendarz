@@ -339,7 +339,7 @@ export default {
     ctx.waitUntil((async () => {
       const live = await readLive(env);
       const snap = await getSnapshot(env, now, live.rev, ctx);
-      await pushCron(env, now, { loadLeague, state: () => JSON.parse(renderState(snap, null, live, now)) });
+      await pushCron(env, now, { snap, state: () => JSON.parse(renderState(snap, null, live, now)) });
     })().catch(err => console.error('cron', err)));
   },
 };

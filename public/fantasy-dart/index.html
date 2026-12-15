@@ -1949,7 +1949,7 @@ function matchCommentsHtml(cs) {
   const side = (pid, right) => {
     const n = pid ? `<b class="ellipsis ${w && w !== pid ? 'muted' : ''}">${esc(shortName(pid))}</b>` : '<span class="muted">do ustalenia</span>';
     const f = pid ? face(P(pid)) : '';
-    const k = right ? 'p2' : 'p1', own = m.owners?.[k] || [], pts = m.done ? pchip(m.pts?.[k]?.total) : '';
+    const k = right ? 'p2' : 'p1', own = m.owners?.[k] || [], pts = m.done && own.length ? pchip(m.pts?.[k]?.total) : '';
     const who = own.length ? ownerChips(own, 4) : '<span class="mc-nobody">nikt</span>';
     const meta = pid ? `<span class="mc-meta">${right ? who + pts : pts + who}</span>` : '';
     const txt = `<span class="mc-who">${n}${meta}</span>`;
