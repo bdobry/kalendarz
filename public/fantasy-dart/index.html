@@ -429,7 +429,13 @@
   .locked .bsvg text.emoji { filter: grayscale(1); opacity: .45; }
   /* chart */
   .chart-svg { width: 100%; height: auto; display: block; }
-  .chart-svg text { font: 10px -apple-system, system-ui, sans-serif; fill: var(--muted); }
+  .chart-svg text { font: 700 12px 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; fill: var(--muted); }
+  .chart-svg text.ch-n { font-size: 15px; font-weight: 800; fill: #4b5361; }
+  .ch-box { position: relative; }
+  .ch-end { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ch-end .avatar { width: 24px; height: 24px; font-size: 14px; border: 1.5px solid var(--c); }
+  .ch-end b { font: 800 18px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--c); }
+  .ch-end.off { opacity: .25; }
   .lg-row { display: grid; grid-template-columns: 12px auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 8px 12px; }
   .lg-row[aria-pressed=true] { background: var(--surface2); }
   .lg-row .avatar { width: 26px; height: 26px; font-size: 14px; }
@@ -1777,71 +1783,77 @@ function badgeGrid(uid) {
 }
 
 // ---------- points over time ----------
-const CHART_COLORS = ['#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#f87171', '#22d3ee', '#fb923c', '#e5e7eb'];
+// The lines take the colours of the ranking's strips: gold, silver and bronze for the podium of today, grey for the rest,
+// green for the viewer outside the podium. Who is who is said by the avatar at the end of the line, not by a legend.
+const CHART_INK = { gold: '#ffd772', silver: '#dfe6ee', bronze: '#f0b184', plain: '#6b7482' };
 function chartColor(id) {
-  if (id === S.me.id) return '#34d399';
-  const others = S.standings.filter(s => s.id !== S.me.id).map(s => s.id).sort((a, b) => a - b);
-  return CHART_COLORS[others.indexOf(id) % CHART_COLORS.length];
+  const u = userById(id), tier = (u && u.hasSquad && ['gold', 'silver', 'bronze'][u.rank - 1]) || 'plain';
+  return tier === 'plain' && id === S.me.id ? '#34d399' : CHART_INK[tier];
 }
 const niceStep = raw => { const p = 10 ** Math.floor(Math.log10(raw || 1)); return [1, 2, 5, 10].map(k => k * p).find(v => v >= raw) || 10 * p; };
+/** The chart as a picture plus the end of every line as a button over it (avatar and value); mode: pts | rank | gap. */
 function chartSvg(mode, hl) {
   const days = S.timeline.days, D = days.length;
   const users = S.standings;
-  const W = 340, H = 220, L = 30, R = 46, T = 12, B = 22;
+  const CAP = 27;   // room one end cap needs
+  const W = 340, L = mode === 'rank' ? 22 : 28, R = 88, T = 14, B = 24, H = Math.max(230, T + B + users.length * CAP);
   const lead = i => Math.max(...users.map(u => seriesOf(u.id).cum[i] ?? 0));
   const val = (id, i) => { const s = seriesOf(id); return mode === 'rank' ? s.rank[i] : mode === 'gap' ? (s.cum[i] ?? 0) - lead(i) : s.cum[i] ?? 0; };
   const x = i => (D === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (D - 1));
-  let ticks, y;
+  const every = Math.ceil(D / 6), marked = i => i === D - 1 || (i % every === 0 && D - 1 - i >= every / 2);
+  let grid, y;
   if (mode === 'rank') {
     const n = Math.max(2, ...users.map(u => Math.max(...seriesOf(u.id).rank, 1)));
-    y = v => T + ((v - 1) / (n - 1)) * (H - T - B);
-    ticks = Array.from({ length: n }, (_, k) => k + 1).filter(k => n <= 8 || k % 2 === 1 || k === n);
+    y = v => T + 8 + ((v - 1) / (n - 1)) * (H - T - B - 16);
+    grid = days.map((_, i) => (marked(i) ? `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${T - 4}" y2="${H - B + 4}" stroke="#262b33" stroke-width="1"/>` : '')).join('')
+      + Array.from({ length: n }, (_, k) => k + 1).filter(k => n <= 8 || k % 2 === 1 || k === n).map(k => `<text class="ch-n" x="${L - 9}" y="${y(k).toFixed(1)}" text-anchor="end" dominant-baseline="central">${k}</text>`).join('');
   } else {
     const all = users.flatMap(u => days.map((_, i) => val(u.id, i)));
     let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
     const step = niceStep((hi - lo) / 4 || 1);
     lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step || step;
     y = v => T + ((hi - v) / (hi - lo)) * (H - T - B);
-    ticks = []; for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
+    grid = ''; for (let v = lo; v <= hi + 1e-9; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#262b33" stroke-width="1"/><text x="${L - 5}" y="${y(v).toFixed(1)}" text-anchor="end" dominant-baseline="central">${v < 0 ? '−' + Math.abs(v) : v}</text>`;
   }
-  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R + 4}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#262b33" stroke-width="1"/><text x="${L - 5}" y="${y(v).toFixed(1)}" text-anchor="end" dominant-baseline="central">${mode === 'rank' ? v + '.' : v < 0 ? '−' + Math.abs(v) : v}</text>`).join('');
-  const every = Math.ceil(D / 6);
-  const xl = days.map((d, i) => i === D - 1 || (i % every === 0 && D - 1 - i >= every / 2) ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${dayShort(d.key)}</text>` : '').join('');
+  const xl = days.map((d, i) => (marked(i) ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${dayShort(d.key)}</text>` : '')).join('');
   let prevX = -99;
   const wins = S.timeline.windows.filter(w => w.day >= 0 && w.day < D).map(w => {
     const xm = w.day < D - 1 ? (x(w.day) + x(w.day + 1)) / 2 : x(w.day) + 8;
-    const label = xm - prevX > 26 ? `<text x="${(xm + 3).toFixed(1)}" y="${T + 4}" style="font-size:8.5px">okno</text>` : '';
+    const label = xm - prevX > 26 ? `<text x="${(xm + 3).toFixed(1)}" y="${T - 2}" style="font-size:9.5px">okno</text>` : '';
     prevX = xm;
-    return `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T - 4}" y2="${H - B}" stroke="#8b929c" stroke-width="1" stroke-dasharray="3 3"/>${label}`;
+    return `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="${T - 8}" y2="${H - B}" stroke="#8b929c" stroke-width="1" stroke-dasharray="3 3"/>${label}`;
   }).join('');
-  const order = [...users].sort((a, b) => (a.id === S.me.id) - (b.id === S.me.id) || (a.id === hl) - (b.id === hl));
+  // managers sharing a place on a day run side by side instead of on top of each other
+  const shift = (id, i) => {
+    if (mode !== 'rank') return 0;
+    const same = users.filter(u => val(u.id, i) === val(id, i));
+    return same.length > 1 ? (same.findIndex(u => u.id === id) - (same.length - 1) / 2) * 2.6 : 0;
+  };
+  const py = (id, i) => y(val(id, i)) + shift(id, i);
+  // drawn from the last place up, the viewer and the highlighted one on top
+  const order = [...users].sort((a, b) => (a.id === hl) - (b.id === hl) || (a.id === S.me.id) - (b.id === S.me.id) || b.rank - a.rank);
   const lines = order.map(u => {
-    const c = chartColor(u.id), on = !hl || hl === u.id, thick = u.id === S.me.id || hl === u.id;
-    const pts = days.map((_, i) => `${x(i).toFixed(1)},${y(val(u.id, i)).toFixed(1)}`);
-    const path = mode === 'rank' ? days.map((_, i) => `${i ? 'H' : 'M'}${x(i).toFixed(1)}${i ? '' : ',' + y(val(u.id, 0)).toFixed(1)}V${y(val(u.id, i)).toFixed(1)}`).join('') : 'M' + pts.join('L');
-    return `<g opacity="${on ? 1 : 0.14}"><path d="${path}" fill="none" stroke="${c}" stroke-width="${thick ? 3 : 1.7}" stroke-linejoin="round" stroke-linecap="round"/>${D ? `<circle cx="${x(D - 1).toFixed(1)}" cy="${y(val(u.id, D - 1)).toFixed(1)}" r="${thick ? 3.2 : 2.4}" fill="${c}"/>` : ''}</g>`;
+    const c = chartColor(u.id), on = !hl || hl === u.id, thick = u.id === S.me.id || hl === u.id, grey = c === CHART_INK.plain;
+    const path = 'M' + days.map((_, i) => `${x(i).toFixed(1)},${py(u.id, i).toFixed(1)}`).join('L');
+    return `<g opacity="${on ? (grey && !thick ? 0.75 : 1) : 0.12}"><path d="${path}" fill="none" stroke="${c}" stroke-width="${thick ? 3.2 : 2.2}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(D - 1).toFixed(1)}" cy="${py(u.id, D - 1).toFixed(1)}" r="${thick ? 4 : 3.4}" fill="${c}"/></g>`;
   }).join('');
-  // end labels, pushed apart so they do not overlap
-  const labels = users.map(u => ({ u, v: val(u.id, D - 1), yy: y(val(u.id, D - 1)) })).sort((a, b) => a.yy - b.yy);
-  for (let k = 1; k < labels.length; k++) if (labels[k].yy - labels[k - 1].yy < 10) labels[k].yy = labels[k - 1].yy + 10;
-  const over = labels.length ? Math.max(0, labels[labels.length - 1].yy - (H - B + 4)) : 0;
-  const ends = labels.map(({ u, v, yy }) => `<text x="${W - R + 8}" y="${(yy - over).toFixed(1)}" dominant-baseline="central" style="fill:${chartColor(u.id)};font-weight:${u.id === S.me.id ? 700 : 500};opacity:${!hl || hl === u.id ? 1 : 0.25}">${mode === 'rank' ? v + '.' : mode === 'gap' ? (v ? signed(v) : 'lider') : fmtPts(v)}</text>`).join('');
-  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres punktów graczy po kolejnych dniach meczowych">${grid}${wins}${xl}${lines}${ends}</svg>`;
+  // end caps, pushed apart so they do not overlap, then moved up together if they ran out of the picture
+  const caps = users.map(u => ({ u, v: val(u.id, D - 1), at: py(u.id, D - 1), yy: py(u.id, D - 1) })).sort((a, b) => a.yy - b.yy || a.u.rank - b.u.rank);
+  for (let k = 1; k < caps.length; k++) if (caps[k].yy - caps[k - 1].yy < CAP) caps[k].yy = caps[k - 1].yy + CAP;
+  const over = caps.length ? Math.max(0, caps[caps.length - 1].yy - (H - B + 6)) : 0;
+  for (const c of caps) c.yy -= over;
+  const ties = caps.map(c => (Math.abs(c.yy - c.at) > 1 ? `<path d="M${(x(D - 1) + 4).toFixed(1)} ${c.at.toFixed(1)}L${(W - R + 13).toFixed(1)} ${c.yy.toFixed(1)}" stroke="${chartColor(c.u.id)}" stroke-width="1" opacity="${!hl || hl === c.u.id ? 0.55 : 0.1}"/>` : '')).join('');
+  const ends = caps.map(({ u, v, yy }) => `<button class="ch-end${hl && hl !== u.id ? ' off' : ''}" data-act="chart-hl" data-id="${u.id}" aria-pressed="${hl === u.id}" title="${esc(u.name)}" aria-label="${esc(u.name)}"
+    style="left:${(((W - R + 14) / W) * 100).toFixed(2)}%;top:${((yy / H) * 100).toFixed(2)}%;--c:${chartColor(u.id)}"><span class="avatar">${av(u.avatar)}</span><b>${mode === 'rank' ? fmtPts(u.total) : mode === 'gap' ? (v ? signed(v) : 'lider') : fmtPts(v)}</b></button>`).join('');
+  return `<div class="ch-box"><svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mode === 'rank' ? 'Miejsca' : mode === 'gap' ? 'Strata do lidera' : 'Punkty'} graczy po kolejnych dniach meczowych">${grid}${wins}${xl}${ties}${lines}</svg>${ends}</div>`;
 }
 function chartSheet(sh) {
   if (!S.timeline.days.length) return '<p class="muted">Wykres pojawi się po pierwszym dniu meczowym.</p>';
   const modes = [['pts', 'Punkty'], ['rank', 'Miejsce'], ['gap', 'Strata do lidera']];
-  const rows = S.standings.map(s => {
-    const ser = seriesOf(s.id);
-    let bi = -1; ser.pts.forEach((p, i) => { if (bi < 0 || p > ser.pts[bi]) bi = i; });
-    return `<button class="lg-row" data-act="chart-hl" data-id="${s.id}" aria-pressed="${sh.hl === s.id}"><i class="lg-dot" style="background:${chartColor(s.id)}"></i><span class="avatar">${av(s.avatar)}</span>
-      <span class="ellipsis" style="${s.id === S.me.id ? 'font-weight:700' : ''}">${esc(s.name)}${s.id === S.me.id ? ' <span class="muted small">(Ty)</span>' : ''}</span>
-      <span class="small muted" style="text-align:right">${bi >= 0 ? `<span class="${cls(ser.pts[bi])}">${signed(ser.pts[bi])}</span> · ${dayShort(S.timeline.days[bi].key)}` : ''}</span><span class="num" style="min-width:44px;text-align:right">${fmtPts(s.total)}</span></button>`;
-  }).join('');
+  const what = sh.mode === 'rank' ? 'Miejsce po każdym dniu meczowym; przy avatarze punkty na dziś.' : sh.mode === 'gap' ? 'Strata do lidera po każdym dniu meczowym.' : 'Punkty po każdym dniu meczowym (z bonusem za typ na mistrza w dniu, w którym wpadł).';
   return `<div class="stack"><div class="chips">${modes.map(([id, l]) => `<button class="chip" data-act="chart-mode" data-id="${id}" aria-pressed="${sh.mode === id}">${l}</button>`).join('')}</div>
-    <div class="card pad" style="padding:10px 6px 6px">${chartSvg(sh.mode, sh.hl)}</div>
-    <div class="card list"><div class="lg-row tiny" style="padding-top:7px;padding-bottom:7px"><span></span><span></span><span>Gracz</span><span style="text-align:right">Najlepszy dzień</span><span style="text-align:right">Razem</span></div>${rows}</div>
-    <p class="small muted">Punkty po każdym dniu meczowym (z bonusem za typ na mistrza w dniu, w którym wpadł). Przerywana linia: otwarcie okna transferowego. Dotknij gracza, żeby wyróżnić jego linię.</p></div>`;
+    <div class="card" style="padding:12px 8px 8px">${chartSvg(sh.mode, sh.hl)}</div>
+    <p class="small muted">${what} Kolory linii jak paski w tabeli: złoto, srebro i brąz za podium, reszta szara${S.me && userById(S.me.id)?.rank > 3 ? ', Ty na zielono' : ''}. Przerywana linia: otwarcie okna transferowego. Dotknij avatara, żeby wyróżnić linię gracza.</p></div>`;
 }
 
 // ---------- chat tab ----------
