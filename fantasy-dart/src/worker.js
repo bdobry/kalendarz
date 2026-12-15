@@ -68,6 +68,12 @@ async function handle(req, env, ctx) {
     return new Response(renderState(snap, live.me, live, now), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
   }
 
+  // Which deploy of the Worker answers (wrangler.toml [version_metadata]): shown at the bottom of the start screen.
+  if (route === 'GET /api/version') {
+    const m = env.CF_VERSION_METADATA || {};
+    return json({ id: m.id || 'dev', tag: m.tag || null, at: m.timestamp || null });
+  }
+
   if (route === 'GET /api/rev') {
     // The poll doubles as the "I am here" signal for the online dots.
     const token = bearer(req);

@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: the Fantasy Dart version number counts its commits
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -57,6 +59,14 @@ jobs:
         env:
           TZ: UTC
           SCHOOL_DATA_OFFLINE: "1"
+      - name: Stamp the Fantasy Dart version
+        run: |
+          N=$(git rev-list --count HEAD -- public/fantasy-dart fantasy-dart)
+          WHEN=$(TZ=Europe/Warsaw git log -1 --format=%cd --date=format-local:'%d.%m.%Y %H:%M' -- public/fantasy-dart fantasy-dart)
+          STAMP="v$N · $(git rev-parse --short=7 HEAD) · $WHEN"
+          sed -i "s|__FD_BUILD__|$STAMP|" dist/fantasy-dart/index.html
+          grep -qF "$STAMP" dist/fantasy-dart/index.html
+          echo "Fantasy Dart $STAMP"
       - name: Install test browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests

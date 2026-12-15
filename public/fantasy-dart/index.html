@@ -1512,7 +1512,20 @@ function viewHome() {
   return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
       ${wrapBanner(me)}
-      ${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>`;
+      ${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>${versionLine()}`;
+}
+
+// ---------- version: the page's build (stamped by the GitHub Pages workflow) and the Worker's deploy ----------
+const BUILD = '__FD_BUILD__';
+let apiVer = null;
+function versionLine() {
+  if (!apiVer) {
+    apiVer = { id: '…' };
+    api('/api/version').then(v => { apiVer = v; const el = $('#ver'); if (el) el.outerHTML = versionLine(); }).catch(() => { apiVer = { id: '?' }; });
+  }
+  const app = BUILD.startsWith('__') ? 'dev' : BUILD;
+  const api_ = apiVer.id.length > 8 ? `${apiVer.id.slice(0, 8)}${apiVer.at ? ' · ' + fmtShort(apiVer.at) : ''}` : apiVer.id;
+  return `<div id="ver" class="small muted" style="text-align:center;margin:18px 0 4px;opacity:.7">Fantasy Dart ${esc(app)}<br>API ${esc(api_)}</div>`;
 }
 
 /** Things to do now: no squad yet, the squad still open, a transfer window with a countdown. */
