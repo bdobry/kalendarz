@@ -1,0 +1,185 @@
+// The Worker end to end on an in-memory D1 (test/d1.js): the snapshot cache, what invalidates it, the admin tools for
+// corrections, the cron, and the cards stored along the way.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('./src/push.js', async orig => ({ ...(await orig()), pushLeaderCard: vi.fn(async () => {}), pushSeasonCard: vi.fn(async () => {}) }));
+
+import worker from './src/worker.js';
+import { pushLeaderCard } from './src/push.js';
+import { dropL1, storeCards } from './src/snapshot.js';
+import { loadLeague, timelineOf, MAX_AGE } from './src/league.js';
+import { FakeD1 } from './test/d1.js';
+import { tournament } from './test/fixture.js';
+
+const H = 3600e3;
+const T = s => Date.parse(s);
+const f = tournament({ users: 6 });
+const KEY = 'test-admin-key';
+
+let env, pending;
+const ctx = { waitUntil: p => pending.push(p) };
+const settle = async () => { while (pending.length) await pending.shift(); };
+async function call(path, { token, body, admin } = {}) {
+  const headers = {};
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (admin) headers['x-admin-key'] = KEY;
+  if (body) headers['content-type'] = 'application/json';
+  const res = await worker.fetch(new Request(`http://api${path}`, { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body) }), env, ctx);
+  await settle();
+  return { status: res.status, data: await res.json() };
+}
+const state = token => call('/api/state', { token }).then(r => r.data);
+/** How many SQL statements a step ran (a recompute reads ~11, a cached answer 2–3). */
+async function queries(fn) { const before = env.DB.queries; const out = await fn(); return { n: env.DB.queries - before, out }; }
+const rev = () => Number(env.DB.sqlite.prepare("SELECT value FROM settings WHERE key = 'rev'").get().value);
+const at = iso => vi.setSystemTime(new Date(iso));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  pending = [];
+  dropL1();
+  env = { DB: new FakeD1(), ADMIN_KEY: KEY, CF_VERSION_METADATA: { id: 'v1' } };
+  vi.mocked(pushLeaderCard).mockClear();
+});
+afterEach(() => vi.useRealTimers());
+
+describe('GET /api/state', () => {
+  it('computes once, then answers from the snapshot (memory, then the table in a fresh instance)', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const first = await queries(() => state('tok1'));
+    expect(first.n).toBeGreaterThan(8);
+    expect(first.out.me.id).toBe(1);
+    const again = await queries(() => state('tok1'));
+    expect(again.n).toBeLessThanOrEqual(4);   // rev + last_seen + me in one batch, the last_seen touch
+    expect(again.out.matches).toEqual(first.out.matches);
+    dropL1();   // another Worker instance
+    const other = await queries(() => state('tok1'));
+    expect(other.n).toBeLessThanOrEqual(5);   // + reading the stored snapshot
+    expect(other.out).toEqual(again.out);   // (the first answer had the old "seen" of the asker)
+  });
+
+  it('anonymous: no comments, no me; a bad token is anonymous too', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    for (const s of [await state(), await state('nope')]) {
+      expect(s.me).toBeNull();
+      expect(s.comments).toEqual([]);
+      expect(s.standings.length).toBe(6);
+    }
+  });
+
+  it('every write shows up at once (rev), e.g. a comment', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    await state('tok1');
+    const r0 = rev();
+    expect((await call('/api/comment', { token: 'tok2', body: { match: 0, text: 'nowy komentarz' } })).status).toBe(200);
+    expect(rev()).toBe(r0 + 1);
+    const s = await state('tok1');
+    expect(s.comments.some(c => c.text === 'nowy komentarz')).toBe(true);
+    expect(s.rev).toBe(r0 + 1);
+  });
+
+  it('a new deploy recomputes (version), and so does the clock passing a moment that matters', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    await state();
+    env.CF_VERSION_METADATA = { id: 'v2' };
+    expect((await queries(() => state())).n).toBeGreaterThan(8);
+    expect((await queries(() => state())).n).toBeLessThanOrEqual(3);
+    vi.setSystemTime(Date.now() + MAX_AGE + 1);
+    expect((await queries(() => state())).n).toBeGreaterThan(8);
+    // a session starting: the squads used for it become visible (owners of its matches)
+    const start = f.all.map(m => T(m.start)).filter(t => t > Date.now()).sort((a, b) => a - b)[0];
+    vi.setSystemTime(start - 1000);
+    const before = await state();
+    vi.setSystemTime(start + 1000);
+    const after = await queries(() => state());
+    expect(after.n).toBeGreaterThan(8);
+    expect(before.matches.filter(m => T(m.start) === start).every(m => m.owners)).toBe(true);
+  });
+});
+
+describe('results and corrections', () => {
+  const post = (m, s1, s2, co170 = 0) => call('/api/admin/result', { admin: true, body: {
+    id: m.id, sets: { [m.p1]: s1, [m.p2]: s2 },
+    stats: { [m.p1]: { t180: 3, co100: 1, co170, coPct: 40, avg: 95, nine: 0 }, [m.p2]: { t180: 1, co100: 0, co170: 0, coPct: 30, avg: 90, nine: 0 } },
+  } });
+
+  it('a result is in the state right away; a correction keeps its match day', async () => {
+    at('2026-12-22T10:00:00Z');
+    f.seed(env.DB, T('2026-12-21T00:00:00Z'));
+    env.DB.sqlite.exec('DELETE FROM schedule');   // no published times: the day comes from the entry
+    const s0 = await state('tok1');
+    const m = s0.matches.find(x => x.round === 2 && !x.done && x.p1 && x.p2);
+    expect((await post(m, 3, 1)).status).toBe(200);
+    const s1 = await state('tok1');
+    expect(s1.matches.find(x => x.id === m.id)).toMatchObject({ done: true, s1: 3, s2: 1 });
+    const day = s1.timeline.days.find(d => d.ids.includes(m.id)).key;
+    at('2026-12-24T18:00:00Z');   // corrected two days later
+    expect((await post(m, 1, 3)).status).toBe(200);
+    const s2 = await state('tok1');
+    expect(s2.matches.find(x => x.id === m.id)).toMatchObject({ s1: 1, s2: 3 });
+    expect(s2.timeline.days.find(d => d.ids.includes(m.id)).key).toBe(day);
+    const row = env.DB.sqlite.prepare('SELECT entered_at, updated_at FROM results WHERE match_id = ?').get(m.id);
+    expect(row.entered_at).toBe('2026-12-22T10:00:00.000Z');
+    expect(row.updated_at).toBe('2026-12-24T18:00:00.000Z');
+  });
+
+  it('a fix made straight in the database shows after POST /api/admin/refresh', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const s0 = await state();
+    env.DB.sqlite.exec("UPDATE users SET name = 'Poprawiony' WHERE id = 2");
+    expect((await state()).standings.find(s => s.id === 2).name).toBe(s0.standings.find(s => s.id === 2).name);   // cached: no rev bump yet
+    expect((await call('/api/admin/refresh', { body: {} })).status).toBe(401);
+    const r = await call('/api/admin/refresh', { admin: true, body: {} });
+    expect(r.data.ok).toBe(true);
+    expect((await state()).standings.find(s => s.id === 2).name).toBe('Poprawiony');
+  });
+
+  it('special cards: stored when earned; a correction leaves them unless pruned (dry run first)', async () => {
+    at('2026-12-22T10:00:00Z');
+    f.seed(env.DB, T('2026-12-21T00:00:00Z'));
+    const s0 = await state('tok1');
+    // a 170 by a player someone has: a "fish" card for them
+    const own = new Set(s0.standings.flatMap(s => s.squad?.picks || []));
+    const m = s0.matches.find(x => x.round === 2 && !x.done && own.has(x.p1) && x.p2);
+    await post(m, 3, 0, 1);
+    const fishOf = s => Object.values(s.cards).flat().filter(c => c.k === 'fish' && c.ref === `${m.id}:p1`);
+    expect(fishOf(await state('tok1')).length).toBeGreaterThan(0);
+    await post(m, 3, 0, 0);   // it was not a 170 after all
+    expect(fishOf(await state('tok1')).length).toBeGreaterThan(0);   // cards stay by default
+    const dry = await call('/api/admin/cards', { admin: true, body: { dry: true } });
+    expect(dry.data.stale.some(c => c.kind === 'fish' && c.ref === `${m.id}:p1`)).toBe(true);
+    expect(fishOf(await state('tok1')).length).toBeGreaterThan(0);
+    const pruned = await call('/api/admin/cards', { admin: true, body: { prune: true } });
+    expect(pruned.data.pruned).toBe(true);
+    expect(fishOf(await state('tok1')).length).toBe(0);
+  });
+});
+
+describe('cron and cards of the day', () => {
+  it('stores the cards of a day once it is over, without anyone opening the page; idle runs cost little', async () => {
+    at('2026-12-14T12:00:00Z');
+    f.seed(env.DB, Date.now());
+    const day = env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM cards WHERE kind = 'day'").get().n;
+    await worker.scheduled({ scheduledTime: Date.now() }, env, ctx); await settle();
+    const after = env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM cards WHERE kind = 'day'").get().n;
+    expect(after).toBeGreaterThan(day);
+    const idle = await queries(async () => { await worker.scheduled({ scheduledTime: Date.now() }, env, ctx); await settle(); });
+    expect(idle.n).toBeLessThanOrEqual(3);   // rev + last_seen; no subscriptions, so no push work
+  });
+
+  it('a card is announced only by the instance that stored it', async () => {
+    at('2026-12-14T12:00:00Z');
+    f.seed(env.DB, Date.now());
+    const league = await loadLeague(env), tl = timelineOf(league);
+    expect(await storeCards(env, league, tl, Date.now())).toBe(true);
+    const calls = vi.mocked(pushLeaderCard).mock.calls.length;
+    expect(calls).toBe(1);
+    expect(await storeCards(env, league, tl, Date.now())).toBe(true);   // same stale league: tries again, stores nothing
+    expect(vi.mocked(pushLeaderCard).mock.calls.length).toBe(calls);
+  });
+});

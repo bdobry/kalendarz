@@ -1,54 +1,23 @@
 // Fantasy Dart — private one-off league API (Cloudflare Worker + D1).
 import data from './data.json';
 import {
-  CATS, ROUNDS, WINDOWS, POINTS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints,
-  versionAt, scoreUser, eliminatedSet, openWindow, squadStatus, squadSaveError, rank,
-  CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
-  leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards,
+  ROUNDS, WINDOWS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints, eliminatedSet, openWindow,
+  squadSaveError, championPickError,
 } from './scoring.js';
-import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, pushLeaderCard, pushSeasonCard } from './push.js';
+import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
+import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges } from './league.js';
+import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
 
-const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
 const MAX_USERS = 60;
-// One avatar per player, so there are more avatars than MAX_USERS.
-const AVATARS = [
-  '🎯', '🦊', '🐻', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🦉', '🐺', '🦈', '🍺', '🍕', '🚀', '👑',
-  '🗿', '💀', '🤡', '👽', '🤖', '👻', '💩', '🤠', '🥸', '😎', '🥶', '🤯', '🫡', '🫠', '🧌', '🧠',
-  '🦍', '🐐', '🐒', '🦧', '🦆', '🦝', '🦥', '🐷', '🐔', '🦖', '🦀', '🐌', '🦞', '🐝', '🍆', '🌭',
-  '🥒', '🧀', '🥔', '🌵', '🍌', '🥑', '🔥', '💎', '🧨', '🎲', '🎸', '🛸', '⚡', '🍳', '80', '🧻',
-  ':180:', ':26:', ':polish-eagle:',
-];
-// Unicode reactions, then custom ones (":name:" keys that the page draws itself: 7TV emotes and our own).
-const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭', '🐐', '🇵🇱',
-  ':180:', ':170:', ':26:', ':polish-eagle:', ':bigfish:', ':littler:', ':mvg:', ':bunting:', ':bunting3:', ':price:', ':gezzy-huh:', ':price-cant-hear:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
-const MAX_COMMENT = 280;
-const COMMENTS_SHOWN = 200;   // latest comments under matches in the state
-const CHAT_SHOWN = 150;       // latest messages of the league-wide thread in the state; older ones come in pages of CHAT_PAGE
 const CHAT_PAGE = 150;
-const outComment = c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at });
 const MATCH_IDS = new Set(buildMatches(data, {}).map(m => m.id));
 const cleanComment = v => (typeof v === 'string'
   ? [...v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').replace(/\n{3,}/g, '\n\n').trim()].slice(0, MAX_COMMENT).join('')
   : '');
-// Planned start of every first-round match: a session plays its matches in schedule order, about an hour apart.
-// Display only (scoring uses the session start); the `schedule` table overrides it with the published time.
-const PLANNED = {};
-{
-  const sessions = {};
-  data.r1.forEach((m, k) => (sessions[m.start] ||= []).push({ id: 101 + k, no: m.no }));
-  for (const [start, ms] of Object.entries(sessions)) {
-    ms.sort((a, b) => a.no - b.no).forEach((m, i) => { PLANNED[m.id] = new Date(Date.parse(start) + (5 + 60 * i) * 60000).toISOString(); });
-  }
-}
-// "on" = page open in the last couple of minutes, "day" = seen in the last 24 hours.
-const presence = (iso, now) => { const age = iso ? now - Date.parse(iso) : Infinity; return age < 150e3 ? 'on' : age < 864e5 ? 'day' : 'off'; };
 const touch = (env, token, now) => env.DB.prepare('UPDATE users SET last_seen = ? WHERE token = ? AND (last_seen IS NULL OR last_seen < ?)')
   .bind(new Date(now).toISOString(), token, new Date(now - 45e3).toISOString());
 const bearer = req => (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-// Open pages poll /api/rev and reload only when this counter has moved.
-const bumpRev = env => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rev', '1') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1");
 const AVATAR_TAKEN = 'Ten avatar jest już zajęty — wybierz inny.';
-const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -67,171 +36,6 @@ function randomCode() {
 }
 const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
-
-async function loadLeague(env) {
-  const [users, squads, results, settings, champs, comments, chat, reactions, schedule, counts] = await env.DB.batch([
-    env.DB.prepare('SELECT id, name, avatar, code, token, last_seen FROM users ORDER BY id'),
-    env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
-    env.DB.prepare('SELECT match_id, s1, s2, stats, updated_at FROM results'),
-    env.DB.prepare('SELECT key, value FROM settings'),
-    env.DB.prepare('SELECT user_id, player FROM champ_picks'),
-    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id <> 0 ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
-    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 ORDER BY id DESC LIMIT ?').bind(CHAT_SHOWN),
-    env.DB.prepare('SELECT target, user_id, emoji FROM reactions'),
-    env.DB.prepare('SELECT match_id, planned FROM schedule'),
-    env.DB.prepare('SELECT user_id, COUNT(*) AS n FROM comments GROUP BY user_id'),
-  ]);
-  const set = Object.fromEntries(settings.results.map(r => [r.key, r.value]));
-  const resultMap = Object.fromEntries(results.results.map(r => [r.match_id, { s1: r.s1, s2: r.s2, stats: JSON.parse(r.stats) }]));
-  const versions = {};
-  for (const s of squads.results) (versions[s.user_id] ||= []).push({ savedAt: s.saved_at, picks: JSON.parse(s.picks), captain: s.captain, vice: s.vice });
-  const matches = buildMatches(data, resultMap);
-  const openedAt = Object.fromEntries(WINDOWS.map(w => [w.id, set[`${w.id}_open`]]));
-  // Standings as they were before the latest match day, for the rank-movement arrows.
-  const updatedAt = Object.fromEntries(results.results.map(r => [r.match_id, r.updated_at]));
-  const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
-  // The match day of a result is the day its match was planned for (results are often entered the next morning).
-  const dayAt = Object.fromEntries(results.results.map(r => [r.match_id, planned[r.match_id] || PLANNED[r.match_id] || r.updated_at]));
-  const latest = latestDayIds(updatedAt, dayAt);
-  const prevMatches = latest && buildMatches(data, Object.fromEntries(Object.entries(resultMap).filter(([id]) => !latest.includes(Number(id)))));
-  const champ = Object.fromEntries(champs.results.map(c => [c.user_id, c.player]));
-  const social = {
-    comments: [...comments.results, ...chat.results].sort((a, b) => b.id - a.id).map(outComment),
-    reactions: reactions.results.map(r => ({ t: r.target, u: r.user_id, e: r.emoji })),
-  };
-  const commentCounts = Object.fromEntries(counts.results.map(r => [r.user_id, r.n]));
-  // Special cards that were earned (stored, so a later correction of a result does not take one away). Its own query:
-  // a database without the table yet must not break the API.
-  let cards = [];
-  try { cards = (await env.DB.prepare('SELECT user_id, kind, ref, day, data, created_at FROM cards ORDER BY day, created_at').all()).results; } catch (err) { console.error('cards', err); }
-  return { cards, users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), updatedAt, dayAt, commentCounts };
-}
-
-/** Whether match day i of the timeline is finished (every match planned for it has a result). */
-const dayOverOf = (league, timeline, now) => i => dayOver(timeline.days[i].key, league.matches, m => league.planned[m.id] || PLANNED[m.id] || null, now);
-
-/** Stores the special cards earned so far; the ones already stored stay as they are. Returns how many were new. */
-async function syncCards(env, league, now) {
-  try {
-    const story = { users: league.users, versionsByUser: league.versions, matches: league.matches, champ: league.champ, openedAt: league.openedAt };
-    const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt, dayAtById: league.dayAt });
-    const have = new Set((league.cards || []).map(c => `${c.user_id}|${c.kind}|${c.ref}`));
-    const earned = specialCards({ matches: league.matches, timeline, playersById, now, over: dayOverOf(league, timeline, now) });
-    const fresh = earned.filter(c => !have.has(`${c.user}|${c.kind}|${c.ref}`));
-    // Cards stored before the player's role was kept get it once (nothing else in them changes).
-    const byKey = Object.fromEntries(earned.map(c => [`${c.user}|${c.kind}|${c.ref}`, c]));
-    const roles = (league.cards || []).flatMap(c => {
-      const cur = byKey[`${c.user_id}|${c.kind}|${c.ref}`], old = JSON.parse(c.data);
-      return cur && 'role' in cur.data && !('role' in old) ? [{ c, data: { ...old, role: cur.data.role } }] : [];
-    });
-    if (!fresh.length && !roles.length) return 0;
-    const iso = new Date(now).toISOString();
-    await env.DB.batch([
-      ...roles.map(r => env.DB.prepare('UPDATE cards SET data = ? WHERE user_id = ? AND kind = ? AND ref = ?').bind(JSON.stringify(r.data), r.c.user_id, r.c.kind, r.c.ref)),
-      ...fresh.map(c => env.DB.prepare('INSERT OR IGNORE INTO cards (user_id, kind, ref, day, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(c.user, c.kind, c.ref, c.day, JSON.stringify(c.data), iso)),
-      bumpRev(env),
-    ]);
-    const leaders = fresh.filter(c => c.kind === 'leader').map(c => c.user);
-    if (leaders.length) await pushLeaderCard(env, leaders);
-    const season = fresh.filter(c => c.kind === 'season');
-    if (season.length) await pushSeasonCard(env, season);
-    return fresh.length;
-  } catch (err) { console.error('cards', err); return 0; }
-}
-
-function buildState(league, me, now) {
-  const { users, versions, matches, prevMatches, champ, lock, openedAt } = league;
-  const window = openWindow(matches, data, openedAt, now);
-  const eliminated = eliminatedSet(matches);
-
-  // Other people's squads become visible only once they have been "used" by a started match.
-  const lastStart = matches.filter(m => Date.parse(m.start) <= now).reduce((t, m) => Math.max(t, Date.parse(m.start)), 0);
-  const visibleSquad = userId => {
-    const vs = versions[userId] || [];
-    return me && userId === me.id ? vs[vs.length - 1] || null : versionAt(vs, lastStart);
-  };
-
-  const playerPts = {};
-  const outMatches = matches.map(m => {
-    const o = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, start: m.start, done: m.done, s1: m.s1, s2: m.s2 };
-    if (m.p1 || m.p2) o.owners = matchOwners(m, users, versions, now, visibleSquad);
-    // planned start of this very match; plannedExact = taken from the published schedule, not estimated
-    o.planned = league.planned[m.id] || PLANNED[m.id] || null;
-    o.plannedExact = !!league.planned[m.id];
-    if (m.done) {
-      o.stats = m.stats;
-      o.partial = !statsComplete(m.stats.p1) || !statsComplete(m.stats.p2);
-      o.pts = { p1: playerPoints(m, 1), p2: playerPoints(m, 2) };
-      playerPts[m.p1] = (playerPts[m.p1] || 0) + o.pts.p1.total;
-      playerPts[m.p2] = (playerPts[m.p2] || 0) + o.pts.p2.total;
-    }
-    return o;
-  });
-
-  const locked = now >= Date.parse(lock);
-  const totalWith = (u, ms) => scoreUser(versions[u.id] || [], ms).total + championBonus(champ[u.id], ms);
-  const prevRank = prevMatches && Object.fromEntries(rank(users.map(u => ({ id: u.id, name: u.name, total: totalWith(u, prevMatches) }))).map(r => [r.id, r]));
-  const standings = rank(users.map(u => {
-    const vs = versions[u.id] || [];
-    const score = scoreUser(vs, matches);
-    const shown = versionAt(vs, lastStart);
-    const bonus = championBonus(champ[u.id], matches);
-    // Champion tips stay hidden from the others until the squads lock.
-    const showChamp = champ[u.id] && (locked || (me && me.id === u.id));
-    return {
-      id: u.id, name: u.name, avatar: u.avatar, total: score.total + bonus, byPlayer: score.byPlayer, byRound: score.byRound,
-      hasSquad: vs.length > 0,
-      presence: me && me.id === u.id ? 'on' : presence(u.last_seen, now),
-      seen: u.last_seen || null,
-      squad: shown ? { picks: shown.picks, captain: shown.captain, vice: shown.vice } : null,
-      champ: showChamp ? champ[u.id] : null, hasChamp: !!champ[u.id], champBonus: bonus,
-      gain: prevRank ? score.total + bonus - prevRank[u.id].total : null,
-      prevRank: prevRank ? prevRank[u.id].rank : null,
-    };
-  }));
-
-  // Season story: points per match day (chart, sparkline), day recaps, badges and the tournament wrap-up.
-  const story = { users, versionsByUser: versions, matches, champ, openedAt, roundStart: data.roundStart, commentCounts: league.commentCounts };
-  const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt, dayAtById: league.dayAt });
-  const over = dayOverOf(league, timeline, now);
-  const cardDays = (league.cards || []).reduce((by, c) => { (by[c.user_id] ||= []).push(c.day); return by; }, {});
-  const badges = computeBadges({ ...story, timeline, playersById, over, cards: cardDays });
-  const wrap = wrapUp({ ...story, timeline, standings, playersById, me: me ? me.id : null });
-
-  let meOut = null;
-  if (me) {
-    const vs = versions[me.id] || [];
-    const st = squadStatus({ versions: vs, lock, window, now });
-    const current = vs[vs.length - 1] || null;
-    meOut = {
-      id: me.id, name: me.name, avatar: me.avatar, code: me.code,
-      squad: current && { picks: current.picks, captain: current.captain, vice: current.vice },
-      champ: champ[me.id] || null,
-      champEditable: championEditable({ current: champ[me.id], lock, lateUntil: data.roundStart[2], now }),
-      status: {
-        mode: st.mode, until: st.until || null, transfers: st.transfers ?? null,
-        baseline: st.baseline ? st.baseline.picks : null,
-      },
-    };
-  }
-
-  return {
-    now: new Date(now).toISOString(), lock, cats: CATS, rounds: ROUNDS, points: POINTS, champPoints: CHAMP_POINTS, avatars: AVATARS,
-    roundStart: data.roundStart,
-    window: window && { id: window.id, after: window.after, closeAt: window.closeAt, transfers: window.transfers },
-    players: data.players.map(p => ({ ...p, out: eliminated.has(p.id), pts: playerPts[p.id] || 0 })),
-    matches: outMatches, standings, me: meOut,
-    cards: (league.cards || []).reduce((by, c) => { (by[c.user_id] ||= []).push({ k: c.kind, ref: c.ref, day: c.day, at: c.created_at, ...JSON.parse(c.data) }); return by; }, {}),
-    rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT, chatShown: CHAT_SHOWN,
-    // Comments and reactions are for league members only.
-    comments: me ? league.social.comments : [], reactions: me ? league.social.reactions : [],
-    timeline: {
-      days: timeline.days.map(d => ({ key: d.key, at: d.at, ids: d.ids })), windows: timeline.windows,
-      series: Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank }])),
-    },
-    recaps: dayRecaps(timeline, matches).map((r, i) => ({ ...r, over: over(i) })), badgeDefs: BADGES, badges, wrap,
-  };
-}
 
 const deleteComment = (env, id) => env.DB.batch([
   env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id),
@@ -256,10 +60,12 @@ async function handle(req, env, ctx) {
 
   if (path.startsWith('/api/push/')) return pushRoute(route, body, await auth(req, env), env, json, fail);
 
+  // The league for whoever asks: the shared snapshot (see league.js) plus what is theirs (see renderState).
   if (route === 'GET /api/state') {
-    const [league, me] = await Promise.all([loadLeague(env), auth(req, env)]);
-    if (me) await touch(env, bearer(req), now).run();
-    return json(buildState(league, me, now));
+    const live = await readLive(env, bearer(req) || null);
+    if (live.me) ctx.waitUntil(touch(env, bearer(req), now).run());
+    const snap = await getSnapshot(env, now, live.rev, ctx);
+    return new Response(renderState(snap, live.me, live, now), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
   }
 
   if (route === 'GET /api/rev') {
@@ -414,8 +220,9 @@ async function handle(req, env, ctx) {
       const st1 = cleanStats(rawStats[m.p1]), st2 = cleanStats(rawStats[m.p2]);
       if (!st1 || !st2) return fail('Statystyki poza zakresem (liczby całkowite ≥ 0, coPct 0–100, avg 0–180, co170 ≤ co100).');
       const iso = new Date(now).toISOString();
-      await env.DB.prepare('INSERT INTO results (match_id, s1, s2, stats, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET s1 = excluded.s1, s2 = excluded.s2, stats = excluded.stats, updated_at = excluded.updated_at')
-        .bind(m.id, s1, s2, JSON.stringify({ p1: st1, p2: st2 }), iso).run();
+      // A correction keeps entered_at (the match day stays where it was), only updated_at moves.
+      await env.DB.prepare('INSERT INTO results (match_id, s1, s2, stats, updated_at, entered_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET s1 = excluded.s1, s2 = excluded.s2, stats = excluded.stats, updated_at = excluded.updated_at')
+        .bind(m.id, s1, s2, JSON.stringify({ p1: st1, p2: st2 }), iso, iso).run();
       // Remember the first moment a round became complete — that is when its transfer window opened.
       const after = await loadLeague(env);
       for (const w of WINDOWS) {
@@ -425,7 +232,7 @@ async function handle(req, env, ctx) {
         }
       }
       await bumpRev(env).run();
-      await syncCards(env, after, now);
+      await refreshSnapshot(env, now, ctx);   // stores the cards it gave, and has the new state ready for everyone
       const saved = after.matches.find(x => x.id === m.id);
       ctx.waitUntil(pushResult(env, after, saved));
       return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
@@ -473,6 +280,33 @@ async function handle(req, env, ctx) {
       return json({ ok: true, saved: entries.length });
     }
 
+    // After a fix made straight in the database (wrangler d1 execute …): everything is derived again and open pages reload.
+    if (route === 'POST /api/admin/refresh') {
+      await bumpRev(env).run();
+      const snap = await refreshSnapshot(env, now, ctx);
+      return json({ ok: true, rev: snap.rev });
+    }
+
+    // Special cards against the current data. Stored cards stay even when a correction takes the reason away; this
+    // lists such cards ("stale") and the ones earned but not stored yet ("fresh"). Body: { prune: true } deletes the
+    // stale ones, { dry: true } only lists.
+    if (route === 'POST /api/admin/cards') {
+      const league = await loadLeague(env);
+      const timeline = timelineOf(league);
+      const { fresh, stale } = cardChanges(league, timeline, now);
+      const out = { ok: true, fresh: fresh.map(c => ({ user: c.user, kind: c.kind, ref: c.ref })), stale: stale.map(c => ({ user: c.user_id, kind: c.kind, ref: c.ref })) };
+      if (body.dry) return json(out);
+      await storeCards(env, league, timeline, now, ctx);
+      if (body.prune && stale.length) {
+        await env.DB.batch([
+          ...stale.map(c => env.DB.prepare('DELETE FROM cards WHERE user_id = ? AND kind = ? AND ref = ?').bind(c.user_id, c.kind, c.ref)),
+          bumpRev(env),
+        ]);
+      }
+      out.pruned = !!body.prune;
+      return json(out);
+    }
+
     if (route === 'POST /api/admin/comment/delete') {
       await deleteComment(env, Number(body.id));
       return json({ ok: true });
@@ -492,11 +326,14 @@ export default {
       return fail('Błąd serwera: ' + (err?.message || err), 500);
     }
   },
-  // Push reminders and the daily summary (wrangler.toml [triggers]).
+  // Every 15 min (wrangler.toml [triggers]): keeps the snapshot current, which also gives the cards of a day that is
+  // over (manager of the day etc.) when nobody has the page open; then push reminders and the daily summary.
   async scheduled(event, env, ctx) {
     const now = event.scheduledTime || Date.now();
-    // The card of a day's manager is given once the day is over; this also stores anything a failed save left out.
-    ctx.waitUntil(loadLeague(env).then(league => syncCards(env, league, now)).catch(err => console.error('cards', err)));
-    ctx.waitUntil(pushCron(env, now, { loadLeague, buildState }));
+    ctx.waitUntil((async () => {
+      const live = await readLive(env);
+      const snap = await getSnapshot(env, now, live.rev, ctx);
+      await pushCron(env, now, { loadLeague, state: () => JSON.parse(renderState(snap, null, live, now)) });
+    })().catch(err => console.error('cron', err)));
   },
 };

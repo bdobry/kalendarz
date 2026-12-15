@@ -320,7 +320,7 @@ export const pushChat = (env, author, text, now) => safe((async () => {
 export const pushTest = (env, me) => sendTo(env, [me.id], 'test', { title: 'Fantasy Dart 🎯', body: `Działa! Powiadomienia dla: ${me.name}.`, url: URLS.start, tag: 'test', ttl: 600 });
 
 /** Cron (every 15 min): reminders, and the summary of a match day once it is over. */
-export async function pushCron(env, now, { loadLeague, buildState }) {
+export async function pushCron(env, now, { loadLeague, state }) {
   if (!env.VAPID_PUBLIC) return;
   const any = await env.DB.prepare('SELECT 1 FROM push_subs LIMIT 1').first();
   if (!any) return;
@@ -335,7 +335,7 @@ export async function pushCron(env, now, { loadLeague, buildState }) {
   // not between 1:00 and 7:00 Warsaw time; only for the newest day, and once per day.
   const clock = warsawClock(now);
   if (clock.minutes < 60 || clock.minutes >= 420) {
-    const st = buildState(league, null, now);
+    const st = await state();
     const i = st.recaps.length - 1, day = st.recaps[i];
     if (day?.over && now - Date.parse(day.key + 'T06:00:00Z') < 3 * 864e5 && await claim(env, `push:daily:${day.key}`, new Date(now).toISOString())) {
       const msgs = dailyMessages(st.standings);

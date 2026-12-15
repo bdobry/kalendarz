@@ -35,7 +35,14 @@ export const VICE_MULT = 1.5;
 
 export const matchId = (round, slot) => round * 100 + slot + 1;
 const pl = n => String(n).replace('.', ',');
-const ts = v => (typeof v === 'number' ? v : Date.parse(v));
+// The same few hundred ISO strings (squad saves, match starts) are compared over and over: parse each once.
+const parsed = new Map();
+const ts = v => {
+  if (typeof v === 'number') return v;
+  let t = parsed.get(v);
+  if (t === undefined) { if (parsed.size > 20000) parsed.clear(); t = Date.parse(v); parsed.set(v, t); }
+  return t;
+};
 
 /** Resolves all 127 matches; later rounds take their players from earlier winners. */
 export function buildMatches(data, results) {
@@ -120,7 +127,8 @@ export function playerPoints(m, side) {
 /** Latest squad version saved at or before `t` (versions sorted ascending by savedAt). */
 export function versionAt(versions, t) {
   let found = null;
-  for (const v of versions) if (ts(v.savedAt) <= ts(t)) found = v;
+  const at = ts(t);
+  for (const v of versions) if (ts(v.savedAt) <= at) found = v;
   return found;
 }
 
@@ -342,8 +350,24 @@ const maxBy = (list, f) => {
   for (const x of list) { const v = f(x); if (v > bestV) { best = x; bestV = v; } }
   return best;
 };
+// The timeline's contributions looked up by user, by day and by match player. Built once per contributions array
+// (they are never changed after leagueTimeline), each list in the array's order, so lookups give what a filter gave.
+const contribIndex = new WeakMap();
+function indexOf(contribs) {
+  let ix = contribIndex.get(contribs);
+  if (!ix) {
+    ix = { user: new Map(), day: new Map(), player: new Map() };
+    const add = (map, k, c) => { const l = map.get(k); if (l) l.push(c); else map.set(k, [c]); };
+    for (const c of contribs) { add(ix.user, c.user, c); add(ix.day, c.day, c); add(ix.player, `${c.mid}|${c.pid}`, c); }
+    contribIndex.set(contribs, ix);
+  }
+  return ix;
+}
+const NONE = Object.freeze([]);
 /** Users who counted a player in a match (from the timeline's contributions). */
-const ownersOf = (contribs, mid, pid) => contribs.filter(c => c.mid === mid && c.pid === pid);
+const ownersOf = (contribs, mid, pid) => indexOf(contribs).player.get(`${mid}|${pid}`) || NONE;
+const contribsOfUser = (contribs, user) => indexOf(contribs).user.get(user) || NONE;
+const contribsOfDay = (contribs, day) => indexOf(contribs).day.get(day) || NONE;
 
 /**
  * Highlights of every match day: manager (most points), MVP (most base points + who had him), wtopa (biggest
@@ -352,7 +376,7 @@ const ownersOf = (contribs, mid, pid) => contribs.filter(c => c.mid === mid && c
 export function dayRecaps(timeline, matches) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
   return timeline.days.map((d, i) => {
-    const contribs = timeline.contribs.filter(c => c.day === i);
+    const contribs = contribsOfDay(timeline.contribs, i);
     const active = Object.entries(timeline.series).filter(([, s]) => s.active[i]).map(([id, s]) => ({ id: Number(id), pts: s.pts[i] }));
     const top = active.length ? Math.max(...active.map(a => a.pts)) : null;
     const manager = active.length ? { users: active.filter(a => a.pts === top).map(a => a.id), pts: top } : null;
@@ -390,9 +414,8 @@ export const DOM_LEAD = 25;    // the day's manager this far ahead of the next u
  * with a squad, points, wins, 180s, best player). `ref` names the match side, the day, 'leader' or 'season', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
-export function specialCards({ matches, timeline, playersById, now, over = i => timeline.days[i].key < dayKey(now) }) {
+export function specialCards({ matches, timeline, playersById, now, over = i => timeline.days[i].key < dayKey(now), recaps = dayRecaps(timeline, matches) }) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
-  const recaps = dayRecaps(timeline, matches);
   const out = [];
   for (const c of timeline.contribs) {
     const m = byId[c.mid], side = m.p1 === c.pid ? 1 : 2, opp = side === 1 ? m.p2 : m.p1;
@@ -409,7 +432,7 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     if (!over(i)) return;
     const mvp = recaps[i].mvp;
     if (mvp && mvp.pts > 0) {
-      for (const c of timeline.contribs.filter(c => c.day === i && c.mid === mvp.mid && c.pid === mvp.pid)) {
+      for (const c of ownersOf(timeline.contribs, mvp.mid, mvp.pid).filter(c => c.day === i)) {
         const m = byId[c.mid], opp = c.side === 1 ? m.p2 : m.p1;
         out.push({ user: c.user, kind: 'mvp', ref: d.key, day: d.key, data: { mid: m.id, pid: c.pid, opp, round: m.round,
           own: c.side === 1 ? m.s1 : m.s2, their: c.side === 1 ? m.s2 : m.s1, pts: c.pts, base: mvp.pts, seed: playersById[opp]?.seed || null, role: c.role || '' } });
@@ -418,7 +441,7 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     const mg = recaps[i].manager;
     if (!mg || !(mg.pts > 0)) return;
     for (const user of mg.users) {
-      const mine = timeline.contribs.filter(c => c.day === i && c.user === user);
+      const mine = contribsOfDay(timeline.contribs, i).filter(c => c.user === user);
       const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
       const data = { pts: mg.pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 };
       out.push({ user, kind: 'day', ref: d.key, day: d.key, data });
@@ -436,7 +459,7 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
   if (byId[701]?.done && last >= 0 && over(last)) {
     const rows = rank(Object.entries(timeline.series).filter(([, s]) => s.active[last]).map(([id, s]) => ({ id: Number(id), name: '', total: s.cum[last] })));
     for (const r of rows) {
-      const mine = timeline.contribs.filter(c => c.user === r.id), per = {};
+      const mine = contribsOfUser(timeline.contribs, r.id), per = {};
       for (const c of mine) per[c.pid] = (per[c.pid] || 0) + c.pts;
       const top = maxBy(Object.entries(per), ([, v]) => v);
       const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[c.side === 1 ? 'p1' : 'p2']?.t180 || 0), 0);
@@ -548,7 +571,7 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
   const r5 = matches.filter(m => m.round === 5 && m.done).map(m => dayOf[m.id] ?? last);
 
   for (const u of users) {
-    const mine = tl.contribs.filter(c => c.user === u.id);
+    const mine = contribsOfUser(tl.contribs, u.id);
     // the 180s of own counted players
     let n180 = 0, machineDay = null;
     for (const c of mine) {
@@ -612,11 +635,12 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
 /**
  * Tournament wrap-up of one user plus the league awards. `standings` = ranked rows with total and champBonus.
  */
-export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, standings, playersById = {} }) {
+export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, standings, playersById = {}, leagueWrap = null }) {
   const tl = timeline;
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
   const ready = !!byId[701]?.done;
-  const league = (() => {
+  // the part about the whole league is the same for everyone: pass `leagueWrap` (from a call with me = null) to reuse it
+  const league = leagueWrap || (() => {
     const rows = standings.filter(s => s.hasSquad !== false);
     const champion = rows.filter(s => s.rank === 1).map(s => s.id);
     const topBonus = Math.max(0, ...standings.map(s => s.champBonus || 0));
@@ -627,7 +651,7 @@ export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedA
     const chatty = msgTop > 0 ? { users: Object.keys(commentCounts).filter(id => commentCounts[id] === msgTop).map(Number), n: msgTop } : null;
     // bad luck: the most captain losses, then the most negative captain points
     const pech = users.map(u => {
-      const caps = tl.contribs.filter(c => c.user === u.id && c.role === 'c');
+      const caps = contribsOfUser(tl.contribs, u.id).filter(c => c.role === 'c');
       return { user: u.id, losses: caps.filter(c => byId[c.mid].loser === c.pid).length, neg: caps.filter(c => c.pts < 0).reduce((t, c) => t + c.pts, 0) };
     }).filter(p => p.losses || p.neg).sort((a, b) => b.losses - a.losses || a.neg - b.neg)[0] || null;
     const messages = Object.values(commentCounts).reduce((t, n) => t + n, 0);
@@ -636,7 +660,7 @@ export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedA
   if (!me) return { ready, league, me: null };
 
   const vs = versionsByUser[me] || [];
-  const mine = tl.contribs.filter(c => c.user === me);
+  const mine = contribsOfUser(tl.contribs, me);
   const total = standings.find(s => s.id === me)?.total || 0;
   const used = new Set();
   for (const m of matches) if (m.done) { const v = versionAt(vs, m.start); if (v) v.picks.forEach(p => used.add(p)); }

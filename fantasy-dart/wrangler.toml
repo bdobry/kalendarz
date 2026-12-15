@@ -10,3 +10,7 @@ database_id = "07bb6d05-dff0-4bc2-8411-56a25ee047c5"
 # Push notifications: transfer-window / squad-lock reminders and the daily summary (src/push.js pushCron).
 [triggers]
 crons = ["*/15 * * * *"]
+
+# The deployed version id, so a new deploy never serves a snapshot computed by the old code (src/snapshot.js).
+[version_metadata]
+binding = "CF_VERSION_METADATA"

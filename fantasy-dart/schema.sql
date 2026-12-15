@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS results (
   s1 INTEGER NOT NULL,
   s2 INTEGER NOT NULL,
   stats TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,   -- last change (a correction moves it)
+  entered_at TEXT             -- first entry: decides the match day when there is no planned time (migrations/001)
 );
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
@@ -76,4 +77,15 @@ CREATE TABLE IF NOT EXISTS cards (
   data TEXT NOT NULL,
   created_at TEXT NOT NULL,
   PRIMARY KEY (user_id, kind, ref)
+);
+-- The derived league (see src/league.js): one row, recomputed whenever `rev` moves, the code changes or the clock
+-- passes a moment that matters. Never a source of truth; deleting the row is always safe.
+CREATE TABLE IF NOT EXISTS snapshot (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  ver TEXT NOT NULL,
+  rev INTEGER NOT NULL,
+  valid_from INTEGER NOT NULL,
+  valid_until INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
 );
