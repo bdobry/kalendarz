@@ -2008,6 +2008,7 @@ const TIERS = {
   dom: { base: ['#1a0406', '#8f0d18', '#ff5440'], a1: 'rgba(255,255,255,.26)', a2: 'rgba(255,120,90,.45)', glow: 'rgba(229,45,45,.5)', ink: '#ffffff', frame: ['#ffd9d2', '#d21f2b', '#ffa48f', '#6e0911'] },
   leader: { base: ['#2b1703', '#b0700a', '#ffd15c'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(255,214,102,.45)', glow: 'rgba(245,190,60,.5)', ink: '#ffffff', frame: ['#fff6cf', '#d99a12', '#ffe9a0', '#8a5a06'] },
   day: { base: ['#04261a', '#0c7a51', '#8fd12b'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(163,230,53,.4)', glow: 'rgba(34,197,94,.45)', ink: '#ffffff', frame: ['#dcfce7', '#16a34a', '#d9f99d', '#166534'] },
+  season: { base: ['#080c1f', '#1f2a66', '#c99a2e'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(255,214,102,.4)', glow: 'rgba(201,154,46,.45)', ink: '#ffffff', frame: ['#fff1c2', '#3949a8', '#ffd97a', '#1b2259'] },
   mvp: { base: ['#0e1420', '#2c3e5c', '#7f9cc4'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(148,178,220,.35)', glow: 'rgba(120,150,200,.3)', ink: '#ffffff', frame: ['#e8eef7', '#6b7f9e', '#c9d6e8', '#3c4a61'] },
   champ: { base: '#120e07', a1: 'rgba(255,224,130,.6)', a2: 'rgba(244,114,182,.3)', glow: 'rgba(245,190,60,.5)', ink: '#ffe08a', frame: ['#ffd772', '#fff7d6', '#f59e0b', '#fb7185', '#a78bfa', '#38bdf8', '#ffd772'], holo: true },
 };
@@ -2017,10 +2018,11 @@ const tierVars = t => {
   return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]});--f0:${f[0]};--f1:${f[1]};--f2:${f[2]};--f3:${f[3]}`;
 };
 // Special cards, the rarest first. They never replace the usual card: they open from the album next to it or from the carousel.
-const SPECIALS = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', fish: 'Big Fish', day: 'Manager dnia', mvp: 'MVP dnia' };
+const SPECIALS = { season: 'Karta sezonu', nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', fish: 'Big Fish', day: 'Manager dnia', mvp: 'MVP dnia' };
 const SPECIAL_ORDER = Object.keys(SPECIALS);
 // Rarity: 0 common, 1 rare, 2 epic, 3 legendary. A card for a match that only one manager got is a "unikat" and goes one step up.
-const RARITY = { nine: 3, killer: 2, cap: 2, dom: 2, leader: 2, fish: 1, day: 1, mvp: 0 }, RARITY_NAMES = ['Zwykła', 'Rzadka', 'Epicka', 'Legendarna'];
+// The season card goes by the final place: legendary for the champion, epic for the podium, rare for the rest.
+const RARITY = { season: 1, nine: 3, killer: 2, cap: 2, dom: 2, leader: 2, fish: 1, day: 1, mvp: 0 }, RARITY_NAMES = ['Zwykła', 'Rzadka', 'Epicka', 'Legendarna'];
 // The foil of the rarity plate (colours along a 135° gradient) and its gem, for the page and the picture.
 const METALS = [['#ddd6cc', '#8f877c', '#cfc7bb', '#6f685f'], ['#ffffff', '#aab4c2', '#eef2f6', '#8592a3'], ['#fff3c4', '#e2ae2e', '#fff0b0', '#b07a10'], ['#ffd6f5', '#b8a6ff', '#9be8ff', '#fff3b0', '#ffb3d9']];
 const GEM = 'M3 .5h5l3 3.3L5.5 10.5 0 3.8z';
@@ -2028,7 +2030,7 @@ const matchCard = ev => 'pid' in ev;
 /** How many managers hold the same card (the same match side). */
 const cardCopies = ev => Object.values(S.cards || {}).filter(list => list.some(c => sameEv(c, ev))).length;
 const cardUnique = ev => matchCard(ev) && cardCopies(ev) === 1 && S.standings.filter(s => s.hasSquad).length > 1;
-const cardRarity = ev => Math.min(3, RARITY[ev.k] + (cardUnique(ev) ? 1 : 0));
+const cardRarity = ev => (ev.k === 'season' ? (ev.rank === 1 ? 3 : ev.rank <= 3 ? 2 : 1) : Math.min(3, RARITY[ev.k] + (cardUnique(ev) ? 1 : 0)));
 // Outlines of a card (fractions of its box): the shield of the usual card, the plate of a special one. For the page and the picture.
 const SHAPES = { shield: [[0, .05], [.11, 0], [.89, 0], [1, .05], [1, .84], [.5, 1], [0, .84]], plate: [[.09, 0], [.91, 0], [1, .06], [1, .94], [.91, 1], [.09, 1], [0, .94], [0, .06]] };
 const shapeCss = name => `polygon(${SHAPES[name].map(([x, y]) => `${+(x * 100).toFixed(2)}% ${+(y * 100).toFixed(2)}%`).join(',')})`;
@@ -2047,6 +2049,7 @@ function cardMotif(kind, rar) {
   else if (kind === 'dom') { fill = rays(24); stroke = [62, 70].map(ring).join(''); }
   else if (kind === 'cap') stroke = Array.from({ length: 13 }, (_, i) => `M0 ${60 + i * 26}L130 ${20 + i * 26}L260 ${60 + i * 26}`).join('');
   else if (kind === 'fish') stroke = [68, 82, 98, 116, 136, 158, 182, 208, 236, 266, 298].map(ring).join('');
+  else if (kind === 'season') { fill = rays(16); stroke = [58, 66, 74].map(ring).join(''); }
   else if (kind === 'mvp') { fill = rays(8); stroke = [96, 180].map(ring).join(''); }
   else if (kind === 'killer') stroke = Array.from({ length: 22 }, (_, i) => `M${-300 + i * 26} 392L${-70 + i * 26} 0`).join('');
   else { fill = rays(9); stroke = [66, 150, 236].map(ring).join(''); }
@@ -2089,6 +2092,10 @@ function cardModel(u, ev) {
       line = dayLong(ev.day); caption = `Dominator · ${line}`;
       sp.big = signed(ev.lead); sp.bigLabel = 'przewagi';
       cells = [[signed(ev.pts), 'Pkt dnia'], [`${ev.won}/${ev.played}`, 'Wygrane'], date];
+    } else if (ev.k === 'season') {
+      line = 'Sezon MŚ 2026/27'; caption = `Karta sezonu · ${ev.rank}. miejsce`;
+      sp.big = String(ev.rank); sp.bigLabel = `miejsce z ${ev.of}`; sp.crown = ev.rank === 1;
+      cells = [[fmtPts(ev.pts), 'Punkty'], [`${ev.won}/${ev.played}`, 'Wygrane'], [ev.t180, '180-tki']];
     } else if (ev.k === 'leader') {
       line = `Pierwszy raz · ${dayLong(ev.day)}`; caption = `Lider ligi · ${dayLong(ev.day)}`;
       sp.big = '1'; sp.bigLabel = 'miejsce'; sp.crown = true;
@@ -2156,7 +2163,7 @@ function miniCard(M) {
 function cardCaption(u, ev) {
   if (!ev) return '<b>Karta gracza</b><span class="muted">miejsce i liczby na dziś</span>';
   const rar = `${RARITY_NAMES[cardRarity(ev)]}${cardUnique(ev) ? ' · unikat' : ''} · `;
-  const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
+  const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'season' ? `${ev.rank}. miejsce z ${ev.of} · ${fmtPts(ev.pts)} pkt${ev.top ? ` · najlepszy: ${shortName(ev.top)}` : ''}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
   return `<b>${SPECIALS[ev.k]}</b><span class="muted">${esc(what)}</span>`;
 }
 /** Under the single card: what lies on top and the way into the carousel. */
@@ -2518,7 +2525,7 @@ document.addEventListener('pointermove', e => {
 }));
 const SHARE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 const LOCK_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const SLOT_GLYPH = { nine: '9', killer: '⚔', cap: 'C', dom: '✸', leader: '1', fish: '170', day: '★', mvp: 'MVP' };
+const SLOT_GLYPH = { nine: '9', killer: '⚔', cap: 'C', dom: '✸', leader: '1', fish: '170', day: '★', mvp: 'MVP', season: '🏁' };
 /** When a user was last on the page: "5 min temu", "3 godz. temu", "wczoraj 21:40", "sob., 12 gru". */
 function seenAgo(iso) {
   const t = Date.parse(iso || ''), now = Date.now();

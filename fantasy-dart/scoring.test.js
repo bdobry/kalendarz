@@ -391,10 +391,12 @@ describe('season story', () => {
     const get = (uid, id) => b[uid].find(x => x.id === id);
     expect(b[1]).toHaveLength(BADGES.length);
     expect(get(2, 'gem')).toMatchObject({ n: 1, day: 1 });
-    expect(get(1, 'manager').n).toBe(1);
-    expect(get(2, 'manager')).toMatchObject({ n: 1, day: 1 });
-    expect(get(1, 'leader').n).toBe(1);
-    expect(get(2, 'leader').n).toBe(1);
+    expect(get(1, 'serial')).toMatchObject({ n: 0, prog: 1 });
+    expect(get(2, 'serial')).toMatchObject({ n: 0, prog: 1 });
+    expect(get(1, 'throne')).toMatchObject({ n: 0, prog: 1 });
+    expect(get(2, 'throne')).toMatchObject({ n: 0, prog: 1 });
+    expect(get(3, 'throne').prog).toBe(0);
+    expect(get(1, 'collector')).toMatchObject({ n: 0, prog: 0 });
     expect(get(3, 'lantern').n).toBe(2);
     expect(get(1, 'chatty')).toMatchObject({ n: 1, prog: 50 });
     expect(get(2, 'chatty')).toMatchObject({ n: 0, prog: 7 });
@@ -444,6 +446,72 @@ describe('season story', () => {
     expect(get(1, 'perfect')).toMatchObject({ n: 1, day: 0 });
     expect(get(2, 'perfect').n).toBe(0);
     expect(get(3, 'perfect').n).toBe(0);
+  });
+  it('counts days on the throne and as the manager up to the goal', () => {
+    // user 1 wins every day alone: Littler's matches on five days in a row
+    const path = [101, 201, 301, 401, 501];
+    const all = sweep([1, 2, 3, 4, 5]);
+    const ms = buildMatches(data, all);
+    const day = id => `2026-12-${String(11 + Math.max(0, path.indexOf(Number(id)))).padStart(2, '0')}T20:00:00.000Z`;
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, day(id)]));
+    const u = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    const vs = { 1: [{ savedAt: at, picks: [m101.p1], captain: m101.p1, vice: 'x' }], 2: [{ savedAt: at, picks: [m101.p2], captain: m101.p2, vice: 'x' }] };
+    const t = leagueTimeline({ users: u, versionsByUser: vs, matches: ms, updatedAtById: upd });
+    const b = computeBadges({ users: u, versionsByUser: vs, matches: ms, timeline: t });
+    const get = (uid, id) => b[uid].find(x => x.id === id);
+    expect(get(1, 'throne')).toMatchObject({ n: 1, day: 4, prog: 5 });
+    expect(get(1, 'serial')).toMatchObject({ n: 1, day: 2, prog: 5 });
+    expect(get(2, 'throne').n).toBe(0);
+  });
+  it('awards the rocket for a jump of 3+ places in one day', () => {
+    const all = { 101: res(3, 0), 103: res(3, 0, { t180: 10 }) };
+    const ms = buildMatches(data, all);
+    const upd = { 101: '2026-12-11T20:00:00.000Z', 103: '2026-12-12T20:00:00.000Z' };
+    const u = [1, 2, 3, 4].map(id => ({ id, name: 'U' + id }));
+    const vs = { 1: [{ savedAt: at, picks: [m101.p1], captain: 'x', vice: 'y' }], 2: [{ savedAt: at, picks: [m101.p1], captain: 'x', vice: 'y' }],
+      3: [{ savedAt: at, picks: [m101.p1], captain: 'x', vice: 'y' }], 4: [{ savedAt: at, picks: [m103.p1], captain: 'x', vice: 'y' }] };
+    const t = leagueTimeline({ users: u, versionsByUser: vs, matches: ms, updatedAtById: upd });
+    expect(t.series[4].rank).toEqual([4, 1]);
+    const b = computeBadges({ users: u, versionsByUser: vs, matches: ms, timeline: t });
+    expect(b[4].find(x => x.id === 'rocket')).toMatchObject({ n: 1, day: 1 });
+    expect(b[1].find(x => x.id === 'rocket').n).toBe(0);
+  });
+  it('awards the contrarian, the finish line and the collector', () => {
+    const all = sweep([1, 2, 3, 4, 5, 6, 7]);
+    const ms = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-11T20:00:00.000Z']));
+    const r4 = ms.find(m => m.id === 401);
+    const u = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    const vs = { 1: [{ savedAt: at, picks: [r4.p1], captain: 'x', vice: 'y' }], 2: [{ savedAt: at, picks: [r4.p2], captain: 'x', vice: 'y' }] };
+    const t = leagueTimeline({ users: u, versionsByUser: vs, matches: ms, updatedAtById: upd });
+    const cards = { 1: ['2026-12-11', '2026-12-11', '2026-12-11', '2026-12-11', '2026-12-11'], 2: ['2026-12-11'] };
+    const b = computeBadges({ users: u, versionsByUser: vs, matches: ms, timeline: t, cards });
+    const get = (uid, id) => b[uid].find(x => x.id === id);
+    expect(get(1, 'contra').n).toBe(1);
+    expect(get(2, 'contra').n).toBe(1);
+    expect(get(1, 'finish').n).toBe(1);
+    expect(get(1, 'collector')).toMatchObject({ n: 1, prog: 5 });
+    expect(get(2, 'collector')).toMatchObject({ n: 0, prog: 1 });
+    // before the final there is no finish line yet
+    const ms2 = buildMatches(data, sweep([1]));
+    const t2 = leagueTimeline({ users: u, versionsByUser: vs, matches: ms2, updatedAtById: upd });
+    expect(computeBadges({ users: u, versionsByUser: vs, matches: ms2, timeline: t2 })[1].find(x => x.id === 'finish').n).toBe(0);
+  });
+  it('awards the loyal squad only once the last window closed without a transfer', () => {
+    const all = sweep([1, 2, 3, 4, 5]);
+    const ms = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-11T20:00:00.000Z']));
+    const openedAt = { w1: '2026-12-19T20:00:00.000Z', w2: '2026-12-21T20:00:00.000Z', w3: '2026-12-29T20:00:00.000Z' };
+    const u = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    const vs = { 1: [{ savedAt: at, picks: [m101.p1, 'a'], captain: 'a', vice: 'b' }],
+      2: [{ savedAt: at, picks: [m101.p1, 'a'], captain: 'a', vice: 'b' }, { savedAt: '2026-12-20T10:00:00.000Z', picks: [m103.p1, 'a'], captain: 'a', vice: 'b' }] };
+    const t = leagueTimeline({ users: u, versionsByUser: vs, matches: ms, updatedAtById: upd, openedAt });
+    const b = computeBadges({ users: u, versionsByUser: vs, matches: ms, openedAt, roundStart: data.roundStart, timeline: t });
+    expect(b[1].find(x => x.id === 'loyal').n).toBe(1);
+    expect(b[2].find(x => x.id === 'loyal').n).toBe(0);
+    const ms4 = buildMatches(data, sweep([1, 2, 3, 4]));
+    const t4 = leagueTimeline({ users: u, versionsByUser: vs, matches: ms4, updatedAtById: upd, openedAt });
+    expect(computeBadges({ users: u, versionsByUser: vs, matches: ms4, openedAt, roundStart: data.roundStart, timeline: t4 })[1].find(x => x.id === 'loyal').n).toBe(0);
   });
   it('finds transfers of a window and awards the sniper', () => {
     const all = { ...sweep([1]), 201: res(3, 0, { t180: 20 }) }; // 201: winner of 101 (Littler) vs winner of 102
@@ -525,5 +593,21 @@ describe('special cards', () => {
     const dom = nextDay.find(c => c.kind === 'dom');
     expect(dom).toMatchObject({ user: 1, ref: '2026-12-11' });
     expect(dom.data.lead).toBeGreaterThanOrEqual(25);
+    expect(nextDay.some(c => c.kind === 'season')).toBe(false);
+  });
+  it('gives everyone with a squad the season card once the final is over', () => {
+    const all = sweep([1, 2, 3, 4, 5, 6, 7]);
+    const matches = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-11T20:00:00.000Z']));
+    const fin = matches.find(m => m.id === 701);
+    const users = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }, { id: 3, name: 'C' }];
+    const versionsByUser = { 1: [{ savedAt: '2026-01-01T00:00:00Z', picks: [fin.p1], captain: fin.p1, vice: 'x' }], 2: [{ savedAt: '2026-01-01T00:00:00Z', picks: [fin.p2], captain: 'x', vice: 'y' }] };
+    const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: upd });
+    const season = specialCards({ matches, timeline, playersById, now: Date.parse('2027-01-05T12:00:00Z') }).filter(c => c.kind === 'season');
+    expect(season.map(c => `${c.user}:${c.ref}:${c.data.rank}/${c.data.of}`)).toEqual(['1:season:1/2', '2:season:2/2']);
+    expect(season[0].data).toMatchObject({ played: 7, won: 7, top: fin.p1 });
+    expect(season[0].data.pts).toBe(timeline.series[1].cum[0]);
+    const before = buildMatches(data, sweep([1, 2, 3, 4, 5, 6]));
+    expect(specialCards({ matches: before, timeline: cardsTimeline({ users, versionsByUser, matches: before, updatedAtById: upd }), playersById, now: Date.parse('2027-01-05T12:00:00Z') }).some(c => c.kind === 'season')).toBe(false);
   });
 });

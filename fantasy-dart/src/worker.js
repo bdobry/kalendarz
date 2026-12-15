@@ -6,7 +6,7 @@ import {
   CHAMP_POINTS, championBonus, championEditable, championPickError, matchOwners, latestDayIds,
   leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards,
 } from './scoring.js';
-import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, pushLeaderCard } from './push.js';
+import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, pushLeaderCard, pushSeasonCard } from './push.js';
 
 const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
 const MAX_USERS = 60;
@@ -133,6 +133,8 @@ async function syncCards(env, league, now) {
     ]);
     const leaders = fresh.filter(c => c.kind === 'leader').map(c => c.user);
     if (leaders.length) await pushLeaderCard(env, leaders);
+    const season = fresh.filter(c => c.kind === 'season');
+    if (season.length) await pushSeasonCard(env, season);
     return fresh.length;
   } catch (err) { console.error('cards', err); return 0; }
 }
@@ -192,7 +194,8 @@ function buildState(league, me, now) {
   const story = { users, versionsByUser: versions, matches, champ, openedAt, roundStart: data.roundStart, commentCounts: league.commentCounts };
   const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt, dayAtById: league.dayAt });
   const over = dayOverOf(league, timeline, now);
-  const badges = computeBadges({ ...story, timeline, playersById, over });
+  const cardDays = (league.cards || []).reduce((by, c) => { (by[c.user_id] ||= []).push(c.day); return by; }, {});
+  const badges = computeBadges({ ...story, timeline, playersById, over, cards: cardDays });
   const wrap = wrapUp({ ...story, timeline, standings, playersById, me: me ? me.id : null });
 
   let meOut = null;

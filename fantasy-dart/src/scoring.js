@@ -377,7 +377,7 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
-export const CARD_KINDS = ['nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day', 'mvp'];
+export const CARD_KINDS = ['season', 'nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day', 'mvp'];
 export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
 export const DOM_LEAD = 25;    // the day's manager this far ahead of the next user gets the "Dominator" card
 /**
@@ -386,7 +386,8 @@ export const DOM_LEAD = 25;    // the day's manager this far ahead of the next u
  * CAP_DREAM points or more gives one to the user who had him as the captain. A finished match day
  * (`over(i)`, by default: its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead),
  * one to every user who counted the day's MVP (the player with the most base points that day), and the first one a user ends in the first place gives
- * him the leader's card (once). `ref` names the match side, the day or just 'leader', so a card is stored once; `data` is
+ * him the leader's card (once). Once the final is over, everyone with a squad gets the season card (place among the users
+ * with a squad, points, wins, 180s, best player). `ref` names the match side, the day, 'leader' or 'season', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
 export function specialCards({ matches, timeline, playersById, now, over = i => timeline.days[i].key < dayKey(now) }) {
@@ -431,23 +432,44 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     const rest = Object.entries(timeline.series).filter(([o, t]) => o !== id && t.active[i]).map(([, t]) => t.cum[i]);
     out.push({ user: Number(id), kind: 'leader', ref: 'leader', day: timeline.days[i].key, data: { pts: s.cum[i], lead: rest.length ? s.cum[i] - Math.max(...rest) : 0, n: i + 1 } });
   }
+  const last = timeline.days.length - 1;
+  if (byId[701]?.done && last >= 0 && over(last)) {
+    const rows = rank(Object.entries(timeline.series).filter(([, s]) => s.active[last]).map(([id, s]) => ({ id: Number(id), name: '', total: s.cum[last] })));
+    for (const r of rows) {
+      const mine = timeline.contribs.filter(c => c.user === r.id), per = {};
+      for (const c of mine) per[c.pid] = (per[c.pid] || 0) + c.pts;
+      const top = maxBy(Object.entries(per), ([, v]) => v);
+      const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[c.side === 1 ? 'p1' : 'p2']?.t180 || 0), 0);
+      out.push({ user: r.id, kind: 'season', ref: 'season', day: timeline.days[last].key, data: { rank: r.rank, of: rows.length, pts: r.total,
+        played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180, top: top ? top[0] : null, topPts: top ? top[1] : 0 } });
+    }
+  }
   return out;
 }
 
 export const BADGES = [
   { id: 'goldcap', name: 'Złoty kapitan', tier: 'gold', glyph: 'C', desc: 'Najwięcej punktów z kapitana w całej rundzie.' },
-  { id: 'leader', name: 'Lider', tier: 'gold', glyph: '1', desc: 'Pierwsze miejsce po dniu meczowym.' },
+  { id: 'throne', name: 'Dni na tronie', tier: 'gold', glyph: '👑', desc: '5 dni meczowych zakończonych na 1. miejscu.', goal: 5 },
   { id: 'perfect', name: 'Perfekcyjny start', tier: 'gold', glyph: '10', desc: 'Cały wyjściowy skład (10 z 10) wygrał swoje mecze 1. rundy.' },
   { id: 'visionary', name: 'Wizjoner', tier: 'gold', glyph: '👁', desc: 'Twój typ na mistrza doszedł do półfinału.' },
-  { id: 'manager', name: 'Manager dnia', tier: 'silver', glyph: '★', desc: 'Najlepszy wynik dnia meczowego.', multi: true },
+  { id: 'serial', name: 'Seryjny manager', tier: 'silver', glyph: '★', desc: 'Trzy razy najlepszy wynik dnia meczowego.', goal: 3 },
+  { id: 'rocket', name: 'Rakieta', tier: 'silver', glyph: '🚀', desc: 'Awans o 3 lub więcej miejsc w jeden dzień meczowy.', multi: true },
+  { id: 'contra', name: 'Kontrarianin', tier: 'silver', glyph: '🦄', desc: 'Twój zawodnik zagrał w 4. rundzie, a nikt inny go wtedy nie miał.', multi: true },
   { id: 'sniper', name: 'Snajper', tier: 'silver', glyph: '◎', desc: 'Zawodnik wzięty w oknie zdobył dla Ciebie 20+ pkt przed kolejnym oknem.' },
   { id: 'gem', name: 'Perełka', tier: 'silver', glyph: '◆', desc: '10+ pkt z zawodnika, którego nikt inny nie miał w tym meczu.' },
   { id: 'polska', name: 'Polska gurom!', tier: 'silver', glyph: 'PL', desc: 'Polak z Twojego składu wygrał mecz.', multi: true },
   { id: 'vicepres', name: 'Wiceprezes', tier: 'bronze', glyph: 'V', desc: 'Wicekapitan zdobył więcej punktów niż kapitan w tym samym dniu.', multi: true },
   { id: 'machine', name: 'Maszyna', tier: 'bronze', glyph: '180', desc: '100 × 180 rzuconych przez Twoich zawodników.', goal: 100 },
+  { id: 'collector', name: 'Kolekcjoner', tier: 'bronze', glyph: '🃏', desc: '5 kart specjalnych w kolekcji.', goal: 5 },
+  { id: 'finish', name: 'Do mety', tier: 'bronze', glyph: '🏁', desc: 'Skład w grze każdego dnia meczowego, od pierwszego do finału.' },
   { id: 'chatty', name: 'Gaduła', tier: 'bronze', glyph: '💬', desc: '50 wiadomości na czacie i pod meczami.', goal: 50 },
   { id: 'lantern', name: 'Czerwona latarnia', tier: 'joke', glyph: '🏮', desc: 'Ostatnie miejsce po dniu meczowym.' },
+  { id: 'loyal', name: 'Wierny skład', tier: 'joke', glyph: '⚓', desc: 'Ani jednego transferu we wszystkich trzech oknach.' },
 ];
+export const THRONE_DAYS = 5;
+export const SERIAL_DAYS = 3;
+export const ROCKET_PLACES = 3;
+export const COLLECT_CARDS = 5;
 export const SNIPER_PTS = 20;
 export const GEM_PTS = 10;
 
@@ -489,7 +511,7 @@ const playerRoundPts = (matches, pid, rounds) => matches.filter(m => m.done && r
  * latest match day it was earned on (for "most recent"), prog = progress towards `goal`.
  */
 // `over(i)`: whether match day i is finished; the ranking badges of a day still being played wait for its end.
-export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, playersById = {}, over = () => true }) {
+export function computeBadges({ users, versionsByUser, matches, champ = {}, openedAt = {}, roundStart = {}, commentCounts = {}, timeline, playersById = {}, over = () => true, cards = {} }) {
   const tl = timeline;
   const out = {};
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
@@ -502,20 +524,28 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
   };
   for (const u of users) out[u.id] = BADGES.map(b => ({ id: b.id, n: 0, day: null, prog: b.goal ? 0 : null }));
 
-  // ranking after each day: leader, last place (only once the points differ), manager of the day
+  // ranking after each day: days in the first place, last place (only once the points differ), manager of the day, a jump up
+  const throne = {}, serial = {};
+  const count = (tally, uid, id, goal, i) => { tally[uid] = (tally[uid] || 0) + 1; earn(uid, id, tally[uid] === goal ? i : null, tally[uid]); };
   tl.days.forEach((d, i) => {
     const act = users.filter(u => tl.series[u.id].active[i]);
     if (act.length < 2 || !over(i)) return;
     const cum = u => tl.series[u.id].cum[i];
     const hi = Math.max(...act.map(cum)), lo = Math.min(...act.map(cum));
     if (hi !== lo) {
-      for (const u of act) if (cum(u) === hi) earn(u.id, 'leader', i);
+      for (const u of act) if (cum(u) === hi) count(throne, u.id, 'throne', THRONE_DAYS, i);
       if (act.length >= 3) for (const u of act) if (cum(u) === lo) earn(u.id, 'lantern', i);
     }
     const dp = u => tl.series[u.id].pts[i];
     const top = Math.max(...act.map(dp));
-    if (top > 0) for (const u of act) if (dp(u) === top) earn(u.id, 'manager', i);
+    if (top > 0) for (const u of act) if (dp(u) === top) count(serial, u.id, 'serial', SERIAL_DAYS, i);
+    if (i > 0) for (const u of act) {
+      const s = tl.series[u.id];
+      if (s.active[i - 1] && s.rank[i - 1] - s.rank[i] >= ROCKET_PLACES) earn(u.id, 'rocket', i);
+    }
   });
+  const finalDone = !!byId[701]?.done;
+  const r5 = matches.filter(m => m.round === 5 && m.done).map(m => dayOf[m.id] ?? last);
 
   for (const u of users) {
     const mine = tl.contribs.filter(c => c.user === u.id);
@@ -527,6 +557,7 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
       if (machineDay == null && n180 >= 100) machineDay = c.day;
       if (c.pts >= GEM_PTS && ownersOf(tl.contribs, c.mid, c.pid).length === 1) earn(u.id, 'gem', c.day);
       if (playersById[c.pid]?.country === 'POL' && byId[c.mid].winner === c.pid) earn(u.id, 'polska', c.day);
+      if (c.round === 4 && ownersOf(tl.contribs, c.mid, c.pid).length === 1) earn(u.id, 'contra', c.day);
     }
     // vice-president: on a day both played, the vice-captain brought more than the captain
     const byDay = {};
@@ -537,7 +568,9 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
     const r1 = mine.filter(c => c.round === 1);
     if (new Set(r1.map(c => c.pid)).size === SQUAD_SIZE && r1.every(c => byId[c.mid].winner === c.pid)) earn(u.id, 'perfect', Math.max(...r1.map(c => c.day)));
     // sniper: a player taken in a window brought 20+ points before the next window
-    for (const t of userTransfers(versionsByUser[u.id] || [], openedAt, roundStart)) {
+    const vs = versionsByUser[u.id] || [];
+    const transfers = userTransfers(vs, openedAt, roundStart);
+    for (const t of transfers) {
       for (const p of t.pairs) {
         const got = mine.filter(c => c.pid === p.in && t.rounds.includes(c.round));
         if (got.reduce((s, c) => s + c.pts, 0) >= SNIPER_PTS) earn(u.id, 'sniper', Math.max(...got.map(c => c.day)));
@@ -546,6 +579,15 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
     // champion tip reached the semi-final (won a quarter-final)
     const qf = matches.find(m => m.round === 5 && m.done && m.winner === champ[u.id]);
     if (qf) earn(u.id, 'visionary', dayOf[qf.id] ?? last);
+    // loyal: had a squad before the first window and made no transfer in any of the three (known once the last one closed)
+    if (r5.length && openedAt[WINDOWS[0].id] && versionAt(vs, openedAt[WINDOWS[0].id]) && transfers.length === WINDOWS.length && transfers.every(t => !t.pairs.length)) earn(u.id, 'loyal', Math.min(...r5));
+    // to the finish line: a squad on every match day, the final included
+    const s = tl.series[u.id];
+    if (finalDone && s.active.length && s.active.every(Boolean)) earn(u.id, 'finish', dayOf[701] ?? last);
+    // collector: special cards (their day keys) in the collection
+    const keys = [...(cards[u.id] || [])].sort();
+    const at = key => tl.days.reduce((k, d, j) => (d.key <= key ? j : k), 0);
+    earn(u.id, 'collector', keys.length >= COLLECT_CARDS ? at(keys[COLLECT_CARDS - 1]) : null, keys.length);
     const msgs = commentCounts[u.id] || 0;
     earn(u.id, 'chatty', msgs >= 50 ? 0 : null, msgs);
   }

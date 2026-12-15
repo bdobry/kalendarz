@@ -191,7 +191,7 @@ export function matchMessage(m, versions) {
 }
 
 const CARD_KINDS = ['nine', 'killer', 'cap', 'fish'];
-const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', fish: 'Big Fish', leader: 'Lider' };
+const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
 /**
  * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
  * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
@@ -293,6 +293,15 @@ export const pushResult = (env, league, m) => safe((async () => {
 export const pushLeaderCard = (env, userIds) => safe(sendTo(env, userIds, 'mine', {
   title: `Karta specjalna: ${CARD_NAMES.leader} ✨`, body: 'Kończysz dzień na 1. miejscu w lidze. Karta zostaje w Twojej kolekcji.', url: URLS.start, tag: 'card-leader', ttl: 12 * 3600,
 }));
+
+/** The season card was just stored after the final: each user hears his place. cards = [{ user, data: { rank, of, pts } }] */
+export const pushSeasonCard = (env, cards) => {
+  const by = Object.fromEntries(cards.map(c => [c.user, c.data]));
+  return safe(sendTo(env, cards.map(c => c.user), 'mine', uid => ({
+    title: `${CARD_NAMES.season} ✨`, body: `Koniec MŚ: ${by[uid].rank}. miejsce z ${by[uid].of}, ${String(by[uid].pts).replace('.', ',')} pkt. Karta zostaje w Twojej kolekcji.`,
+    url: URLS.start, tag: 'card-season', ttl: 48 * 3600,
+  })));
+};
 
 /** New league chat message: everybody who opted in except the author, at most one every 10 minutes per user. */
 export const pushChat = (env, author, text, now) => safe((async () => {
