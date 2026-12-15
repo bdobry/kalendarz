@@ -756,6 +756,10 @@
   .dt-o { height: 21px; display: flex; align-items: center; }
   .dt-o .owners { padding-left: 5px; }
   /* the squad of the round as dots: won, out, still to play, then a dash for everyone who went out earlier; the captain is the long one */
+  .rlegend { display: grid; grid-template-columns: 64px 1fr; gap: 9px 12px; align-items: center; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+  .rlegend .lg-mark { display: flex; justify-content: center; align-items: center; font-size: 12px; color: var(--text); white-space: nowrap; }
+  .rlegend .lg-av { position: relative; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--surface2); }
+  .rlegend .lg-av .pres { width: 9px; height: 9px; }
   .pips { display: inline-flex; align-items: center; gap: 3px; flex: none; }
   .pip { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #4b5361; flex: none; }
   .pip.w { background: var(--accent); border-color: var(--accent); }
@@ -771,9 +775,9 @@
   .rstrip { padding: 9px 12px 10px; }
   .rstrip-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; }
   .rstrip-h b { font-weight: 600; white-space: nowrap; }
-  .rstrip-bar { display: flex; height: 8px; margin-top: 7px; border-radius: 4px; overflow: hidden; }
+  .rstrip-bar { display: flex; height: 8px; margin-top: 4px; border-radius: 4px; overflow: hidden; }
   .rstrip-bar i { display: block; min-width: 0; }
-  .rstrip-m { height: 3px; margin-top: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
+  .rstrip-m { height: 3px; margin-top: 7px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
   .rstrip-m i { display: block; height: 100%; background: #6b7482; }
   .rstrip-leg { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 7px; font-size: 11.5px; color: var(--muted); }
   .rstrip-leg i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
@@ -1411,9 +1415,25 @@ function roundStrip(now, dots) {
   const all = w + l + n;
   if (!all) return '';
   return `<div class="card rstrip"><div class="rstrip-h"><b>${S.rounds[now.r].name} trwa</b><span class="muted">mecze ${now.done} z ${now.of}</span></div>
-    <div class="rstrip-bar" role="img" aria-label="Zawodnicy ze składów: ${w} wygrało, ${l} odpadło, ${n} przed grą"><i style="width:${(w / all) * 100}%;background:var(--accent)"></i><i style="width:${(l / all) * 100}%;background:var(--bad)"></i><i style="flex:1;background:var(--surface2)"></i></div>
     <div class="rstrip-m" role="img" aria-label="Mecze rundy: ${now.done} z ${now.of}"><i style="width:${(now.done / now.of) * 100}%"></i></div>
+    <div class="rstrip-bar" role="img" aria-label="Zawodnicy ze składów: ${w} wygrało, ${l} odpadło, ${n} przed grą"><i style="width:${(w / all) * 100}%;background:var(--accent)"></i><i style="width:${(l / all) * 100}%;background:var(--bad)"></i><i style="flex:1;background:var(--surface2)"></i></div>
     <div class="rstrip-leg"><span><i style="background:var(--accent)"></i>${w} wygrało</span><span><i style="background:var(--bad)"></i>${l} odpadło</span><span><i style="background:#3a414d"></i>${n} przed grą</span></div></div>`;
+}
+/** The ranking's legend: every mark drawn as it is in the table, with a few words next to it. */
+function rankLegend(r, withMove) {
+  const pip = (k, c) => `<i class="pip ${k}${c ? ' c' : ''}"></i>`;
+  const pres = k => `<span class="lg-av"><i class="pres ${k}"></i></span>`;
+  const rows = [
+    !r && ['<svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true" style="color:var(--muted)"><polyline points="4,4 12,9 19,7 26,12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="26" cy="12" r="2.6" fill="var(--accent)"/></svg>', 'miejsce dzień po dniu'],
+    withMove && ['<span class="pos">▲</span><span class="neg">▼</span>', 'zmiana po ostatnim dniu'],
+    [`<span class="pips">${pip('w')}${pip('l')}${pip('')}</span>`, `skład w ${r ? 'tej' : 'trwającej'} rundzie: wygrał, odpadł, jeszcze nie grał`],
+    [`<span class="pips">${pip('x')}</span>`, 'nie gra w tej rundzie'],
+    [`<span class="pips">${pip('w', true)}${pip('x', true)}</span>`, 'kapitan (punkty ×2)'],
+    ['<span><b>7</b>/10</span>', 'ilu już zagrało'],
+    ['<span>śr. <b>10</b></span>', 'punkty na rozegrany mecz (bez typu na mistrza)'],
+    [`<span class="row" style="gap:5px">${pres('on')}${pres('day')}${pres('off')}</span>`, 'online · w ciągu doby · dawniej'],
+  ].filter(Boolean);
+  return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}</div>`;
 }
 function viewRank() {
   const r = ui.rankRound; // null = whole tournament
@@ -1468,7 +1488,7 @@ function viewRank() {
     <div class="stack">
       <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
       ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}<div class="trows">${list}</div>
-      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r && !byAvg ? '<span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca po ostatnim dniu meczowym. ' : ''}Kropki to skład w ${r ? 'tej' : 'trwającej'} rundzie: <span class="pos">●</span> wygrał, <span class="neg">●</span> odpadł, ○ jeszcze nie grał, kreska: nie gra w tej rundzie; dłuższa kropka lub kreska to kapitan (punkty ×2), „7/10” to ilu już zagrało. „śr.” to punkty na rozegrany mecz (bez typu na mistrza); „Pkt / Śr.” zmienia sortowanie. Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
+      ${ui.rankHelp ? rankLegend(r, hasMove && !r && !byAvg) : ''}
       ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
