@@ -1314,12 +1314,8 @@ function recapItems(rc) {
   return out;
 }
 const awTile = ([ico, title, name, sub, tone], act) => `<${act ? `button data-act="recap" data-id="${act.i}"` : 'div'} class="aw aw-${tone}"><span class="aw-ico">${ico}</span><span class="aw-txt"><span class="aw-t">${title}</span><b class="aw-n">${esc(name)}</b><span class="aw-s">${esc(sub)}</span></span></${act ? 'button' : 'div'}>`;
-/** A match day (results entered 06:00–06:00 UTC) is over once its window has passed or every match planned inside it is done —
- *  not as soon as its first result is in, so the recap does not pop up in the middle of the evening session. */
-const recapOver = i => {
-  const end = Date.parse(S.recaps[i].key + 'T06:00:00Z') + 864e5;
-  return Date.now() >= end || !S.matches.some(m => !m.done && m.planned && Date.parse(m.planned) < end);
-};
+/** A match day is over once every match planned for it has a result (the server decides: `over` in each recap). */
+const recapOver = i => S.recaps[i].over !== false;
 /** The latest finished match day (an ongoing one is skipped), or -1. */
 const lastRecap = () => { let i = S.recaps.length - 1; while (i >= 0 && !recapOver(i)) i--; return i; };
 // ---------- start screen: my card in small, fixtures as heads, my last day, the race; the match-day sheet ----------
@@ -1450,7 +1446,7 @@ function recapSheet(sh) {
     ${table}
     ${tiles ? `<section><div class="tiny sec-head">Wyróżnienia</div><div class="aw2-grid">${tiles}</div></section>` : ''}
     ${myDay}${matches}
-    <p class="small muted">Dzień meczowy to wyniki wpisane między 6:00 a 6:00 (UTC) następnego dnia. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice. Liczby przy meczach to punkty bazowe zawodników.</p></div>`;
+    <p class="small muted">Dzień meczowy to mecze zaplanowane od 7:00 do 7:00 następnego dnia; podsumowanie pojawia się, gdy wszystkie mają wyniki. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice. Liczby przy meczach to punkty bazowe zawodników.</p></div>`;
 }
 
 // ---------- badges: metallic SVG emblems (gold rosette, silver shield, bronze hexagon, red joke octagon) ----------

@@ -4,7 +4,7 @@ import {
   CATS, ROUNDS, buildMatches, matchId, validSetScore, cleanStats, playerPoints, scoreUser, versionAt,
   eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
   championBonus, championEditable, championPickError, matchOwners, latestDayIds,
-  matchDays, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, BADGES,
+  matchDays, dayOver, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, BADGES,
   specialCards, leagueTimeline as cardsTimeline,
 } from './src/scoring.js';
 
@@ -340,6 +340,20 @@ describe('season story', () => {
 
   it('groups results into match days', () => {
     expect(matchDays(updatedAtById).map(d => [d.key, d.ids])).toEqual([['2026-12-11', [101]], ['2026-12-12', [103]]]);
+  });
+  it('keeps a result entered the next morning with the evening its match was planned for', () => {
+    const late = { 101: '2026-12-14T20:55:00.000Z', 103: '2026-12-15T06:25:00.000Z' };
+    expect(matchDays(late).map(d => [d.key, d.ids])).toEqual([['2026-12-14', [101]], ['2026-12-15', [103]]]);
+    expect(matchDays(late, { 103: '2026-12-14T22:05:00.000Z' }).map(d => [d.key, d.ids, d.at])).toEqual([['2026-12-14', [101, 103], '2026-12-15T06:25:00.000Z']]);
+  });
+  it('ends a match day only when every match planned for it has a result', () => {
+    const ms = [{ id: 1, done: true }, { id: 2, done: false }];
+    const plan = { 1: '2026-12-14T19:00:00Z', 2: '2026-12-14T22:05:00Z' };
+    const over = (now, list = ms) => dayOver('2026-12-14', list, m => plan[m.id], now);
+    expect(over('2026-12-14T21:30:00Z')).toBe(false);
+    expect(over('2026-12-15T06:20:00Z')).toBe(false);                      // past the window, a result still missing
+    expect(over('2026-12-15T06:30:00Z', [ms[0], { id: 2, done: true }])).toBe(true);
+    expect(over('2026-12-16T06:00:00Z')).toBe(true);                       // a day later it is over anyway
   });
   it('gives per-match contributions with multipliers', () => {
     expect(matchContribs(versionsByUser[2], matches[0])).toEqual([{ pid: m101.p1, side: 1, role: 'v', base: 8, pts: 12 }]);

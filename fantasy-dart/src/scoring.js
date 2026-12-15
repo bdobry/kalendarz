@@ -266,18 +266,22 @@ export function matchOwners(m, users, versionsByUser, now, fallback) {
 /** The match day of a result entry: a day runs 06:00–06:00 UTC, so a late session entered after midnight stays with its evening. */
 export const dayKey = iso => new Date(ts(iso) - 6 * 3600e3).toISOString().slice(0, 10);
 
-/** A match day is over once its window (06:00–06:00 UTC) has passed or no match planned inside it is still unplayed.
- *  plannedOf(m) = the planned start (ISO) or null. */
+/** A match day is over once no match planned inside its window (06:00–06:00 UTC) is still unplayed. Results are often
+ *  entered the next morning, so the window passing is not enough; only a whole day later (a match that never got a
+ *  result) it is over anyway. plannedOf(m) = the planned start (ISO) or null. */
 export function dayOver(key, matches, plannedOf, now) {
   const end = Date.parse(key + 'T06:00:00Z') + 864e5;
-  return ts(now) >= end || !matches.some(m => { const p = !m.done && plannedOf(m); return p && ts(p) < end; });
+  return ts(now) >= end + 864e5 || !matches.some(m => { const p = !m.done && plannedOf(m); return p && ts(p) < end; });
 }
 
-/** Results grouped into match days by entry time, oldest first: [{ key, ids, at }] (`at` = the day's latest entry). */
-export function matchDays(updatedAtById) {
+/** Results grouped into match days, oldest first: [{ key, ids, at }] (`at` = the day's latest entry). A result belongs to
+ *  the day its match was planned for (`dayAtById`, ISO), or else to the day it was entered, so a result entered the next
+ *  morning stays with its evening. */
+export function matchDays(updatedAtById, dayAtById = {}) {
   const days = {};
   for (const [id, iso] of Object.entries(updatedAtById)) {
-    const d = (days[dayKey(iso)] ||= { key: dayKey(iso), ids: [], at: iso });
+    const key = dayKey(dayAtById[id] || iso);
+    const d = (days[key] ||= { key, ids: [], at: iso });
     d.ids.push(Number(id));
     if (ts(iso) > ts(d.at)) d.at = iso;
   }
@@ -285,8 +289,8 @@ export function matchDays(updatedAtById) {
 }
 
 /** The ids entered on the latest match day, or null when there is no earlier day to compare with. */
-export function latestDayIds(updatedAtById) {
-  const days = matchDays(updatedAtById);
+export function latestDayIds(updatedAtById, dayAtById) {
+  const days = matchDays(updatedAtById, dayAtById);
   return days.length < 2 ? null : days[days.length - 1].ids;
 }
 
@@ -298,9 +302,9 @@ export function latestDayIds(updatedAtById) {
  * cumulative totals and ranks after each day. Also returns every counted contribution tagged with its day.
  * league: { users, versionsByUser, matches, updatedAtById, champ, openedAt }
  */
-export function leagueTimeline({ users, versionsByUser, matches, updatedAtById, champ = {}, openedAt = {} }) {
+export function leagueTimeline({ users, versionsByUser, matches, updatedAtById, dayAtById = {}, champ = {}, openedAt = {} }) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
-  const days = matchDays(Object.fromEntries(Object.entries(updatedAtById).filter(([id]) => byId[id]?.done)));
+  const days = matchDays(Object.fromEntries(Object.entries(updatedAtById).filter(([id]) => byId[id]?.done)), dayAtById);
   const series = Object.fromEntries(users.map(u => [u.id, { pts: [], cum: [], rank: [], bonus: [], active: [] }]));
   const contribs = [];
   const doneSoFar = [];
@@ -380,14 +384,13 @@ export const DOM_LEAD = 25;    // the day's manager this far ahead of the next u
  * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
  * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed; the captain bringing
  * CAP_DREAM points or more gives one to the user who had him as the captain. A finished match day
- * (its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead), and the first one a user ends in the first place gives
+ * (`over(i)`, by default: its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead), and the first one a user ends in the first place gives
  * him the leader's card (once). `ref` names the match side, the day or just 'leader', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
-export function specialCards({ matches, timeline, playersById, now }) {
+export function specialCards({ matches, timeline, playersById, now, over = i => timeline.days[i].key < dayKey(now) }) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
   const recaps = dayRecaps(timeline, matches);
-  const today = dayKey(now);
   const out = [];
   for (const c of timeline.contribs) {
     const m = byId[c.mid], side = m.p1 === c.pid ? 1 : 2, opp = side === 1 ? m.p2 : m.p1;
@@ -402,7 +405,7 @@ export function specialCards({ matches, timeline, playersById, now }) {
   }
   timeline.days.forEach((d, i) => {
     const mg = recaps[i].manager;
-    if (!(d.key < today) || !mg || !(mg.pts > 0)) return;
+    if (!over(i) || !mg || !(mg.pts > 0)) return;
     for (const user of mg.users) {
       const mine = timeline.contribs.filter(c => c.day === i && c.user === user);
       const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
@@ -413,7 +416,7 @@ export function specialCards({ matches, timeline, playersById, now }) {
     }
   });
   for (const [id, s] of Object.entries(timeline.series)) {
-    const i = timeline.days.findIndex((d, k) => d.key < today && s.active[k] && s.rank[k] === 1 && s.cum[k] > 0);
+    const i = timeline.days.findIndex((d, k) => over(k) && s.active[k] && s.rank[k] === 1 && s.cum[k] > 0);
     if (i < 0) continue;
     const rest = Object.entries(timeline.series).filter(([o, t]) => o !== id && t.active[i]).map(([, t]) => t.cum[i]);
     out.push({ user: Number(id), kind: 'leader', ref: 'leader', day: timeline.days[i].key, data: { pts: s.cum[i], lead: rest.length ? s.cum[i] - Math.max(...rest) : 0, n: i + 1 } });

@@ -310,7 +310,7 @@ export const pushChat = (env, author, text, now) => safe((async () => {
 /** Test message to my own subscriptions; returns the push services' statuses. */
 export const pushTest = (env, me) => sendTo(env, [me.id], 'test', { title: 'Fantasy Dart 🎯', body: `Działa! Powiadomienia dla: ${me.name}.`, url: URLS.start, tag: 'test', ttl: 600 });
 
-/** Cron (every 15 min): reminders, and the daily summary at ~01:30 Warsaw time if results came in since the last one. */
+/** Cron (every 15 min): reminders, and the summary of a match day once it is over. */
 export async function pushCron(env, now, { loadLeague, buildState }) {
   if (!env.VAPID_PUBLIC) return;
   const any = await env.DB.prepare('SELECT 1 FROM push_subs LIMIT 1').first();
@@ -322,13 +322,14 @@ export async function pushCron(env, now, { loadLeague, buildState }) {
     if (r.key.endsWith(':1h')) await claim(env, r.key.replace(/:1h$/, ':3h'), 'skipped');
     if (await claim(env, r.key, new Date(now).toISOString())) await sendTo(env, Object.keys(r.messages).map(Number), 'reminder', uid => r.messages[uid]);
   }
+  // The summary of a match day once every match planned for it has a result (often entered the next morning),
+  // not between 1:00 and 7:00 Warsaw time; only for the newest day, and once per day.
   const clock = warsawClock(now);
-  if (clock.minutes >= 90 && clock.minutes < 360) {
-    const last = await env.DB.prepare("SELECT value FROM settings WHERE key = 'push:daily'").first();
-    const newest = await env.DB.prepare('SELECT MAX(updated_at) AS t FROM results').first();
-    if (newest?.t && (!last || newest.t > last.value) && await claim(env, `push:daily:${clock.date}`, '1')) {
-      await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('push:daily', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(new Date(now).toISOString()).run();
-      const msgs = dailyMessages(buildState(league, null, now).standings);
+  if (clock.minutes < 60 || clock.minutes >= 420) {
+    const st = buildState(league, null, now);
+    const i = st.recaps.length - 1, day = st.recaps[i];
+    if (day?.over && now - Date.parse(day.key + 'T06:00:00Z') < 3 * 864e5 && await claim(env, `push:daily:${day.key}`, new Date(now).toISOString())) {
+      const msgs = dailyMessages(st.standings);
       await sendTo(env, null, 'daily', uid => msgs[uid] || null);
     }
   }

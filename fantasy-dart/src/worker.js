@@ -89,29 +89,34 @@ async function loadLeague(env) {
   const openedAt = Object.fromEntries(WINDOWS.map(w => [w.id, set[`${w.id}_open`]]));
   // Standings as they were before the latest match day, for the rank-movement arrows.
   const updatedAt = Object.fromEntries(results.results.map(r => [r.match_id, r.updated_at]));
-  const latest = latestDayIds(updatedAt);
+  const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
+  // The match day of a result is the day its match was planned for (results are often entered the next morning).
+  const dayAt = Object.fromEntries(results.results.map(r => [r.match_id, planned[r.match_id] || PLANNED[r.match_id] || r.updated_at]));
+  const latest = latestDayIds(updatedAt, dayAt);
   const prevMatches = latest && buildMatches(data, Object.fromEntries(Object.entries(resultMap).filter(([id]) => !latest.includes(Number(id)))));
   const champ = Object.fromEntries(champs.results.map(c => [c.user_id, c.player]));
   const social = {
     comments: [...comments.results, ...chat.results].sort((a, b) => b.id - a.id).map(outComment),
     reactions: reactions.results.map(r => ({ t: r.target, u: r.user_id, e: r.emoji })),
   };
-  const planned = Object.fromEntries(schedule.results.map(r => [r.match_id, r.planned]));
   const commentCounts = Object.fromEntries(counts.results.map(r => [r.user_id, r.n]));
   // Special cards that were earned (stored, so a later correction of a result does not take one away). Its own query:
   // a database without the table yet must not break the API.
   let cards = [];
   try { cards = (await env.DB.prepare('SELECT user_id, kind, ref, day, data, created_at FROM cards ORDER BY day, created_at').all()).results; } catch (err) { console.error('cards', err); }
-  return { cards, users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), updatedAt, commentCounts };
+  return { cards, users: users.results, versions, matches, prevMatches, champ, lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), updatedAt, dayAt, commentCounts };
 }
+
+/** Whether match day i of the timeline is finished (every match planned for it has a result). */
+const dayOverOf = (league, timeline, now) => i => dayOver(timeline.days[i].key, league.matches, m => league.planned[m.id] || PLANNED[m.id] || null, now);
 
 /** Stores the special cards earned so far; the ones already stored stay as they are. Returns how many were new. */
 async function syncCards(env, league, now) {
   try {
     const story = { users: league.users, versionsByUser: league.versions, matches: league.matches, champ: league.champ, openedAt: league.openedAt };
-    const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
+    const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt, dayAtById: league.dayAt });
     const have = new Set((league.cards || []).map(c => `${c.user_id}|${c.kind}|${c.ref}`));
-    const earned = specialCards({ matches: league.matches, timeline, playersById, now });
+    const earned = specialCards({ matches: league.matches, timeline, playersById, now, over: dayOverOf(league, timeline, now) });
     const fresh = earned.filter(c => !have.has(`${c.user}|${c.kind}|${c.ref}`));
     // Cards stored before the player's role was kept get it once (nothing else in them changes).
     const byKey = Object.fromEntries(earned.map(c => [`${c.user}|${c.kind}|${c.ref}`, c]));
@@ -185,9 +190,9 @@ function buildState(league, me, now) {
 
   // Season story: points per match day (chart, sparkline), day recaps, badges and the tournament wrap-up.
   const story = { users, versionsByUser: versions, matches, champ, openedAt, roundStart: data.roundStart, commentCounts: league.commentCounts };
-  const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt });
-  const plannedOf = m => league.planned[m.id] || PLANNED[m.id] || null;
-  const badges = computeBadges({ ...story, timeline, playersById, over: i => dayOver(timeline.days[i].key, matches, plannedOf, now) });
+  const timeline = leagueTimeline({ ...story, updatedAtById: league.updatedAt, dayAtById: league.dayAt });
+  const over = dayOverOf(league, timeline, now);
+  const badges = computeBadges({ ...story, timeline, playersById, over });
   const wrap = wrapUp({ ...story, timeline, standings, playersById, me: me ? me.id : null });
 
   let meOut = null;
@@ -221,7 +226,7 @@ function buildState(league, me, now) {
       days: timeline.days.map(d => ({ key: d.key, at: d.at, ids: d.ids })), windows: timeline.windows,
       series: Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank }])),
     },
-    recaps: dayRecaps(timeline, matches), badgeDefs: BADGES, badges, wrap,
+    recaps: dayRecaps(timeline, matches).map((r, i) => ({ ...r, over: over(i) })), badgeDefs: BADGES, badges, wrap,
   };
 }
 
