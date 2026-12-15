@@ -767,6 +767,8 @@
   .pip.c { width: 17px; border-radius: 4px; }
   .pip.x { width: 6px; height: 2px; border: 0; border-radius: 1px; background: #353b45; }
   .pip.x.c { width: 15px; }
+  .pip.v { width: 12.5px; border-radius: 4px; }
+  .pip.x.v { width: 10px; }
   .tr-sub { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .tr-sub b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .tr-avg { font-size: 11px; color: var(--muted); white-space: nowrap; line-height: 1.2; }
@@ -1377,20 +1379,24 @@ function roundNow() {
 }
 /**
  * Every manager's squad in one round, from the owners of its matches: w = players who won, l = who went out, n = still to play,
- * x = the rest of the squad (out before the round); cap = which of these groups the captain is in.
+ * x = the rest of the squad (out before the round); cap and vice = which of these groups the captain and the vice-captain are in.
  */
 function roundDots(r) {
   const size = S.cats.reduce((n, c) => n + c.picks, 0), by = new Map();
-  const of = id => by.get(id) || by.set(id, { w: 0, l: 0, n: 0, x: 0, cap: '' }).get(id);
+  const of = id => by.get(id) || by.set(id, { w: 0, l: 0, n: 0, x: 0, cap: '', vice: '' }).get(id);
   for (const m of S.matches) {
     if (m.round !== r || !m.owners) continue;
     for (const side of ['p1', 'p2']) for (const o of m.owners[side]) {
       const k = !m.done ? 'n' : (m.s1 > m.s2) === (side === 'p1') ? 'w' : 'l', d = of(o.id);
-      d[k]++; if (o.role === 'c') d.cap = k;
+      d[k]++; if (o.role === 'c') d.cap = k; if (o.role === 'v') d.vice = k;
     }
   }
   // the captain is always one of the squad: when none of the round's players is him, he is among the ones not playing
-  for (const d of by.values()) { d.x = Math.max(0, size - d.w - d.l - d.n); if (!d.cap && d.x) d.cap = 'x'; }
+  for (const d of by.values()) {
+    d.x = Math.max(0, size - d.w - d.l - d.n);
+    if (!d.cap && d.x) d.cap = 'x';
+    if (!d.vice && d.x > (d.cap === 'x' ? 1 : 0)) d.vice = 'x';
+  }
   return by;
 }
 /** Matches counted for every manager: { [userId]: { all, [round]: n } }. */
@@ -1403,8 +1409,12 @@ function playedCounts() {
   return by;
 }
 const pipsHtml = d => {
-  const one = (k, cap) => `<i class="pip ${k === 'n' ? '' : k}${cap ? ' c' : ''}"></i>`;
-  const group = k => (d[k] ? (d.cap === k ? one(k, true) + one(k).repeat(d[k] - 1) : one(k).repeat(d[k])) : '');
+  // the captain is the long one (points ×2), the vice-captain the middle one (×1.5); they lead their group
+  const one = (k, role) => `<i class="pip ${k === 'n' ? '' : k}${role ? ' ' + role : ''}"></i>`;
+  const group = k => {
+    const c = d.cap === k ? 1 : 0, v = d.vice === k && d[k] > c ? 1 : 0;
+    return (c ? one(k, 'c') : '') + (v ? one(k, 'v') : '') + one(k).repeat(Math.max(0, d[k] - c - v));
+  };
   const played = d.w + d.l, total = played + d.n;
   return `<span class="pips" role="img" aria-label="Zagrało ${played} z ${total}: ${d.w} wygrało, ${d.l} odpadło">${group('w')}${group('l')}${group('n')}${group('x')}</span><span><b>${played}</b>/${total}</span>`;
 };
@@ -1429,6 +1439,7 @@ function rankLegend(r, withMove) {
     [`<span class="pips">${pip('w')}${pip('l')}${pip('')}</span>`, `skład w ${r ? 'tej' : 'trwającej'} rundzie: wygrał, odpadł, jeszcze nie grał`],
     [`<span class="pips">${pip('x')}</span>`, 'nie gra w tej rundzie'],
     [`<span class="pips">${pip('w', true)}${pip('x', true)}</span>`, 'kapitan (punkty ×2)'],
+    ['<span class="pips"><i class="pip w v"></i><i class="pip x v"></i></span>', 'wicekapitan (punkty ×1,5)'],
     ['<span><b>7</b>/10</span>', 'ilu już zagrało'],
     ['<span>śr. <b>10</b></span>', 'punkty na rozegrany mecz (bez typu na mistrza)'],
     [`<span class="row" style="gap:5px">${pres('on')}${pres('day')}${pres('off')}</span>`, 'online · w ciągu doby · dawniej'],
