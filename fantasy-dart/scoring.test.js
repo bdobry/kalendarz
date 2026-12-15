@@ -420,6 +420,12 @@ describe('season story', () => {
     // user 1: C Kist -3×2 = -6 < V Cullen 5×1.5; user 2: C Littler 6×2 = 12 > V Cullen 7,5
     expect(get(1, 'vicepres')).toMatchObject({ n: 1, day: 0 });
     expect(get(2, 'vicepres').n).toBe(0);
+    // the same round on different days still counts: the captain plays on day 1, the vice on day 2
+    const upd2 = { ...upd, 103: '2026-12-13T21:00:00.000Z' };
+    const t2 = leagueTimeline({ users: u, versionsByUser: vs, matches: ms, updatedAtById: upd2 });
+    const b2 = computeBadges({ users: u, versionsByUser: vs, matches: ms, timeline: t2, playersById });
+    expect(b2[1].find(x => x.id === 'vicepres')).toMatchObject({ n: 1, day: 1 });
+    expect(b2[2].find(x => x.id === 'vicepres').n).toBe(0);
   });
   it('awards the golden captain once a round is finished', () => {
     const all = sweep([1]);

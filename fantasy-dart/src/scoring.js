@@ -458,7 +458,7 @@ export const BADGES = [
   { id: 'sniper', name: 'Snajper', tier: 'silver', glyph: '◎', desc: 'Zawodnik wzięty w oknie zdobył dla Ciebie 20+ pkt przed kolejnym oknem.' },
   { id: 'gem', name: 'Perełka', tier: 'silver', glyph: '◆', desc: '10+ pkt z zawodnika, którego nikt inny nie miał w tym meczu.' },
   { id: 'polska', name: 'Polska gurom!', tier: 'silver', glyph: 'PL', desc: 'Polak z Twojego składu wygrał mecz.', multi: true },
-  { id: 'vicepres', name: 'Wiceprezes', tier: 'bronze', glyph: 'V', desc: 'Wicekapitan zdobył więcej punktów niż kapitan w tym samym dniu.', multi: true },
+  { id: 'vicepres', name: 'Wiceprezes', tier: 'bronze', glyph: 'V', desc: 'Wicekapitan zdobył więcej punktów niż kapitan w tej samej rundzie (po mnożnikach).', multi: true },
   { id: 'machine', name: 'Maszyna', tier: 'bronze', glyph: '180', desc: '100 × 180 rzuconych przez Twoich zawodników.', goal: 100 },
   { id: 'collector', name: 'Kolekcjoner', tier: 'bronze', glyph: '🃏', desc: '5 kart specjalnych w kolekcji.', goal: 5 },
   { id: 'finish', name: 'Do mety', tier: 'bronze', glyph: '🏁', desc: 'Skład w grze każdego dnia meczowego, od pierwszego do finału.' },
@@ -559,10 +559,13 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
       if (playersById[c.pid]?.country === 'POL' && byId[c.mid].winner === c.pid) earn(u.id, 'polska', c.day);
       if (c.round === 4 && ownersOf(tl.contribs, c.mid, c.pid).length === 1) earn(u.id, 'contra', c.day);
     }
-    // vice-president: on a day both played, the vice-captain brought more than the captain
-    const byDay = {};
-    for (const c of mine) if (c.role) (byDay[c.day] ||= { c: null, v: null })[c.role] = (byDay[c.day][c.role] || 0) + c.pts;
-    for (const [day, r] of Object.entries(byDay)) if (r.c != null && r.v != null && r.v > r.c) earn(u.id, 'vicepres', Number(day));
+    // vice-president: in a round both played, the vice-captain brought more than the captain (points after the multipliers)
+    const byRound = {};
+    for (const c of mine) if (c.role) {
+      const r = (byRound[c.round] ||= { c: null, v: null, day: 0 });
+      r[c.role] = (r[c.role] || 0) + c.pts; r.day = Math.max(r.day, c.day);
+    }
+    for (const r of Object.values(byRound)) if (r.c != null && r.v != null && r.v > r.c) earn(u.id, 'vicepres', r.day);
     earn(u.id, 'machine', machineDay, n180);
     // perfect start: all ten players of the starting squad won their first-round matches
     const r1 = mine.filter(c => c.round === 1);
