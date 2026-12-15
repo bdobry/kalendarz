@@ -1499,7 +1499,7 @@ function viewRank() {
     <div class="stack">
       <div class="tools">${chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
       ${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}
-      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `<div class="trows">${list}</div>
+      ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart, r) : `<div class="trows">${list}</div>
       ${ui.rankHelp ? rankLegend(r, hasMove && !r && !byAvg) : ''}`}
       ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
@@ -1831,24 +1831,41 @@ function badgeGrid(uid) {
 // The lines take the colours of the ranking's strips: gold, silver and bronze for the podium of today, grey for the rest,
 // green for the viewer outside the podium. Who is who is said by the avatar at the end of the line, not by a legend.
 const CHART_INK = { gold: '#ffd772', silver: '#dfe6ee', bronze: '#f0b184', plain: '#6b7482' };
-function chartColor(id) {
-  const u = userById(id), tier = (u && u.hasSquad && ['gold', 'silver', 'bronze'][u.rank - 1]) || 'plain';
+/** The colour of a line: the podium strip of the place at the end of the chart (of the round, in a round's chart). */
+function chartColor(id, place = userById(id)?.rank) {
+  const u = userById(id), tier = (u && u.hasSquad && place && ['gold', 'silver', 'bronze'][place - 1]) || 'plain';
   return tier === 'plain' && id === S.me.id ? '#34d399' : CHART_INK[tier];
+}
+/**
+ * What the chart draws: every match day of the tournament, or (round r) only the days that round was played on,
+ * with the points of that round alone (no champion tip, as in the table of a round) and the places they give.
+ */
+function chartData(r) {
+  const all = S.timeline.days, users = S.standings;
+  if (!r) return { days: all, at: all.map((_, i) => i), cum: id => seriesOf(id).cum, rank: id => seriesOf(id).rank, place: id => userById(id)?.rank };
+  const roundOf = new Map(S.matches.map(m => [m.id, m.round]));
+  const at = all.map((_, i) => i).filter(i => all[i].ids.some(id => roundOf.get(id) == r));
+  const cum = {}, rank = {};
+  for (const u of users) { let c = 0; const rd = seriesOf(u.id).rd?.[r] || []; cum[u.id] = at.map(i => (c += rd[i] || 0)); }
+  for (const u of users) rank[u.id] = at.map((_, k) => 1 + users.filter(o => cum[o.id][k] > cum[u.id][k]).length);
+  const last = id => cum[id][at.length - 1] || 0;
+  return { days: at.map(i => all[i]), at, cum: id => cum[id], rank: id => rank[id], place: id => (last(id) > 0 ? rank[id][at.length - 1] : null) };
 }
 const niceStep = raw => { const p = 10 ** Math.floor(Math.log10(raw || 1)); return [1, 2, 5, 10].map(k => k * p).find(v => v >= raw) || 10 * p; };
 /** The chart as a picture plus the end of every line as a button over it (avatar and value); mode: pts | rank | gap. */
-function chartSvg(mode, hl) {
-  const days = S.timeline.days, D = days.length;
+function chartSvg(mode, hl, r) {
+  const cd = chartData(r), days = cd.days, D = days.length;
   const users = S.standings;
+  const color = id => chartColor(id, cd.place(id));
   const CAP = 27;   // room one end cap needs
   const W = 340, L = mode === 'rank' ? 22 : 28, R = 88, T = 14, B = 24, H = Math.max(230, T + B + users.length * CAP);
-  const lead = i => Math.max(...users.map(u => seriesOf(u.id).cum[i] ?? 0));
-  const val = (id, i) => { const s = seriesOf(id); return mode === 'rank' ? s.rank[i] : mode === 'gap' ? (s.cum[i] ?? 0) - lead(i) : s.cum[i] ?? 0; };
+  const lead = i => Math.max(...users.map(u => cd.cum(u.id)[i] ?? 0));
+  const val = (id, i) => (mode === 'rank' ? cd.rank(id)[i] : mode === 'gap' ? (cd.cum(id)[i] ?? 0) - lead(i) : cd.cum(id)[i] ?? 0);
   const x = i => (D === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (D - 1));
   const every = Math.ceil(D / 6), marked = i => i === D - 1 || (i % every === 0 && D - 1 - i >= every / 2);
   let grid, y;
   if (mode === 'rank') {
-    const n = Math.max(2, ...users.map(u => Math.max(...seriesOf(u.id).rank, 1)));
+    const n = Math.max(2, ...users.map(u => Math.max(...cd.rank(u.id), 1)));
     y = v => T + 8 + ((v - 1) / (n - 1)) * (H - T - B - 16);
     grid = days.map((_, i) => (marked(i) ? `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${T - 4}" y2="${H - B + 4}" stroke="#262b33" stroke-width="1"/>` : '')).join('')
       + Array.from({ length: n }, (_, k) => k + 1).filter(k => n <= 8 || k % 2 === 1 || k === n).map(k => `<text class="ch-n" x="${L - 9}" y="${y(k).toFixed(1)}" text-anchor="end" dominant-baseline="central">${k}</text>`).join('');
@@ -1862,7 +1879,9 @@ function chartSvg(mode, hl) {
   }
   const xl = days.map((d, i) => (marked(i) ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${dayShort(d.key)}</text>` : '')).join('');
   let prevX = -99;
-  const wins = S.timeline.windows.filter(w => w.day >= 0 && w.day < D).map(w => {
+  // a window marker sits after its match day; in a round's chart only one opened between that round's days is drawn
+  const wins = S.timeline.windows.map(w => ({ ...w, day: cd.at.filter(i => i <= w.day).length - 1 }))
+    .filter(w => w.day >= 0 && (r ? w.day < D - 1 : w.day < D)).map(w => {
     const xm = w.day < D - 1 ? (x(w.day) + x(w.day + 1)) / 2 : x(w.day) + 8;
     const label = xm - prevX > 26 ? `<text x="${(xm + 3).toFixed(1)}" y="${T - 2}" style="font-size:9.5px">okno</text>` : '';
     prevX = xm;
@@ -1876,28 +1895,30 @@ function chartSvg(mode, hl) {
   };
   const py = (id, i) => y(val(id, i)) + shift(id, i);
   // drawn from the last place up, the viewer and the highlighted one on top
-  const order = [...users].sort((a, b) => (a.id === hl) - (b.id === hl) || (a.id === S.me.id) - (b.id === S.me.id) || b.rank - a.rank);
+  const placeAt = u => cd.rank(u.id)[D - 1] ?? u.rank;
+  const order = [...users].sort((a, b) => (a.id === hl) - (b.id === hl) || (a.id === S.me.id) - (b.id === S.me.id) || placeAt(b) - placeAt(a));
   const lines = order.map(u => {
-    const c = chartColor(u.id), on = !hl || hl === u.id, thick = u.id === S.me.id || hl === u.id, grey = c === CHART_INK.plain;
+    const c = color(u.id), on = !hl || hl === u.id, thick = u.id === S.me.id || hl === u.id, grey = c === CHART_INK.plain;
     const path = 'M' + days.map((_, i) => `${x(i).toFixed(1)},${py(u.id, i).toFixed(1)}`).join('L');
     return `<g opacity="${on ? (grey && !thick ? 0.75 : 1) : 0.12}"><path d="${path}" fill="none" stroke="${c}" stroke-width="${thick ? 3.2 : 2.2}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(D - 1).toFixed(1)}" cy="${py(u.id, D - 1).toFixed(1)}" r="${thick ? 4 : 3.4}" fill="${c}"/></g>`;
   }).join('');
   // end caps, pushed apart so they do not overlap, then moved up together if they ran out of the picture
-  const caps = users.map(u => ({ u, v: val(u.id, D - 1), at: py(u.id, D - 1), yy: py(u.id, D - 1) })).sort((a, b) => a.yy - b.yy || a.u.rank - b.u.rank);
+  const caps = users.map(u => ({ u, v: val(u.id, D - 1), at: py(u.id, D - 1), yy: py(u.id, D - 1) })).sort((a, b) => a.yy - b.yy || placeAt(a.u) - placeAt(b.u));
   for (let k = 1; k < caps.length; k++) if (caps[k].yy - caps[k - 1].yy < CAP) caps[k].yy = caps[k - 1].yy + CAP;
   const over = caps.length ? Math.max(0, caps[caps.length - 1].yy - (H - B + 6)) : 0;
   for (const c of caps) c.yy -= over;
-  const ties = caps.map(c => (Math.abs(c.yy - c.at) > 1 ? `<path d="M${(x(D - 1) + 4).toFixed(1)} ${c.at.toFixed(1)}L${(W - R + 13).toFixed(1)} ${c.yy.toFixed(1)}" stroke="${chartColor(c.u.id)}" stroke-width="1" opacity="${!hl || hl === c.u.id ? 0.55 : 0.1}"/>` : '')).join('');
+  const ties = caps.map(c => (Math.abs(c.yy - c.at) > 1 ? `<path d="M${(x(D - 1) + 4).toFixed(1)} ${c.at.toFixed(1)}L${(W - R + 13).toFixed(1)} ${c.yy.toFixed(1)}" stroke="${color(c.u.id)}" stroke-width="1" opacity="${!hl || hl === c.u.id ? 0.55 : 0.1}"/>` : '')).join('');
   const ends = caps.map(({ u, v, yy }) => `<button class="ch-end${hl && hl !== u.id ? ' off' : ''}" data-act="chart-hl" data-id="${u.id}" aria-pressed="${hl === u.id}" title="${esc(u.name)}" aria-label="${esc(u.name)}"
-    style="left:${(((W - R + 14) / W) * 100).toFixed(2)}%;top:${((yy / H) * 100).toFixed(2)}%;--c:${chartColor(u.id)}"><span class="avatar">${av(u.avatar)}</span><b>${mode === 'rank' ? fmtPts(u.total) : mode === 'gap' ? (v ? signed(v) : 'lider') : fmtPts(v)}</b></button>`).join('');
-  return `<div class="ch-box"><svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mode === 'rank' ? 'Miejsca' : mode === 'gap' ? 'Strata do lidera' : 'Punkty'} graczy po kolejnych dniach meczowych">${grid}${wins}${xl}${ties}${lines}</svg>${ends}</div>`;
+    style="left:${(((W - R + 14) / W) * 100).toFixed(2)}%;top:${((yy / H) * 100).toFixed(2)}%;--c:${color(u.id)}"><span class="avatar">${av(u.avatar)}</span><b>${mode === 'rank' ? fmtPts(cd.cum(u.id)[D - 1] ?? 0) : mode === 'gap' ? (v ? signed(v) : 'lider') : fmtPts(v)}</b></button>`).join('');
+  return `<div class="ch-box"><svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mode === 'rank' ? 'Miejsca' : mode === 'gap' ? 'Strata do lidera' : 'Punkty'} graczy po kolejnych dniach meczowych${r ? ' ' + esc(S.rounds[r].name) : ''}">${grid}${wins}${xl}${ties}${lines}</svg>${ends}</div>`;
 }
-function chartSheet(sh) {
+function chartSheet(sh, r) {
   if (!S.timeline.days.length) return '<p class="muted">Wykres pojawi się po pierwszym dniu meczowym.</p>';
   const modes = [['pts', 'Punkty'], ['rank', 'Miejsce'], ['gap', 'Strata do lidera']];
-  const what = sh.mode === 'rank' ? 'Miejsce po każdym dniu meczowym; przy avatarze punkty na dziś.' : sh.mode === 'gap' ? 'Strata do lidera po każdym dniu meczowym.' : 'Punkty po każdym dniu meczowym (z bonusem za typ na mistrza w dniu, w którym wpadł).';
+  const inR = r ? ` w rundzie (${esc(S.rounds[r].name)})` : '';
+  const what = sh.mode === 'rank' ? `Miejsce${inR} po każdym dniu meczowym; przy avatarze punkty${r ? ' w rundzie' : ' na dziś'}.` : sh.mode === 'gap' ? `Strata do lidera${inR} po każdym dniu meczowym.` : r ? `Punkty${inR} po każdym dniu, w którym grano tę rundę (bez typu na mistrza).` : 'Punkty po każdym dniu meczowym (z bonusem za typ na mistrza w dniu, w którym wpadł).';
   return `<div class="stack"><div class="chips">${modes.map(([id, l]) => `<button class="chip" data-act="chart-mode" data-id="${id}" aria-pressed="${sh.mode === id}">${l}</button>`).join('')}</div>
-    <div class="card" style="padding:12px 8px 8px">${chartSvg(sh.mode, sh.hl)}</div>
+    <div class="card" style="padding:12px 8px 8px">${chartSvg(sh.mode, sh.hl, r)}</div>
     <p class="small muted">${what} Kolory linii jak paski w tabeli: złoto, srebro i brąz za podium, reszta szara${S.me && userById(S.me.id)?.rank > 3 ? ', Ty na zielono' : ''}. Przerywana linia: otwarcie okna transferowego. Dotknij avatara, żeby wyróżnić linię gracza.</p></div>`;
 }
 
@@ -3617,7 +3638,7 @@ const actions = {
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },
   'code-done': () => { ui.newCode = null; ui.tab = 'squad'; ui.sheet = null; ui.player = null; navReplace(); render(); },
   'rank-sort': id => { ui.rankSort = id === 'avg' ? 'avg' : 'pts'; render(); },
-  'rank-round': id => { ui.rankRound = id ? Number(id) : null; ui.rankChart = null; navReplace(); render(); },
+  'rank-round': id => { ui.rankRound = id ? Number(id) : null; navReplace(); render(); },
   round: id => { ui.round = Number(id); ui.openMatch = null; navReplace(); render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
@@ -3636,8 +3657,7 @@ const actions = {
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
   rules: () => { ui.player = null; openSheet({ type: 'rules' }); render(); },
-  // the chart is the whole tournament, so it goes with "Ogółem"; a round chip brings the table of that round back
-  'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; if (ui.rankChart && ui.rankRound) { ui.rankRound = null; navReplace(); } render(); },
+  'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; render(); },
   'rank-help': () => { ui.rankHelp = !ui.rankHelp; render(); },
   'user-tab': id => { ui.sheet.tab = id; navReplace(); render(); },
   'user-scope': id => { ui.sheet.scope = id ? Number(id) : null; navReplace(); render(); },

@@ -65,6 +65,27 @@ describe('snapshot and the clock', () => {
   });
 });
 
+describe('the ranking chart of one round', () => {
+  it('the day points split by round add up to the round column of the table and to the day points less the champion tip', () => {
+    const t = T('2027-01-04T10:00:00Z');
+    const league = f.leagueAt(t);
+    const st = view(buildSnapshot(league, t), league, null, t);
+    const days = st.timeline.days.length;
+    const roundOf = new Map(st.matches.map(m => [m.id, m.round]));
+    for (const s of st.standings) {
+      const ser = st.timeline.series[s.id];
+      for (const [r, pts] of Object.entries(ser.rd)) {
+        expect(pts).toHaveLength(days);
+        expect(pts.reduce((a, b) => a + b, 0)).toBeCloseTo(s.byRound[r] || 0, 6);
+        pts.forEach((p, i) => { if (p) expect(st.timeline.days[i].ids.some(id => roundOf.get(id) == r)).toBe(true); });
+      }
+      const all = ser.pts.map((_, i) => Object.values(ser.rd).reduce((a, pts) => a + pts[i], 0));
+      expect(all.reduce((a, b) => a + b, 0)).toBeCloseTo(s.total - (s.champBonus || 0), 6);
+    }
+    expect(Object.keys(st.timeline.series[st.standings[0].id].rd).length).toBeGreaterThan(3);
+  });
+});
+
 describe('what each viewer sees', () => {
   it('champion tips: one\'s own always, the others\' only after the lock', () => {
     const before = T(LOCK) - 30 * 60e3, after = T(LOCK) + 30 * 60e3;

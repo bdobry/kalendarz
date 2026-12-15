@@ -172,6 +172,14 @@ function meBlock(me, versions, champ, lock, window, now) {
  * rest per viewer. The result is plain JSON (it is stored in D1 as is): `head` and `matches` are ready JSON text,
  * so a request does not serialise the big parts again.
  */
+/** Everyone's points per match day split by round, { [user]: { [round]: [pts on day 0, day 1, …] } }, without the
+ *  champion tip (the days of the World Championship mix rounds, so the ranking chart of one round needs this split). */
+function roundDays(timeline) {
+  const out = {};
+  for (const c of timeline.contribs) ((out[c.user] ||= {})[c.round] ||= Array(timeline.days.length).fill(0))[c.day] += c.pts;
+  return out;
+}
+
 export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(league), recaps = dayRecaps(timeline, league.matches), maxAge = MAX_AGE } = {}) {
   const { users, versions, matches, prevMatches, champ, lock, openedAt } = league;
   const window = openWindow(matches, data, openedAt, now);
@@ -236,7 +244,7 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
     rev: league.rev, reactionEmoji: REACTIONS, maxComment: MAX_COMMENT, chatShown: CHAT_SHOWN,
     timeline: {
       days: timeline.days.map(d => ({ key: d.key, at: d.at, ids: d.ids })), windows: timeline.windows,
-      series: Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank }])),
+      series: (rd => Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank, rd: rd[id] || {} }])))(roundDays(timeline)),
     },
     recaps: recaps.map((r, i) => ({ ...r, over: over(i) })), badgeDefs: BADGES, badges,
   };
