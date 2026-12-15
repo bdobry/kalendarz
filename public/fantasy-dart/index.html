@@ -2008,6 +2008,7 @@ const TIERS = {
   dom: { base: ['#1a0406', '#8f0d18', '#ff5440'], a1: 'rgba(255,255,255,.26)', a2: 'rgba(255,120,90,.45)', glow: 'rgba(229,45,45,.5)', ink: '#ffffff', frame: ['#ffd9d2', '#d21f2b', '#ffa48f', '#6e0911'] },
   leader: { base: ['#2b1703', '#b0700a', '#ffd15c'], a1: 'rgba(255,255,255,.3)', a2: 'rgba(255,214,102,.45)', glow: 'rgba(245,190,60,.5)', ink: '#ffffff', frame: ['#fff6cf', '#d99a12', '#ffe9a0', '#8a5a06'] },
   day: { base: ['#04261a', '#0c7a51', '#8fd12b'], a1: 'rgba(255,255,255,.28)', a2: 'rgba(163,230,53,.4)', glow: 'rgba(34,197,94,.45)', ink: '#ffffff', frame: ['#dcfce7', '#16a34a', '#d9f99d', '#166534'] },
+  mvp: { base: ['#0e1420', '#2c3e5c', '#7f9cc4'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(148,178,220,.35)', glow: 'rgba(120,150,200,.3)', ink: '#ffffff', frame: ['#e8eef7', '#6b7f9e', '#c9d6e8', '#3c4a61'] },
   champ: { base: '#120e07', a1: 'rgba(255,224,130,.6)', a2: 'rgba(244,114,182,.3)', glow: 'rgba(245,190,60,.5)', ink: '#ffe08a', frame: ['#ffd772', '#fff7d6', '#f59e0b', '#fb7185', '#a78bfa', '#38bdf8', '#ffd772'], holo: true },
 };
 const tierVars = t => {
@@ -2016,12 +2017,12 @@ const tierVars = t => {
   return `--base:${base};--a1:${c.a1};--a2:${c.a2};--glow:${c.glow};--ink:${c.ink};--frame:linear-gradient(135deg,${f[0]},${f[1]} 42%,${f[2]} 68%,${f[3]});--f0:${f[0]};--f1:${f[1]};--f2:${f[2]};--f3:${f[3]}`;
 };
 // Special cards, the rarest first. They never replace the usual card: they open from the album next to it or from the carousel.
-const SPECIALS = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', fish: 'Big Fish', day: 'Manager dnia' };
+const SPECIALS = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', dom: 'Dominator', leader: 'Lider', fish: 'Big Fish', day: 'Manager dnia', mvp: 'MVP dnia' };
 const SPECIAL_ORDER = Object.keys(SPECIALS);
-// Rarity: 1 rare, 2 epic, 3 legendary. A card for a match that only one manager got is a "unikat" and goes one step up.
-const RARITY = { nine: 3, killer: 2, cap: 2, dom: 2, leader: 2, fish: 1, day: 1 }, RARITY_NAMES = ['', 'Rzadka', 'Epicka', 'Legendarna'];
+// Rarity: 0 common, 1 rare, 2 epic, 3 legendary. A card for a match that only one manager got is a "unikat" and goes one step up.
+const RARITY = { nine: 3, killer: 2, cap: 2, dom: 2, leader: 2, fish: 1, day: 1, mvp: 0 }, RARITY_NAMES = ['Zwykła', 'Rzadka', 'Epicka', 'Legendarna'];
 // The foil of the rarity plate (colours along a 135° gradient) and its gem, for the page and the picture.
-const METALS = [null, ['#ffffff', '#aab4c2', '#eef2f6', '#8592a3'], ['#fff3c4', '#e2ae2e', '#fff0b0', '#b07a10'], ['#ffd6f5', '#b8a6ff', '#9be8ff', '#fff3b0', '#ffb3d9']];
+const METALS = [['#ddd6cc', '#8f877c', '#cfc7bb', '#6f685f'], ['#ffffff', '#aab4c2', '#eef2f6', '#8592a3'], ['#fff3c4', '#e2ae2e', '#fff0b0', '#b07a10'], ['#ffd6f5', '#b8a6ff', '#9be8ff', '#fff3b0', '#ffb3d9']];
 const GEM = 'M3 .5h5l3 3.3L5.5 10.5 0 3.8z';
 const matchCard = ev => 'pid' in ev;
 /** How many managers hold the same card (the same match side). */
@@ -2046,6 +2047,7 @@ function cardMotif(kind, rar) {
   else if (kind === 'dom') { fill = rays(24); stroke = [62, 70].map(ring).join(''); }
   else if (kind === 'cap') stroke = Array.from({ length: 13 }, (_, i) => `M0 ${60 + i * 26}L130 ${20 + i * 26}L260 ${60 + i * 26}`).join('');
   else if (kind === 'fish') stroke = [68, 82, 98, 116, 136, 158, 182, 208, 236, 266, 298].map(ring).join('');
+  else if (kind === 'mvp') { fill = rays(8); stroke = [96, 180].map(ring).join(''); }
   else if (kind === 'killer') stroke = Array.from({ length: 22 }, (_, i) => `M${-300 + i * 26} 392L${-70 + i * 26} 0`).join('');
   else { fill = rays(9); stroke = [66, 150, 236].map(ring).join(''); }
   const spark = SPARKS.slice(0, rar === 3 ? 9 : rar === 2 ? 5 : 0).map(([x, y, r]) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`).join('');
@@ -2094,7 +2096,7 @@ function cardModel(u, ev) {
     } else {
       const n = cardCopies(ev), all = S.standings.filter(s => s.hasSquad).length;
       line = `${shortName(ev.pid)} · ${S.rounds[ev.round].name}`; caption = `${SPECIALS[ev.k]} · ${shortName(ev.pid)}`;
-      [sp.big, sp.bigLabel] = ev.k === 'nine' ? ['9', 'lotek'] : ev.k === 'fish' ? ['170', 'checkout'] : ev.k === 'cap' ? [signed(ev.pts), 'z kapitana'] : [`#${ev.seed}`, 'pokonany'];
+      [sp.big, sp.bigLabel] = ev.k === 'nine' ? ['9', 'lotek'] : ev.k === 'mvp' ? [signed(ev.base), 'top dnia'] : ev.k === 'fish' ? ['170', 'checkout'] : ev.k === 'cap' ? [signed(ev.pts), 'z kapitana'] : [`#${ev.seed}`, 'pokonany'];
       sp.hero = ev.pid; sp.role = ev.role || ''; sp.unique = cardUnique(ev);
       foot = sp.unique ? `Unikat · 1 z ${all}` : `Nakład ${n} z ${all}`;
       cells = [[`${ev.own}:${ev.their}`, 'Wynik'], ev.k === 'cap' ? [signed(ev.pts / 2), 'Bez opaski'] : [signed(ev.pts), 'Punkty'], date];
@@ -2360,8 +2362,8 @@ function composeShare(M, fmt, pics) {
 let reveal = null;           // new special cards being shown one by one: { list, i, open, phase, ready, timers }
 /** The back of a card: what a new special card shows before it is turned over. */
 const cardBack = () => `<div class="fcard sp" style="--shape:${shapeCss('plate')};--frame:linear-gradient(135deg,#9aa2ad,#3a3f47 42%,#7f8792 68%,#25282d);--glow:rgba(0,0,0,0);--base:#101216;--a1:rgba(0,0,0,0);--a2:rgba(0,0,0,0);--ink:#6b7480"><div class="fk"><i class="fk-board"></i><div class="rv-logo"><b>?</b><span>FANTASY DART</span></div></div></div>`;
-// The light of each rarity while a card opens: silver (rare), gold (epic), holo (legendary, its hue keeps turning).
-const RAR_LIGHT = [null, '#cfdcec', '#ffc83d', '#ff5fd2'];
+// The light of each rarity while a card opens: stone (common), silver (rare), gold (epic), holo (legendary, its hue keeps turning).
+const RAR_LIGHT = ['#b9b1a5', '#cfdcec', '#ffc83d', '#ff5fd2'];
 const RV_STEP = 600, RV_LAST = 900; // a charge steps up one rarity every RV_STEP ms and bursts RV_LAST ms after the last step
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
@@ -2391,11 +2393,11 @@ function revealRing(big) {
 function chargeReveal() {
   const R = reveal, root = $('#reveal .rv'), rar = cardRarity(R.list[R.i]);
   if (calmMotion()) return burstReveal();
-  const total = (rar - 1) * RV_STEP + RV_LAST;
-  R.phase = 'charge'; root.style.setProperty('--ct', `${total}ms`); root.style.setProperty('--rc', RAR_LIGHT[1]); root.classList.add('charge');
+  const steps = Math.max(1, rar), total = (steps - 1) * RV_STEP + RV_LAST;
+  R.phase = 'charge'; root.style.setProperty('--ct', `${total}ms`); root.style.setProperty('--rc', RAR_LIGHT[Math.min(1, rar)]); root.classList.add('charge');
   $('#rv-hint').innerHTML = '';
-  for (let s = 1; s <= rar; s++) R.timers.push(setTimeout(() => {
-    root.style.setProperty('--rc', RAR_LIGHT[s]); root.classList.toggle('holo', s === 3);
+  for (let s = 1; s <= steps; s++) R.timers.push(setTimeout(() => {
+    root.style.setProperty('--rc', RAR_LIGHT[rar ? s : 0]); root.classList.toggle('holo', s === 3);
     revealRing(); buzz(s === 1 ? 15 : [25, 40, 25 * s]);
   }, (s - 1) * RV_STEP));
   R.timers.push(setTimeout(burstReveal, total));
@@ -2410,7 +2412,7 @@ function burstReveal() {
   root.style.setProperty('--rc', RAR_LIGHT[rar]); root.classList.toggle('holo', rar === 3);
   root.classList.remove('charge'); root.classList.add('burst');
   revealRing(true); buzz(rar === 3 ? [50, 40, 90, 40, 180] : [40, 30, 120]);
-  const cap = cardCaption(userById(S.me.id), ev).replace(/^<b>.*?<\/b>/, '').replace(/<span class="fk-pill">.*$/, '').replace(/>(Rzadka|Epicka|Legendarna)( · unikat)? · /, '>');
+  const cap = cardCaption(userById(S.me.id), ev).replace(/^<b>.*?<\/b>/, '').replace(/<span class="fk-pill">.*$/, '').replace(/>(Zwykła|Rzadka|Epicka|Legendarna)( · unikat)? · /, '>');
   R.timers.push(setTimeout(() => {
     $('#rv-hint').innerHTML = `<span class="rv-rar" style="--metal:linear-gradient(135deg,${METALS[rar].join(',')})"><svg width="11" height="11" viewBox="0 0 11 11"><path d="${GEM}" fill="currentColor"/></svg>${RARITY_NAMES[rar]}${cardUnique(ev) ? ' · unikat' : ''}</span>
       <span style="--w:.25s"><b>${SPECIALS[ev.k]}</b><br>${cap}</span><button class="btn sm" style="--w:.45s">${more ? 'Następna ›' : 'Super!'}</button>`;
@@ -2516,7 +2518,7 @@ document.addEventListener('pointermove', e => {
 }));
 const SHARE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 const LOCK_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const SLOT_GLYPH = { nine: '9', killer: '⚔', cap: 'C', dom: '✸', leader: '1', fish: '170', day: '★' };
+const SLOT_GLYPH = { nine: '9', killer: '⚔', cap: 'C', dom: '✸', leader: '1', fish: '170', day: '★', mvp: 'MVP' };
 /** When a user was last on the page: "5 min temu", "3 godz. temu", "wczoraj 21:40", "sob., 12 gru". */
 function seenAgo(iso) {
   const t = Date.parse(iso || ''), now = Date.now();

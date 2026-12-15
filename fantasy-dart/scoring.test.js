@@ -430,6 +430,21 @@ describe('season story', () => {
     expect(b[2].find(x => x.id === 'goldcap').n).toBe(1);
     expect(b[3].find(x => x.id === 'goldcap').n).toBe(0);
   });
+  it('awards the perfect start when the whole starting squad won in round 1', () => {
+    const won = data.r1.map(m => m.p1), lost = data.r1.map(m => m.p2);
+    const all = sweep([1]);
+    const ms = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-14T20:00:00.000Z']));
+    const vs = { 1: [{ savedAt: at, picks: won.slice(0, 10), captain: won[0], vice: won[1] }],
+      2: [{ savedAt: at, picks: [...won.slice(0, 9), lost[9]], captain: won[0], vice: won[1] }],
+      3: [{ savedAt: at, picks: won.slice(0, 9), captain: won[0], vice: won[1] }] }; // only 9 counted
+    const t = leagueTimeline({ users, versionsByUser: vs, matches: ms, updatedAtById: upd });
+    const b = computeBadges({ users, versionsByUser: vs, matches: ms, timeline: t });
+    const get = (uid, id) => b[uid].find(x => x.id === id);
+    expect(get(1, 'perfect')).toMatchObject({ n: 1, day: 0 });
+    expect(get(2, 'perfect').n).toBe(0);
+    expect(get(3, 'perfect').n).toBe(0);
+  });
   it('finds transfers of a window and awards the sniper', () => {
     const all = { ...sweep([1]), 201: res(3, 0, { t180: 20 }) }; // 201: winner of 101 (Littler) vs winner of 102
     const ms = buildMatches(data, all);
@@ -500,6 +515,12 @@ describe('special cards', () => {
     expect(sameDay[0].data.pts).toBeGreaterThanOrEqual(50);
     const withCap = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') }).filter(c => c.kind === 'cap');
     expect(withCap.map(c => `${c.user}:${c.ref}`)).toEqual(['1:101:p1']);
+    // the day's MVP (the most base points that day) gives a card to whoever counted him, once the day is over
+    expect(sameDay.some(c => c.kind === 'mvp')).toBe(false);
+    const mvp = nextDay.filter(c => c.kind === 'mvp');
+    expect(mvp.map(c => `${c.user}:${c.ref}`)).toEqual(['1:2026-12-11']);
+    expect(mvp[0].data).toMatchObject({ mid: 101, pid: first.p1, opp: first.p2, own: 3, their: 0, role: 'c' });
+    expect(mvp[0].data.pts).toBe(mvp[0].data.base * 2);
     // the day's manager far ahead of the other user is also its dominator
     const dom = nextDay.find(c => c.kind === 'dom');
     expect(dom).toMatchObject({ user: 1, ref: '2026-12-11' });

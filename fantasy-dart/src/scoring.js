@@ -377,14 +377,15 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
-export const CARD_KINDS = ['nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day'];
+export const CARD_KINDS = ['nine', 'killer', 'cap', 'dom', 'leader', 'fish', 'day', 'mvp'];
 export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
 export const DOM_LEAD = 25;    // the day's manager this far ahead of the next user gets the "Dominator" card
 /**
  * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
  * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed; the captain bringing
  * CAP_DREAM points or more gives one to the user who had him as the captain. A finished match day
- * (`over(i)`, by default: its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead), and the first one a user ends in the first place gives
+ * (`over(i)`, by default: its key is before the day of `now`) gives one to its manager (and the dominator's card when he was DOM_LEAD points ahead),
+ * one to every user who counted the day's MVP (the player with the most base points that day), and the first one a user ends in the first place gives
  * him the leader's card (once). `ref` names the match side, the day or just 'leader', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
  */
@@ -404,8 +405,17 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     for (const kind of kinds) out.push({ user: c.user, kind, ref: `${m.id}:p${side}`, day: timeline.days[c.day].key, data });
   }
   timeline.days.forEach((d, i) => {
+    if (!over(i)) return;
+    const mvp = recaps[i].mvp;
+    if (mvp && mvp.pts > 0) {
+      for (const c of timeline.contribs.filter(c => c.day === i && c.mid === mvp.mid && c.pid === mvp.pid)) {
+        const m = byId[c.mid], opp = c.side === 1 ? m.p2 : m.p1;
+        out.push({ user: c.user, kind: 'mvp', ref: d.key, day: d.key, data: { mid: m.id, pid: c.pid, opp, round: m.round,
+          own: c.side === 1 ? m.s1 : m.s2, their: c.side === 1 ? m.s2 : m.s1, pts: c.pts, base: mvp.pts, seed: playersById[opp]?.seed || null, role: c.role || '' } });
+      }
+    }
     const mg = recaps[i].manager;
-    if (!over(i) || !mg || !(mg.pts > 0)) return;
+    if (!mg || !(mg.pts > 0)) return;
     for (const user of mg.users) {
       const mine = timeline.contribs.filter(c => c.day === i && c.user === user);
       const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
@@ -427,6 +437,7 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
 export const BADGES = [
   { id: 'goldcap', name: 'Złoty kapitan', tier: 'gold', glyph: 'C', desc: 'Najwięcej punktów z kapitana w całej rundzie.' },
   { id: 'leader', name: 'Lider', tier: 'gold', glyph: '1', desc: 'Pierwsze miejsce po dniu meczowym.' },
+  { id: 'perfect', name: 'Perfekcyjny start', tier: 'gold', glyph: '10', desc: 'Cały wyjściowy skład (10 z 10) wygrał swoje mecze 1. rundy.' },
   { id: 'visionary', name: 'Wizjoner', tier: 'gold', glyph: '👁', desc: 'Twój typ na mistrza doszedł do półfinału.' },
   { id: 'manager', name: 'Manager dnia', tier: 'silver', glyph: '★', desc: 'Najlepszy wynik dnia meczowego.', multi: true },
   { id: 'sniper', name: 'Snajper', tier: 'silver', glyph: '◎', desc: 'Zawodnik wzięty w oknie zdobył dla Ciebie 20+ pkt przed kolejnym oknem.' },
@@ -522,6 +533,9 @@ export function computeBadges({ users, versionsByUser, matches, champ = {}, open
     for (const c of mine) if (c.role) (byDay[c.day] ||= { c: null, v: null })[c.role] = (byDay[c.day][c.role] || 0) + c.pts;
     for (const [day, r] of Object.entries(byDay)) if (r.c != null && r.v != null && r.v > r.c) earn(u.id, 'vicepres', Number(day));
     earn(u.id, 'machine', machineDay, n180);
+    // perfect start: all ten players of the starting squad won their first-round matches
+    const r1 = mine.filter(c => c.round === 1);
+    if (new Set(r1.map(c => c.pid)).size === SQUAD_SIZE && r1.every(c => byId[c.mid].winner === c.pid)) earn(u.id, 'perfect', Math.max(...r1.map(c => c.day)));
     // sniper: a player taken in a window brought 20+ points before the next window
     for (const t of userTransfers(versionsByUser[u.id] || [], openedAt, roundStart)) {
       for (const p of t.pairs) {
