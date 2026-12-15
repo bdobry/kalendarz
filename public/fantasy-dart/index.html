@@ -756,6 +756,7 @@
   .pip.l { background: var(--bad); border-color: var(--bad); }
   .pip.c { width: 17px; border-radius: 4px; }
   .pip.x { width: 6px; height: 2px; border: 0; border-radius: 1px; background: #353b45; }
+  .pip.x.c { width: 15px; }
   .tr-sub { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .tr-sub b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .tr-avg { font-size: 11px; color: var(--muted); white-space: nowrap; line-height: 1.2; }
@@ -764,8 +765,10 @@
   .rstrip { padding: 9px 12px 10px; }
   .rstrip-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; }
   .rstrip-h b { font-weight: 600; white-space: nowrap; }
-  .rstrip-bar { display: flex; gap: 2px; height: 8px; margin-top: 7px; }
-  .rstrip-bar i { display: block; border-radius: 4px; min-width: 0; }
+  .rstrip-bar { display: flex; height: 8px; margin-top: 7px; border-radius: 4px; overflow: hidden; }
+  .rstrip-bar i { display: block; min-width: 0; }
+  .rstrip-m { height: 3px; margin-top: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
+  .rstrip-m i { display: block; height: 100%; background: #6b7482; }
   .rstrip-leg { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 7px; font-size: 11.5px; color: var(--muted); }
   .rstrip-leg i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
   .tr-me { display: inline-block; flex: none; padding: 1px 5px; border-radius: 5px; background: var(--accent); color: #04130d; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: 2px; }
@@ -1364,7 +1367,7 @@ function roundNow() {
 }
 /**
  * Every manager's squad in one round, from the owners of its matches: w = players who won, l = who went out, n = still to play,
- * x = the rest of the squad (out before the round); cap = where the captain is among them ('' = not in the round).
+ * x = the rest of the squad (out before the round); cap = which of these groups the captain is in.
  */
 function roundDots(r) {
   const size = S.cats.reduce((n, c) => n + c.picks, 0), by = new Map();
@@ -1376,7 +1379,8 @@ function roundDots(r) {
       d[k]++; if (o.role === 'c') d.cap = k;
     }
   }
-  for (const d of by.values()) d.x = Math.max(0, size - d.w - d.l - d.n);
+  // the captain is always one of the squad: when none of the round's players is him, he is among the ones not playing
+  for (const d of by.values()) { d.x = Math.max(0, size - d.w - d.l - d.n); if (!d.cap && d.x) d.cap = 'x'; }
   return by;
 }
 /** Matches counted for every manager: { [userId]: { all, [round]: n } }. */
@@ -1392,7 +1396,7 @@ const pipsHtml = d => {
   const one = (k, cap) => `<i class="pip ${k === 'n' ? '' : k}${cap ? ' c' : ''}"></i>`;
   const group = k => (d[k] ? (d.cap === k ? one(k, true) + one(k).repeat(d[k] - 1) : one(k).repeat(d[k])) : '');
   const played = d.w + d.l, total = played + d.n;
-  return `<span class="pips" role="img" aria-label="Zagrało ${played} z ${total}: ${d.w} wygrało, ${d.l} odpadło">${group('w')}${group('l')}${group('n')}${one('x').repeat(d.x)}</span><span><b>${played}</b>/${total}</span>`;
+  return `<span class="pips" role="img" aria-label="Zagrało ${played} z ${total}: ${d.w} wygrało, ${d.l} odpadło">${group('w')}${group('l')}${group('n')}${group('x')}</span><span><b>${played}</b>/${total}</span>`;
 };
 /** While a round is being played: how far it is, and what became of the players of all the squads in it. */
 function roundStrip(now, dots) {
@@ -1402,6 +1406,7 @@ function roundStrip(now, dots) {
   if (!all) return '';
   return `<div class="card rstrip"><div class="rstrip-h"><b>${S.rounds[now.r].name} trwa</b><span class="muted">mecze ${now.done} z ${now.of}</span></div>
     <div class="rstrip-bar" role="img" aria-label="Zawodnicy ze składów: ${w} wygrało, ${l} odpadło, ${n} przed grą"><i style="width:${(w / all) * 100}%;background:var(--accent)"></i><i style="width:${(l / all) * 100}%;background:var(--bad)"></i><i style="flex:1;background:var(--surface2)"></i></div>
+    <div class="rstrip-m" role="img" aria-label="Mecze rundy: ${now.done} z ${now.of}"><i style="width:${(now.done / now.of) * 100}%"></i></div>
     <div class="rstrip-leg"><span><i style="background:var(--accent)"></i>${w} wygrało</span><span><i style="background:var(--bad)"></i>${l} odpadło</span><span><i style="background:#3a414d"></i>${n} przed grą</span></div></div>`;
 }
 function viewRank() {
@@ -1457,7 +1462,7 @@ function viewRank() {
     <div class="stack">
       <div class="tools">${ui.rankChart ? '<span class="grow"></span>' : chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
       ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart) : `${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}<div class="trows">${list}</div>
-      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r && !byAvg ? '<span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca po ostatnim dniu meczowym. ' : ''}Kropki to skład w ${r ? 'tej' : 'trwającej'} rundzie: <span class="pos">●</span> wygrał, <span class="neg">●</span> odpadł, ○ jeszcze nie grał, kreska: nie gra w tej rundzie; dłuższa kropka to kapitan (punkty ×2), „7/10” to ilu już zagrało. „śr.” to punkty na rozegrany mecz (bez typu na mistrza); „Pkt / Śr.” zmienia sortowanie. Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
+      ${ui.rankHelp ? `<p class="small muted">Kolor paska to karta gracza: złota, srebrna i brązowa za podium. ${r ? '' : 'Linia: miejsce dzień po dniu. '}${hasMove && !r && !byAvg ? '<span class="pos">▲</span><span class="neg">▼</span> to zmiana miejsca po ostatnim dniu meczowym. ' : ''}Kropki to skład w ${r ? 'tej' : 'trwającej'} rundzie: <span class="pos">●</span> wygrał, <span class="neg">●</span> odpadł, ○ jeszcze nie grał, kreska: nie gra w tej rundzie; dłuższa kropka lub kreska to kapitan (punkty ×2), „7/10” to ilu już zagrało. „śr.” to punkty na rozegrany mecz (bez typu na mistrza); „Pkt / Śr.” zmienia sortowanie. Kropka przy avatarze: <span class="pos">zielona</span> — jest teraz online, <span style="color:var(--gold)">żółta</span> — był w ciągu ostatniej doby, szara — dawniej. Dotknij gracza, żeby zobaczyć jego kartę.</p>` : ''}
       ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
