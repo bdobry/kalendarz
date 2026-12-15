@@ -247,7 +247,7 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
     matches: outMatches.map(o => JSON.stringify(o)),
     // the matches not started yet: their owners show one's own latest squad, filled in per viewer
     open: outMatches.flatMap((o, i) => (o.owners && !started(o) ? [{ i, m: o }] : [])),
-    standings, wrap: wrapAll, wrapMe,
+    standings, wrap: { ...wrapAll, league: { ...wrapAll.league, per: undefined } }, wrapMe,
     // per-viewer inputs; never sent as they are
     private: {
       champ, lock, window,

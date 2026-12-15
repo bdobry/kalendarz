@@ -639,6 +639,46 @@ export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedA
   const tl = timeline;
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
   const ready = !!byId[701]?.done;
+  const delta = t => t.inPts - t.outPts;
+  // One user's decisions: transfers, the captain round by round, picks nobody else had, where the points came from.
+  const profile = id => {
+    const vs = versionsByUser[id] || [];
+    const mine = contribsOfUser(tl.contribs, id);
+    // transfers: base points of the incoming vs the outgoing player until the next window (or the end)
+    const transfers = userTransfers(vs, openedAt, roundStart, playersById).flatMap(t => t.pairs.map(p => ({
+      window: t.window, in: p.in, out: p.out,
+      inPts: playerRoundPts(matches, p.in, t.rounds), outPts: p.out ? playerRoundPts(matches, p.out, t.rounds) : 0,
+    })));
+    // captain: rounds where the captain was the best scorer of the squad, and what an always-perfect pick would add
+    let capHits = 0, capRounds = 0, capMissed = 0;
+    const capList = [];
+    for (const r of Object.keys(ROUNDS).map(Number)) {
+      const rc = mine.filter(c => c.round === r);
+      if (!rc.length) continue;
+      capRounds++;
+      const base = {};
+      for (const c of rc) base[c.pid] = (base[c.pid] || 0) + c.base;
+      const best = Math.max(...Object.values(base));
+      const caps = [...new Set(rc.filter(c => c.role === 'c').map(c => c.pid))];
+      const hit = caps.some(p => base[p] === best);
+      if (hit) capHits++;
+      capList.push({ round: r, pid: caps[0] || null, hit });
+      const extra = rc.filter(c => c.role === 'c').reduce((t, c) => t + c.base * (CAPTAIN_MULT - 1), 0);
+      capMissed += Math.max(0, best) * (CAPTAIN_MULT - 1) - extra;
+    }
+    const uniq = mine.filter(c => ownersOf(tl.contribs, c.mid, c.pid).length === 1).length;
+    const gain = { all: 0, fav: 0, dog: 0 };
+    for (const c of mine) {
+      if (c.pts <= 0) continue;
+      const cat = playersById[c.pid]?.cat;
+      gain.all += c.pts;
+      if (cat === 'fav') gain.fav += c.pts;
+      if (['out', 'long', 'deb'].includes(cat)) gain.dog += c.pts;
+    }
+    const pct = v => (gain.all ? Math.round((v / gain.all) * 100) : 0);
+    return { squad: vs.length > 0, mine, transfers, trNet: transfers.reduce((t, x) => t + delta(x), 0), capHits, capRounds, capMissed: Math.max(0, capMissed), capList,
+      uniq, played: mine.length, fav: pct(gain.fav), dog: pct(gain.dog) };
+  };
   // the part about the whole league is the same for everyone: pass `leagueWrap` (from a call with me = null) to reuse it
   const league = leagueWrap || (() => {
     const rows = standings.filter(s => s.hasSquad !== false);
@@ -649,18 +689,21 @@ export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedA
     for (const u of users) tl.series[u.id].pts.forEach((p, i) => { if (!bestDay || p > bestDay.pts) bestDay = { user: u.id, pts: p, day: i }; });
     const msgTop = Math.max(0, ...Object.values(commentCounts));
     const chatty = msgTop > 0 ? { users: Object.keys(commentCounts).filter(id => commentCounts[id] === msgTop).map(Number), n: msgTop } : null;
+    const per = Object.fromEntries(users.map(u => [u.id, profile(u.id)]));
     // bad luck: the most captain losses, then the most negative captain points
     const pech = users.map(u => {
-      const caps = contribsOfUser(tl.contribs, u.id).filter(c => c.role === 'c');
+      const caps = per[u.id].mine.filter(c => c.role === 'c');
       return { user: u.id, losses: caps.filter(c => byId[c.mid].loser === c.pid).length, neg: caps.filter(c => c.pts < 0).reduce((t, c) => t + c.pts, 0) };
     }).filter(p => p.losses || p.neg).sort((a, b) => b.losses - a.losses || a.neg - b.neg)[0] || null;
     const messages = Object.values(commentCounts).reduce((t, n) => t + n, 0);
-    return { champion, visionary, bestDay, chatty, unlucky: pech, messages };
+    // `per` (everybody's decisions) stays on the server: it only feeds the comparisons of the "me" part
+    return { champion, visionary, bestDay, chatty, unlucky: pech, messages, per };
   })();
   if (!me) return { ready, league, me: null };
 
   const vs = versionsByUser[me] || [];
-  const mine = contribsOfUser(tl.contribs, me);
+  const my = league.per?.[me] || profile(me);
+  const { mine, transfers } = my;
   const total = standings.find(s => s.id === me)?.total || 0;
   const used = new Set();
   for (const m of matches) if (m.done) { const v = versionAt(vs, m.start); if (v) v.picks.forEach(p => used.add(p)); }
@@ -668,35 +711,40 @@ export function wrapUp({ me, users, versionsByUser, matches, champ = {}, openedA
   // MVP: the most points incl. multipliers
   const perPlayer = {};
   for (const c of mine) {
-    const p = (perPlayer[c.pid] ||= { pid: c.pid, pts: 0, cap: 0 });
-    p.pts += c.pts; if (c.role === 'c') p.cap++;
+    const p = (perPlayer[c.pid] ||= { pid: c.pid, pts: 0, cap: 0, played: 0, won: 0 });
+    p.pts += c.pts; p.played++; if (c.role === 'c') p.cap++; if (byId[c.mid].winner === c.pid) p.won++;
   }
   const mvpRow = maxBy(Object.values(perPlayer), p => p.pts);
   const mvp = mvpRow && { ...mvpRow, share: total ? Math.round((mvpRow.pts / total) * 100) : 0 };
-  // transfers: base points of the incoming vs the outgoing player until the next window (or the end)
-  const transfers = userTransfers(vs, openedAt, roundStart, playersById).flatMap(t => t.pairs.map(p => ({
-    window: t.window, in: p.in, out: p.out,
-    inPts: playerRoundPts(matches, p.in, t.rounds), outPts: p.out ? playerRoundPts(matches, p.out, t.rounds) : 0,
-  })));
-  const delta = t => t.inPts - t.outPts;
   const bestTransfer = transfers.length ? maxBy(transfers, delta) : null;
   const worstTransfer = transfers.length > 1 ? maxBy(transfers.filter(t => t !== bestTransfer), t => -delta(t)) : null;
-  // captain: rounds where the captain was the best scorer of the squad, and what an always-perfect pick would add
-  let capHits = 0, capRounds = 0, capMissed = 0;
-  for (const r of Object.keys(ROUNDS).map(Number)) {
-    const rc = mine.filter(c => c.round === r);
-    if (!rc.length) continue;
-    capRounds++;
-    const base = {};
-    for (const c of rc) base[c.pid] = (base[c.pid] || 0) + c.base;
-    const best = Math.max(...Object.values(base));
-    const caps = [...new Set(rc.filter(c => c.role === 'c').map(c => c.pid))];
-    if (caps.some(p => base[p] === best)) capHits++;
-    const extra = rc.filter(c => c.role === 'c').reduce((t, c) => t + c.base * (CAPTAIN_MULT - 1), 0);
-    capMissed += Math.max(0, best) * (CAPTAIN_MULT - 1) - extra;
-  }
+  // the others with a squad: how many had a better captain's nose, and the kind of manager one was next to them
+  const others = Object.values(league.per || { [me]: my }).filter(p => p.squad);
+  const capBetter = others.filter(p => p.capHits > my.capHits).length;
   return {
     ready, league,
-    me: { players: used.size, transfers: transfers.length, n180, mvp, bestTransfer, worstTransfer, capHits, capRounds, capMissed: Math.max(0, capMissed) },
+    me: { players: used.size, transfers: transfers.length, n180, mvp, bestTransfer, worstTransfer, trNet: my.trNet,
+      capHits: my.capHits, capRounds: my.capRounds, capMissed: my.capMissed, capList: my.capList, capBetter,
+      style: managerStyle(my, others, Object.keys(openedAt).length > 0) },
   };
+}
+
+// The kind of manager, the first that fits best: the score of each is one's number against the best in the league.
+export const STYLES = ['loyal', 'sniper', 'captain', 'contra', 'gambler', 'fav'];
+/** `{ id, top, ...numbers }`: the style of `my` profile among `all` profiles (with one's own); `top` = nobody had more of it. */
+export function managerStyle(my, all, windows) {
+  const ratio = p => (p.capRounds >= 2 ? p.capHits / p.capRounds : 0), share = p => (p.played ? p.uniq / p.played : 0);
+  const rel = f => { const top = Math.max(0, ...all.map(f)); return top > 0 ? Math.max(0, f(my)) / top : 0; };
+  const score = {
+    loyal: windows && my.squad && !my.transfers.length ? 1 : 0,
+    sniper: my.trNet > 0 ? rel(p => p.trNet) : 0,
+    captain: ratio(my) >= 0.5 ? rel(ratio) : 0,
+    contra: all.length > 1 ? rel(share) : 0,
+    gambler: rel(p => p.dog),
+    fav: rel(p => p.fav),
+  };
+  const id = STYLES.reduce((best, k) => (score[k] > score[best] ? k : best), STYLES[0]);
+  const none = !score[id];
+  return { id: none ? 'fav' : id, top: !none && score[id] === 1, transfers: my.transfers.length, trNet: my.trNet, capHits: my.capHits, capRounds: my.capRounds,
+    uniq: my.uniq, played: my.played, fav: my.fav, dog: my.dog };
 }

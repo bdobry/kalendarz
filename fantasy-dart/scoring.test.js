@@ -4,7 +4,7 @@ import {
   CATS, ROUNDS, buildMatches, matchId, validSetScore, cleanStats, playerPoints, scoreUser, versionAt,
   eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
   championBonus, championEditable, championPickError, matchOwners, latestDayIds,
-  matchDays, dayOver, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, BADGES,
+  matchDays, dayOver, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, STYLES, managerStyle, BADGES,
   specialCards, leagueTimeline as cardsTimeline,
 } from './src/scoring.js';
 
@@ -544,6 +544,16 @@ describe('season story', () => {
     expect(w.me.n180).toBe(20);
     expect(w.me.players).toBe(3);
   });
+  it('names the kind of manager from the numbers next to the league', () => {
+    const p = o => ({ squad: true, transfers: [], trNet: 0, capHits: 0, capRounds: 4, uniq: 0, played: 10, fav: 50, dog: 10, ...o });
+    const sniper = p({ transfers: [{}, {}], trNet: 30 }), cap = p({ transfers: [{}], trNet: -5, capHits: 3 }), dog = p({ transfers: [{}], dog: 40, uniq: 1 }), loyal = p({ fav: 90 });
+    const all = [sniper, cap, dog, loyal];
+    expect(managerStyle(sniper, all, true)).toMatchObject({ id: 'sniper', top: true, trNet: 30, transfers: 2 });
+    expect(managerStyle(cap, all, true)).toMatchObject({ id: 'captain', top: true });
+    expect(managerStyle(dog, all, true).id).toBe('contra');     // the only one with a pick nobody else had: before the gambler in the order
+    expect(managerStyle(loyal, all, true).id).toBe('loyal');
+    expect(managerStyle(loyal, all, false).id).toBe('fav');     // no window was ever opened: nobody is "loyal"
+  });
   it('wraps up a user and the league', () => {
     const w = wrapUp({ me: 2, users, versionsByUser, matches, timeline: tl, commentCounts: { 1: 50, 2: 7 },
       standings: [{ id: 2, rank: 1, total: 62, champBonus: 0 }, { id: 1, rank: 2, total: 13, champBonus: 0 }, { id: 3, rank: 3, total: -6, champBonus: 0 }] });
@@ -558,6 +568,13 @@ describe('season story', () => {
     expect(w.league.champion).toEqual([2]);
     expect(w.league.bestDay).toEqual({ user: 2, pts: 50, day: 1 });
     expect(w.league.chatty).toEqual({ users: [1], n: 50 });
+    // the captain round by round, how many had a better nose, the balance of the transfers and the kind of manager
+    expect(w.me.capList).toEqual([{ round: 1, pid: m103.p1, hit: true }]);
+    expect(w.me.capBetter).toBe(0);
+    expect(w.me.trNet).toBe(0);
+    expect(STYLES).toContain(w.me.style.id);
+    expect(w.me.style).toMatchObject({ transfers: 0, capHits: 1, capRounds: 1 });
+    expect(w.me.mvp).toMatchObject({ played: expect.any(Number), won: expect.any(Number) });
     expect(w.league.unlucky).toMatchObject({ user: 3, losses: 1, neg: -6 });
     expect(w.league.messages).toBe(57);
   });

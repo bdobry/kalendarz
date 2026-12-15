@@ -113,6 +113,8 @@ describe('what each viewer sees', () => {
     expect(anon.wrap.me).toBeNull();
     expect(me.wrap.me).toMatchObject({ players: expect.any(Number) });
     expect(me.wrap.league).toEqual(anon.wrap.league);
+    expect(me.wrap.league.per).toBeUndefined();   // everybody's decisions stay on the server
+    expect(me.wrap.me.style.id).toEqual(expect.any(String));
   });
 
   it('the "me" block follows the clock (squad mode, transfer window)', () => {

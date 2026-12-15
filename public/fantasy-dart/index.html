@@ -319,7 +319,12 @@
   .aw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .aw-gold { --tone: #fbbf24; } .aw-mint { --tone: #34d399; } .aw-red { --tone: #f87171; } .aw-cyan { --tone: #67e8f9; }
   .aw-orange { --tone: #fb923c; } .aw-blue { --tone: #60a5fa; } .aw-violet { --tone: #a78bfa; }
-  .wrap-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 14px; background: #1d1636; border: 1px solid #4c3d8f; }
+  .wrap-cta { position: relative; display: flex; align-items: center; width: 100%; min-height: 132px; text-align: left; padding: 14px 124px 14px 16px; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,217,122,.45);
+    background: radial-gradient(95% 90% at 100% 0, rgba(255,214,102,.4), transparent 70%), linear-gradient(165deg, #080c1f, #1f2a66 70%, #3a3258); }
+  .wrap-cta .wc-k { display: block; font: 700 12px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #ffd97a; }
+  .wrap-cta .wc-t { display: block; font: 800 30px/.95 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; margin: 6px 0 10px; }
+  .wrap-cta .wc-go { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #fff; color: #0b0d10; font-size: 12.5px; font-weight: 700; }
+  .wrap-cta .fmini { position: absolute; right: 22px; top: 50%; margin-top: -74px; transform: rotate(6deg); }
   /* recap */
   .rc-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
   .rc-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; font-size: 17px; flex: none; }
@@ -435,29 +440,27 @@
   .chat-view .seg { flex: none; }
   .chat-view .chat-box { flex: 1 1 auto; }
   .mc-item { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 10px; border: 1px dashed var(--line); background: var(--surface); }
-  /* tournament wrap-up (stories) */
-  .story { position: fixed; inset: 0; z-index: 20; color: #fff; overflow: hidden; }
-  .story-bars { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 4px; z-index: 3; }
+  /* tournament wrap-up (stories): each slide is a canvas in a 9:16 box, as large as the screen allows */
+  .story { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #050607; color: #fff; overflow: hidden; }
+  .story-box { position: relative; height: min(100dvh, 177.78vw); aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #0b0d10; }
+  .story-cv { display: block; width: 100%; height: 100%; }
+  .story-cv.in { animation: st-in .45s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes st-in { from { opacity: 0; transform: scale(1.05); } }
+  .story-bars { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 3px; z-index: 3; pointer-events: none; }
   .story-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); }
   .story-bars i.on { background: #fff; }
-  .story-x { position: absolute; top: calc(20px + env(safe-area-inset-top)); right: 8px; width: 40px; height: 40px; font-size: 28px; line-height: 1; color: #fff; z-index: 4; }
+  .story-x { position: absolute; top: 16px; right: 6px; width: 44px; height: 44px; font-size: 28px; line-height: 1; color: #fff; z-index: 4; }
   .story-tap { position: absolute; top: 0; bottom: 0; z-index: 1; }
   .story-tap.prev { left: 0; width: 32%; } .story-tap.next { right: 0; width: 68%; }
-  .story-body { position: relative; z-index: 2; pointer-events: none; max-width: 520px; height: 100%; margin: 0 auto; padding: calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
-  .story-body button, .story-body a { pointer-events: auto; }
-  .story .kicker { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.65); font-weight: 600; }
-  .story h2 { font-size: 26px; letter-spacing: -.01em; }
-  .story .big { font-size: 104px; font-weight: 900; line-height: .9; letter-spacing: -.04em; }
-  .story .big small { font-size: 22px; font-weight: 500; letter-spacing: 0; color: rgba(255,255,255,.7); margin-left: 6px; }
-  .story .panel { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; }
-  .story .muted, .story .tiny { color: rgba(255,255,255,.62); }
-  .story .tiles .tile { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
-  .story .tile-n { color: #fff; }
-  .story .award { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.1); }
-  .story .award:first-child { border-top: 0; }
-  .story .award > span:first-child { font-size: 22px; width: 30px; text-align: center; flex: none; }
-  .story .btn.ghost { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #fff; }
-  /* player card */
+  .story-share { position: absolute; right: 12px; bottom: 10px; z-index: 4; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(8,10,13,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); color: #fff; }
+  .story-card { position: absolute; left: 0; right: 0; top: 13%; bottom: 20%; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+  .story-card .fcard { pointer-events: auto; }
+  .story-card.in { animation: fc-in .75s .15s cubic-bezier(.2, .9, .25, 1.15) backwards; }
+  .story-end { position: absolute; left: 6.6%; right: 6.6%; bottom: 8%; z-index: 4; display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
+  .story-end .btn { background: #fff; color: #0b0d10; }
+  .story-end .btn.ghost { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #fff; }
+  .story-note { position: absolute; left: 0; right: 0; top: 52px; z-index: 3; text-align: center; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .story-cv.in, .story-card.in { animation: none; } }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
   .seg button { flex: 1; padding: 9px 2px; border-radius: 9px; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .seg button[aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 700; }
@@ -1224,6 +1227,7 @@ function render() {
   if (sameSheet && skOld && $('#sheet .sheet')) $('#sheet .sheet').scrollTop = skOld;
   if (same && pk && $('#sheet .psheet')) $('#sheet .psheet').scrollTop = pk;
   ui.playerIn = false;
+  wrapPaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
   const deckEl = $('#sheet .deck');
@@ -1400,11 +1404,18 @@ const sparkline = (vals, w = 96, h = 30) => {
   return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#34d399" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.8" fill="#34d399"/></svg>`;
 };
 
+/** After the final: the way into the tournament wrap-up, with the season card peeking out. */
+function wrapBanner(me) {
+  if (!S.wrap.ready || !S.wrap.me || !me?.hasSquad) return '';
+  const M = cardModel(me, cardCollection(me.id).find(c => c.k === 'season') || null);
+  return `<button class="wrap-cta" data-act="wrap"><span><span class="wc-k">Turniej zakończony</span><span class="wc-t">Twoje<br>podsumowanie</span><span class="wc-go">Zobacz ›</span></span>
+    <span class="fmini" style="${tierVars(M.tier)}">${miniCard(M)}</span></button>`;
+}
 function viewHome() {
   const me = S.standings.find(s => s.id === S.me.id);
   return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
-      ${S.wrap.ready ? `<button class="wrap-cta" data-act="wrap"><span style="font-size:26px">🏁</span><span class="grow"><b style="display:block">Podsumowanie turnieju jest gotowe</b><span class="small muted">Twój turniej, Twoje decyzje i nagrody ligi</span></span><span class="muted" style="font-size:18px">›</span></button>` : ''}
+      ${wrapBanner(me)}
       ${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>`;
 }
 
@@ -1815,56 +1826,460 @@ function chatFeed(f) {
 }
 
 // ---------- tournament wrap-up (stories) ----------
-const STORY_BG = ['#101a33', '#1e1236', '#0f2a1f'];
-function rankSteps(ranks, n) {
-  if (ranks.length < 2) return '';
-  const W = 300, H = 90, P = 6, x = i => P + (i * (W - 2 * P)) / (ranks.length - 1), y = r => P + ((r - 1) / Math.max(1, n - 1)) * (H - 2 * P);
-  const d = ranks.map((r, i) => (i ? `H${x(i).toFixed(1)}V${y(r).toFixed(1)}` : `M${x(0)},${y(r).toFixed(1)}`)).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="Miejsce po kolejnych dniach"><line x1="${P}" x2="${W - P}" y1="${y(1)}" y2="${y(1)}" stroke="rgba(255,255,255,.18)" stroke-dasharray="3 3"/><text x="${W - P}" y="${y(1) + 10}" text-anchor="end" fill="rgba(255,255,255,.5)" font-size="9">1. miejsce</text><path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(ranks.length - 1)}" cy="${y(ranks[ranks.length - 1])}" r="4" fill="#34d399"/></svg>`;
+// Every slide is drawn on a canvas in a 360 x 640 box (9:16) and shown scaled down, so the picture that is shared
+// is the slide itself. Colours come from the cards (TIERS), darkened so that text stays readable on a whole screen.
+const WRAP_TONES = {
+  cover: { base: ['#080c1f', '#1a2358', '#3b2a7a'], a1: 'rgba(255,214,102,.38)', a2: 'rgba(120,90,255,.3)', ink: '#ffd97a' },
+  gold: { base: ['#15120a', '#3a2a08', '#7a5a10'], a1: 'rgba(245,190,60,.5)', a2: 'rgba(190,120,10,.35)', ink: '#ffd772' },
+  silver: { base: ['#0d1016', '#1a222d', '#34404f'], a1: 'rgba(200,214,230,.42)', a2: 'rgba(110,130,155,.32)', ink: '#e6ecf3' },
+  bronze: { base: ['#15100c', '#3a2414', '#7a4a26'], a1: 'rgba(224,150,90,.45)', a2: 'rgba(150,80,35,.35)', ink: '#f0b184' },
+  plain: { base: ['#0e1013', '#191c21', '#2a2f37'], a1: 'rgba(150,158,170,.25)', a2: 'rgba(80,88,100,.2)', ink: '#c3cad3' },
+  day: { base: ['#04261a', '#0a5a3d', '#0c7a51'], a1: 'rgba(255,255,255,.2)', a2: 'rgba(163,230,53,.32)', ink: '#c5f58a' },
+  fish: { base: ['#04213f', '#0a4f8a', '#1596b8'], a1: 'rgba(255,255,255,.25)', a2: 'rgba(34,211,238,.35)', ink: '#a5f3fc' },
+  cap: { base: ['#0b0b0e', '#241e0e', '#8a6a14'], a1: 'rgba(255,255,255,.14)', a2: 'rgba(255,214,102,.35)', ink: '#ffe9a8' },
+  tr: { base: ['#0f1216', '#0f1216', '#0f1216'], a1: 'rgba(52,211,153,.4)', a2: 'rgba(248,113,113,.34)', ink: '#e8eaed' },
+  killer: { base: ['#36082a', '#9a1350', '#d9742a'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(251,146,60,.4)', ink: '#ffe4c4' },
+  nine: { base: ['#170b3d', '#3b1a8a', '#0b5f8a'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(236,72,153,.4)', ink: '#e9d5ff' },
+  leader: { base: ['#1a0f03', '#5a3a08', '#a86a0a'], a1: 'rgba(255,255,255,.2)', a2: 'rgba(255,214,102,.38)', ink: '#ffd772' },
+  season: { base: ['#080c1f', '#1f2a66', '#3a3258'], a1: 'rgba(255,255,255,.2)', a2: 'rgba(255,214,102,.26)', ink: '#ffd97a' },
+};
+const ROUND_SHORT = { 1: 'R1', 2: 'R2', 3: 'R3', 4: 'R4', 5: 'ĆF', 6: 'PF', 7: 'F' };
+const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return n === 1 ? one : b >= 2 && b <= 4 && !(a >= 12 && a <= 14) ? few : many; };
+const RAR_FORMS = [['zwykła', 'zwykłe', 'zwykłych'], ['rzadka', 'rzadkie', 'rzadkich'], ['epicka', 'epickie', 'epickich'], ['legendarna', 'legendarne', 'legendarnych']];
+// The kinds of manager (wrap.me.style.id): the name in one or two lines, a line about it and which numbers prove it.
+const WRAP_STYLES = {
+  sniper: { name: ['Snajper', 'okienny'], line: 'Skład budujesz w oknach, nie w dniu startu. I zwykle trafiasz.', proofs: ['tr', 'trn', 'cap'] },
+  loyal: { name: ['Wierny', 'składowi'], line: 'Raz wybrany skład to świętość. Okna transferowe są dla niezdecydowanych.', proofs: ['trn', 'players', 'fav'] },
+  captain: { name: ['Kapitan', 'z nosem'], line: 'Opaska zwykle ląduje u Ciebie na właściwym ramieniu.', proofs: ['cap', 'fav', 'uniq'] },
+  contra: { name: ['Kontrarianin'], line: 'Bierzesz tych, których nie ma nikt inny. Czasem to nawet działa.', proofs: ['uniq', 'dog', 'trn'] },
+  gambler: { name: ['Hazardzista'], line: 'Punkty z outsiderów i debiutantów smakują najlepiej.', proofs: ['dog', 'uniq', 'cap'] },
+  fav: { name: ['Faworyciarz'], line: 'Bez kombinowania: wielkie nazwiska robią robotę.', proofs: ['fav', 'cap', 'trn'] },
+};
+const dayNice = key => dayDate(key).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const realNames = ids => ids.map(id => userById(id)?.name || '?').join(', ');
+/** Where the picture of an avatar comes from ([src, from another site]), null for an emoji or a text one. */
+const avatarSrc = a => { const em = EMOTES[a]; return !em || em.text ? null : em.photo ? [em.photo, false] : em.gif ? [em.gif, true] : em.tv ? [`https://cdn.7tv.app/emote/${em.tv}/2x.webp`, true] : null; };
+
+/** Everything the slides and the poster show, from the state. */
+function wrapData() {
+  const my = S.wrap.me, L = S.wrap.league, me = userById(S.me.id);
+  const ranked = S.standings.filter(s => s.hasSquad), first = ranked[0], second = ranked.find(s => s.id !== me.id);
+  const ser = seriesOf(me.id), st = cardStats(me), last = isLast(me);
+  const bestI = ser.pts.length ? ser.pts.indexOf(Math.max(...ser.pts)) : -1;
+  const lead = ser.rank.filter(r => r === 1).length;
+  const cards = cardCollection(me.id), season = cards.find(c => c.k === 'season') || null;
+  const top = [...cards].sort((a, b) => cardRarity(b) - cardRarity(a) || SPECIAL_ORDER.indexOf(a.k) - SPECIAL_ORDER.indexOf(b.k)).slice(0, 3);
+  const defs = Object.fromEntries(S.badgeDefs.map(d => [d.id, d])), tiers = ['gold', 'silver', 'bronze', 'joke'];
+  const badges = (S.badges[me.id] || []).filter(b => b.n && defs[b.id]).map(b => defs[b.id]).sort((a, b) => tiers.indexOf(a.tier) - tiers.indexOf(b.tier));
+  const gap = me.rank === 1 ? (second ? `Przewaga nad drugim miejscem: ${fmtPts(me.total - second.total)} pkt.` : '') : `Do pierwszego miejsca zabrakło ${fmtPts(first.total - me.total)} pkt.`;
+  const awards = [];
+  const mine = ids => ids.includes(me.id);
+  if (L.visionary) awards.push({ ico: '👁', label: 'Wizjoner · typ mistrza', who: realNames(L.visionary.users), val: `+${L.visionary.pts}`, mine: mine(L.visionary.users) });
+  if (L.bestDay) awards.push({ ico: '🚀', label: `Dzień życia · ${dayNice(S.timeline.days[L.bestDay.day].key)}`, who: realNames([L.bestDay.user]), val: signed(L.bestDay.pts), mine: L.bestDay.user === me.id });
+  if (L.chatty) awards.push({ ico: '💬', label: 'Król czatu · wiadomości', who: realNames(L.chatty.users), val: String(L.chatty.n), mine: mine(L.chatty.users) });
+  if (L.unlucky) awards.push({ ico: '🍀', label: 'Pechowiec · przegrane kapitana', who: realNames([L.unlucky.user]), val: `${L.unlucky.losses}×`, mine: L.unlucky.user === me.id });
+  const counts = ranked.map(s => [s.id, (S.cards?.[s.id] || []).length]), most = Math.max(0, ...counts.map(c => c[1]));
+  if (most > 0) { const ids = counts.filter(c => c[1] === most).map(c => c[0]); awards.push({ ico: '🃏', label: 'Kolekcjoner · karty specjalne', who: realNames(ids), val: String(most), mine: mine(ids) }); }
+  const rx = {};
+  for (const r of S.reactions) rx[r.e] = (rx[r.e] || 0) + 1;
+  const topRx = Object.entries(rx).sort((a, b) => b[1] - a[1])[0];
+  if (topRx && !EMOTES[topRx[0]]) awards.push({ ico: topRx[0], label: 'Reakcja sezonu', who: `${topRx[1]} ${plural(topRx[1], 'raz', 'razy', 'razy')}`, val: '', mine: false });
+  const win = t => { const w = S.timeline.windows.find(x => x.id === t.window); return !w ? 'okno transferowe' : w.after <= 4 ? `okno po ${w.after}. rundzie` : `okno po: ${S.rounds[w.after].name}`; };
+  return {
+    me, my, n: ranked.length, season, last, lead, gap,
+    tone: ['gold', 'silver', 'bronze'][me.rank - 1] || 'plain',
+    place: me.rank === 1 ? (S.wrap.ready ? 'Mistrz ligi' : 'Lider ligi') : me.rank === 2 ? 'Wicemistrz ligi' : me.rank === 3 ? 'Podium' : last ? 'Czerwona latarnia' : 'Twoje miejsce',
+    ranks: ser.rank, others: ranked.filter(s => s.id !== me.id).map(s => seriesOf(s.id).rank),
+    days: S.timeline.days.length, done: S.matches.filter(m => m.done).length,
+    won: st.won, played: st.played, dayPts: ser.pts, best: bestI < 0 ? null : { pts: ser.pts[bestI], i: bestI, key: S.timeline.days[bestI].key },
+    mvp: my.mvp && P(my.mvp.pid) ? { ...my.mvp, p: P(my.mvp.pid) } : null,
+    win, cards, top, byRar: [0, 1, 2, 3].map(r => cards.filter(c => cardRarity(c) === r).length), uniq: cards.filter(cardUnique).length,
+    badges, badgesOf: S.badgeDefs.length, podium: ranked.slice(0, 3), awards, messages: L.messages, reactions: S.reactions.length,
+  };
 }
-function wrapSlides() {
-  const w = S.wrap, my = w.me, L = w.league;
-  const me = S.standings.find(s => s.id === S.me.id);
-  const n = S.standings.length, first = S.standings[0], second = S.standings.find(s => s.id !== me.id);
-  const gap = me.rank === 1 ? (second ? `Przewaga nad ${esc(second.name)}: <b>${signed(me.total - second.total)}</b>` : 'Jedyny gracz w lidze')
-    : `Do zwycięzcy (${esc(first.name)}) zabrakło <b>${fmtPts(first.total - me.total)}</b> pkt`;
-  const s1 = `<div class="kicker">Twój turniej</div><div class="big">${me.rank}.<small>z ${n}</small></div>
-    <div><div style="font-size:22px;font-weight:700">${fmtPts(me.total)} pkt</div><div class="muted">${gap}</div></div>
-    <div class="panel"><div class="tiny" style="margin-bottom:6px">Miejsce po każdym dniu</div>${rankSteps(seriesOf(me.id).rank, n) || '<span class="muted small">Za mało dni meczowych.</span>'}</div>
-    <div class="tiles">${[[my.players, 'zawodników w składach'], [my.transfers, 'transferów'], [my.n180, '× 180 Twoich']].map(([v, l]) => `<div class="tile"><div class="tile-n">${v}</div><div class="small muted">${l}</div></div>`).join('')}</div>`;
-  const tr = (t, good) => t ? `<div class="panel"><div class="tiny">${good ? 'Najlepszy transfer' : 'Najgorszy transfer'}</div>
-      <div style="font-weight:700;margin-top:2px">${esc(shortName(t.in))} <span class="muted">za</span> ${t.out ? esc(shortName(t.out)) : '—'}</div>
-      <div class="small muted">${esc(shortName(t.in))}: <b style="color:#fff">${signed(t.inPts)}</b> · ${t.out ? `${esc(shortName(t.out))} po odejściu: <b style="color:#fff">${signed(t.outPts)}</b>` : ''} <span class="muted">(do kolejnego okna)</span></div></div>` : '';
-  const s2 = `<div class="kicker">Twoje decyzje</div><h2>Co zagrało, a co nie</h2>
-    ${my.mvp ? `<div class="panel row" style="gap:12px">${face(P(my.mvp.pid))}<div class="grow"><div class="tiny">MVP Twojego składu</div><div style="font-weight:800;font-size:18px">${esc(P(my.mvp.pid).name)}</div>
-      <div class="small muted">${signed(my.mvp.pts)} pkt z mnożnikami · ${my.mvp.cap}× kapitan · ${my.mvp.share}% Twoich punktów</div></div></div>` : '<div class="panel muted">Brak punktów zawodników.</div>'}
-    ${tr(my.bestTransfer, true)}${tr(my.worstTransfer, false)}${!my.bestTransfer ? '<div class="panel small muted">Bez transferów w oknach.</div>' : ''}
-    <div class="panel"><div class="tiny">Celność kapitana</div><div style="font-size:22px;font-weight:800">${my.capHits} <span class="muted" style="font-size:15px;font-weight:500">z ${my.capRounds} ${my.capRounds === 1 ? 'rundy' : 'rund'}</span></div>
-      <div class="small muted">kapitan był Twoim najlepszym zawodnikiem rundy${my.capMissed > 0 ? ` · z zawsze idealnym kapitanem miałbyś <b style="color:#fff">+${fmtPts(my.capMissed)}</b> pkt` : ' · lepiej się nie dało'}</div></div>`;
-  const counts = {};
-  for (const r of S.reactions) counts[r.e] = (counts[r.e] || 0) + 1;
-  const topRx = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-  const award = (ico, title, who, sub) => `<div class="award"><span>${ico}</span><div class="grow"><div class="tiny">${title}</div><div style="font-weight:700">${who}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div></div>`;
-  const s3 = `<div class="kicker">Liga · nagrody sezonu</div><div class="panel" style="padding:4px 14px">
-      ${award('🏆', 'Mistrz ligi', esc(unames(L.champion)), `${fmtPts(first.total)} pkt`)}
-      ${award('👁', 'Najlepszy typ', L.visionary ? esc(unames(L.visionary.users)) : 'nikt', L.visionary ? `typ na mistrza: +${L.visionary.pts} pkt` : 'żaden typ nie doszedł do półfinału')}
-      ${L.bestDay ? award('🚀', 'Dzień życia', esc(uname(L.bestDay.user)), `${signed(L.bestDay.pts)} pkt · ${dayShort(S.timeline.days[L.bestDay.day].key)}`) : ''}
-      ${award('💬', 'Król czatu', L.chatty ? esc(unames(L.chatty.users)) : 'cisza', L.chatty ? `${L.chatty.n} wiadomości` : '')}
-      ${L.unlucky ? award('🍀', 'Pechowiec', esc(uname(L.unlucky.user)), `${L.unlucky.losses}× przegrany mecz kapitana · ${signed(L.unlucky.neg)} pkt z ujemnych kapitanów`) : ''}
-      ${topRx ? award(emo(topRx[0]), 'Reakcja sezonu', `${topRx[1]}×`, '') : ''}</div>
-    <div class="center muted small">${L.messages} wiadomości · ${S.reactions.length} reakcji</div>
-    <div class="grid2"><button class="btn ghost" data-act="wrap-restart">Od początku</button><button class="btn" data-act="wrap-share">Udostępnij</button></div>`;
-  return [s1, s2, s3];
+/** The slides in order; one that has nothing to tell (no points, no captain) is left out. `share`: it has no names of the others. */
+function wrapList(D) {
+  return [
+    { id: 'cover', tone: 'cover', share: true, alt: `Podsumowanie turnieju: ${D.me.name}` },
+    { id: 'rank', tone: D.tone, share: true, alt: `${D.me.rank}. miejsce z ${D.n}, ${fmtPts(D.me.total)} pkt` },
+    { id: 'nums', tone: 'day', share: true, alt: `${D.my.n180} razy 180, ${D.won} z ${D.played} wygranych meczów` },
+    D.mvp && { id: 'mvp', tone: 'fish', share: true, alt: `MVP składu: ${D.mvp.p.name}, ${signed(D.mvp.pts)} pkt` },
+    D.my.capRounds > 0 && { id: 'cap', tone: 'cap', share: true, alt: `Kapitan trafiony w ${D.my.capHits} z ${D.my.capRounds} rund` },
+    { id: 'tr', tone: 'tr', share: true, alt: `Transfery: ${D.my.transfers}, bilans ${signed(D.my.trNet)} pkt` },
+    { id: 'style', tone: 'killer', share: true, alt: `Styl gry: ${WRAP_STYLES[D.my.style.id].name.join(' ')}` },
+    { id: 'cards', tone: 'nine', share: true, alt: `Kolekcja: ${D.cards.length} kart specjalnych, ${D.badges.length} odznak` },
+    { id: 'awards', tone: 'leader', share: false, alt: 'Nagrody ligi' },
+    { id: 'end', tone: 'season', share: false, alt: 'Twoja karta sezonu' },
+  ].filter(Boolean);
 }
+
+// Pictures the canvas needs (avatars, players' photos), loaded once per state; the slides are redrawn when they arrive.
+let wrapAssets = null;       // { key, D, pics: { src: Image | null }, cv: { slide id: canvas }, ready }
+const wrapPic = src => (src && wrapAssets?.pics[src]) || null;
+function wrapLoad() {
+  const key = `${S.rev}|${S.me.id}|${S.wrap.ready}|${S.standings.length}`;
+  if (wrapAssets && wrapAssets.key === key) return wrapAssets;
+  const D = wrapData(), A = wrapAssets = { key, D, pics: {}, cv: {}, ready: null };
+  const want = new Map();
+  for (const u of [D.me, ...D.podium]) { const a = avatarSrc(u.avatar); if (a) want.set(a[0], a[1]); }
+  const tr = [D.my.bestTransfer, D.my.worstTransfer].filter(Boolean).flatMap(t => [t.in, t.out]);
+  for (const pid of [D.mvp?.pid, ...tr]) { const p = pid && P(pid); if (p?.img) want.set(p.img, true); }
+  for (const pid of [D.mvp?.pid, ...D.top.map(c => c.pid), D.season?.pid]) { const p = pid && P(pid); if (p?.img) want.set(bigPhoto(p.img), true); }
+  const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
+  A.ready = Promise.all([...fonts, ...[...want].map(([src, cors]) => loadPic(src, cors).then(im => { A.pics[src] = im; }))]).then(() => { A.cv = {}; if (wrapAssets === A) wrapPaint(); });
+  return A;
+}
+
+/** A dartboard in thin lines (the pattern behind every slide). */
+function drawBoard(ctx, cx, cy, R, color) {
+  const ang = i => ((i * 18 - 9 - 90) * Math.PI) / 180;
+  ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = ctx.fillStyle = color; ctx.globalAlpha = .2; ctx.lineWidth = 1;
+  [.057, .127, .507, .572, .867, .933].forEach(r => { ctx.beginPath(); ctx.arc(0, 0, r * R, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.lineWidth = .8;
+  for (let i = 0; i < 20; i++) { const a = ang(i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * .13 * R, Math.sin(a) * .13 * R); ctx.lineTo(Math.cos(a) * .93 * R, Math.sin(a) * .93 * R); ctx.stroke(); }
+  ctx.globalAlpha = .07;
+  for (let i = 0; i < 20; i += 2) for (const [r1, r2] of [[.507, .572], [.867, .933]]) { ctx.beginPath(); ctx.arc(0, 0, r2 * R, ang(i), ang(i + 1)); ctx.arc(0, 0, r1 * R, ang(i + 1), ang(i), true); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+/** A manager's avatar around a point: the "80", a picture, a text emote or an emoji. */
+function drawAvatar(ctx, a, cx, cy, as) {
+  const em = EMOTES[a], src = avatarSrc(a), pic = src && wrapPic(src[0]);
+  const put = (t, y, font, color) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.fillText(t, cx, y); };
+  ctx.save(); ctx.textBaseline = 'middle';
+  if (a === '80') put('80', cy, `italic 800 ${as * .82}px ${FONT_UI}`, '#ff4b4b');
+  else if (pic && em.photo) { ctx.beginPath(); ctx.arc(cx, cy, as / 2, 0, Math.PI * 2); ctx.closePath(); ctx.clip(); ctx.drawImage(pic, cx - as / 2, cy - as / 2, as, as); }
+  else if (pic) { const k = Math.min(as / pic.width, as / pic.height); ctx.drawImage(pic, cx - (pic.width * k) / 2, cy - (pic.height * k) / 2, pic.width * k, pic.height * k); }
+  else if (em && em.text) {
+    ctx.beginPath(); ctx.roundRect(cx - as / 2, cy - as / 2, as, as, as * .22); ctx.fillStyle = em.cls === 't26' ? '#2a2f3a' : em.cls === 't170' ? '#0b4f8a' : '#b00020'; ctx.fill();
+    put(em.text, cy + as * .03, `900 ${as * .5}px Impact,'Arial Black',${FONT_UI}`, em.cls === 't26' ? '#aab4c8' : em.cls === 't170' ? '#ffffff' : '#ffe14d');
+  } else put(em ? '🎯' : a, cy + as * .06, `${as}px ${FONT_EMOJI}`, '#000');
+  ctx.restore();
+}
+/** The drawing tools of one slide: `ctx` is already scaled to the 360-wide box of height H. */
+function wrapKit(ctx, T, H = 640) {
+  const W = 360;
+  const sp = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
+  const g = {
+    ctx, T, W, H,
+    bc: (size, w = 800) => `${w} ${size}px ${FONT_BC}`, ui: (size, w = 400) => `${w} ${size}px ${FONT_UI}`,
+    text(t, x, y, font, color = '#f5f6f8', align = 'left', ls = 0) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; sp(ls); ctx.fillText(t, x, y); sp(0); },
+    width(t, font, ls = 0) { ctx.font = font; sp(ls); const w = ctx.measureText(t).width; sp(0); return w; },
+    /** The largest size up to `size` at which the text fits. */
+    fit(t, maxW, size, mk = g.bc, ls = 0, min = 9) { while (size > min && g.width(t, mk(size), ls) > maxW) size--; return size; },
+    cut(t, maxW, font) { if (g.width(t, font) <= maxW) return t; while (t.length > 1 && g.width(t + '…', font) > maxW) t = t.slice(0, -1); return t + '…'; },
+    /** A paragraph; gives the baseline of the line after it. */
+    para(t, x, y, maxW, lh, font, color = 'rgba(255,255,255,.8)') {
+      let line = '';
+      for (const w of t.split(' ')) { const next = line ? `${line} ${w}` : w; if (line && g.width(next, font) > maxW) { g.text(line, x, y, font, color); y += lh; line = w; } else line = next; }
+      if (line) { g.text(line, x, y, font, color); y += lh; }
+      return y;
+    },
+    rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); },
+    panel(x, y, w, h, edge) { g.rrect(x, y, w, h, 16); ctx.fillStyle = 'rgba(8,10,13,.62)'; ctx.fill(); ctx.strokeStyle = edge || 'rgba(255,255,255,.09)'; ctx.lineWidth = edge ? 1.5 : 1; ctx.stroke(); },
+    label(t, x, y, color = '#b4bcc6', align = 'left') { g.text(t.toUpperCase(), x, y, g.ui(9.5, 700), color, align, .8); },
+    kick(t, y = 80, x = 24, align = 'left') { g.text(t.toUpperCase(), x, y, g.bc(14, 700), T.ink, align, 2.5); },
+    /** Three numbers with labels side by side in a panel. */
+    three(y, cells) { g.panel(24, y, 312, 74); cells.forEach(([v, l], i) => { const x = [40, 150, 246][i]; g.text(v, x, y + 38, g.bc(30), '#f5f6f8'); g.label(l, x, y + 56); }); },
+    bg(bx, by) {
+      const b = ctx.createLinearGradient(W * .35, 0, W * .65, H); b.addColorStop(0, T.base[0]); b.addColorStop(.55, T.base[1]); b.addColorStop(1, T.base[2]);
+      ctx.fillStyle = b; ctx.fillRect(0, 0, W, H);
+      for (const [cx, cy, rx, ry, c] of [[W * .85, 0, W * .95, H * .6, T.a1], [0, H, W * .85, H * .55, T.a2]]) {
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const r = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); r.addColorStop(0, c); r.addColorStop(.7, clear); ctx.fillStyle = r; ctx.fillRect(-W, -H * 2, W * 2, H * 4); ctx.restore();
+      }
+      drawBoard(ctx, bx, by, 280, T.ink);
+      ctx.textBaseline = 'alphabetic';
+      g.text('FANTASY DART · MŚ 2026/27', 24, H === 640 ? 39 : 34, g.bc(12, 700), 'rgba(255,255,255,.72)', 'left', 2.4);
+      g.text('nierobie.pl/fantasy-dart', W / 2, H - 16, g.ui(10.5), 'rgba(255,255,255,.55)', 'center', .6);
+    },
+    /** A player's photo in a circle (initials when there is none). */
+    face(pid, cx, cy, r, dim) {
+      const p = P(pid), pic = p && wrapPic(p.img);
+      ctx.save(); if (dim) ctx.globalAlpha = .55;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1b1f26'; ctx.fill(); ctx.clip();
+      if (pic) { const k = Math.max((2 * r) / pic.width, (2 * r) / pic.height), w = pic.width * k, h = pic.height * k; ctx.drawImage(pic, cx - w / 2, cy - r - (h - 2 * r) * .15, w, h); }
+      else if (p) g.text(initials(p.name), cx, cy + r * .3, g.ui(r * .8, 700), '#8b929c', 'center');
+      ctx.restore();
+    },
+    /** The big place with "miejsce z N" and the points next to it. */
+    place(D, size, y) {
+      const t = `${D.me.rank}.`; let s = size; while (s > 90 && g.width(t, g.bc(s)) > 170) s -= 10;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; g.text(t, 20, y, g.bc(s), T.ink); ctx.restore();
+      const x = 32 + g.width(t, g.bc(s));
+      g.text(`MIEJSCE Z ${D.n}`, x, y - 40, g.bc(20, 700), '#f5f6f8', 'left', 2.4);
+      g.text(`${fmtPts(D.me.total)} PKT`, x, y - 2, g.bc(g.fit(`${fmtPts(D.me.total)} PKT`, 336 - x, 40)), '#fff');
+    },
+    /** One's place after every match day on top of everybody else's. */
+    chart(D, x0, y0, w, h) {
+      const days = D.ranks.length;
+      if (days < 2) { g.text('Za mało dni meczowych na wykres.', x0, y0 + h / 2, g.ui(12), 'rgba(255,255,255,.6)'); return; }
+      const x = i => x0 + (i * (w - 30)) / (days - 1), y = r => y0 + 6 + ((r - 1) / Math.max(1, S.standings.length - 1)) * (h - 12);
+      const line = rs => { ctx.beginPath(); rs.forEach((r, i) => ctx[i ? 'lineTo' : 'moveTo'](x(i), y(r))); ctx.stroke(); };
+      ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.setLineDash([2, 4]); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y(1)); ctx.lineTo(x(days - 1), y(1)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.5; D.others.forEach(line);
+      ctx.strokeStyle = T.ink; ctx.lineWidth = 3.5; line(D.ranks);
+      D.ranks.forEach((r, i) => { if (r === 1) { ctx.beginPath(); ctx.arc(x(i), y(1), 4.5, 0, Math.PI * 2); ctx.fillStyle = '#ffd772'; ctx.fill(); ctx.strokeStyle = '#0b0d10'; ctx.lineWidth = 1.5; ctx.stroke(); } });
+      const lr = D.ranks[days - 1];
+      ctx.beginPath(); ctx.arc(x(days - 1), y(lr), 6, 0, Math.PI * 2); ctx.fillStyle = T.ink; ctx.fill(); ctx.strokeStyle = '#0b0d10'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+      g.text(`${lr}.`, x(days - 1) + 11, y(lr) + 6, g.bc(18), T.ink);
+    },
+    /** A fantasy card with its middle at a point, `w` wide, turned by `deg`. */
+    card(ev, cx, cy, w, deg = 0) {
+      const M = cardModel(D0.me, ev), k = w / 260, av = avatarSrc(M.avatar), hp = M.sp && M.sp.hero && P(M.sp.hero);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate((deg * Math.PI) / 180); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+      drawCard(ctx, M, -w / 2, -(392 * k) / 2, k, { av: av && EMOTES[M.avatar].photo ? wrapPic(av[0]) : null, hero: hp ? wrapPic(bigPhoto(hp.img)) : null });
+      ctx.restore(); ctx.textBaseline = 'alphabetic';
+    },
+  };
+  let D0 = null;
+  g.use = D => { D0 = D; return g; };
+  return g;
+}
+
+const WRAP_DRAW = {
+  cover(g, D) {
+    const { ctx, T } = g;
+    g.bg(281, 166);
+    ctx.beginPath(); ctx.arc(66, 250, 42, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,10,13,.62)'; ctx.fill(); ctx.strokeStyle = T.ink; ctx.lineWidth = 2; ctx.stroke();
+    drawAvatar(ctx, D.me.avatar, 66, 250, 46);
+    g.kick(`${g.cut(D.me.name, 190, g.bc(14, 700))} · podsumowanie`, 316);
+    g.text('TWÓJ', 22, 380, g.bc(76)); g.text('TURNIEJ', 22, 445, g.bc(76)); g.text('2026/27', 22, 510, g.bc(76), T.ink);
+    g.three(528, [[String(D.days), 'dni gry'], [String(D.done), plural(D.done, 'mecz', 'mecze', 'meczów')], [String(D.n), plural(D.n, 'manager', 'managerów', 'managerów')]]);
+  },
+  rank(g, D) {
+    g.bg(72, 140); g.kick(D.place);
+    g.place(D, 210, 250);
+    const lead = D.lead ? `Na 1. miejscu: ${D.lead} ${plural(D.lead, 'dzień meczowy', 'dni meczowe', 'dni meczowych')}.` : D.ranks.length ? `Najwyżej: ${Math.min(...D.ranks)}. miejsce.` : '';
+    g.para(`${D.gap} ${lead}`.trim(), 24, 288, 312, 20, g.ui(14));
+    g.panel(24, 420, 312, 174); g.label('Miejsce po każdym dniu meczowym', 38, 442); g.chart(D, 38, 454, 284, 128);
+  },
+  nums(g, D) {
+    const { ctx, T } = g;
+    g.bg(324, 192); g.kick('Twój turniej w liczbach');
+    g.text(`${D.my.n180} ${plural(D.my.n180, 'RAZ', 'RAZY', 'RAZY')}`, 24, 128, g.bc(42)); g.text('STO OSIEMDZIESIĄT', 24, 168, g.bc(42), T.ink);
+    g.text('Tyle maksów rzucili Twoi zawodnicy.', 24, 194, g.ui(14), 'rgba(255,255,255,.8)');
+    const y = D.best ? 344 : 524;
+    for (const [i, v, small, l] of [[0, String(D.won), `/${D.played}`, 'wygrane mecze'], [1, String(D.my.players), '', 'zawodników']]) {
+      const x = 24 + i * 161; g.panel(x, y, 151, 70); g.text(v, x + 14, y + 44, g.bc(44));
+      if (small) g.text(small, x + 16 + g.width(v, g.bc(44)), y + 44, g.bc(20, 700), 'rgba(255,255,255,.6)');
+      g.label(l, x + 14, y + 60);
+    }
+    if (!D.best) return;
+    g.panel(24, 424, 312, 170); g.label(`Najlepszy dzień · ${dayNice(D.best.key)}`, 38, 448); g.text(signed(D.best.pts), 322, 454, g.bc(30), T.ink, 'right');
+    const top = Math.max(1, ...D.dayPts), n = D.dayPts.length, bw = (284 - (n - 1) * 4) / n;
+    D.dayPts.forEach((v, i) => { const h = Math.max(2, (Math.max(0, v) / top) * 108); g.rrect(38 + i * (bw + 4), 582 - h, bw, h, [3, 3, 0, 0]); ctx.fillStyle = i === D.best.i ? T.ink : 'rgba(255,255,255,.22)'; ctx.fill(); });
+  },
+  mvp(g, D) {
+    const { ctx, T } = g, m = D.mvp, pic = wrapPic(bigPhoto(m.p.img || '')) || wrapPic(m.p.img);
+    g.bg(252, 192);
+    if (pic) {
+      // the photo: covers the upper right, tinted with the slide's colour, fading out to the left and at both ends
+      const PW = 330, PH = 400, k = 3, oc = document.createElement('canvas'); oc.width = PW * k; oc.height = PH * k;
+      const o = oc.getContext('2d'); o.scale(k, k);
+      const sc = Math.max(PW / pic.width, PH / pic.height), w = pic.width * sc; o.imageSmoothingQuality = 'high'; o.drawImage(pic, (PW - w) / 2, 0, w, pic.height * sc);
+      o.globalCompositeOperation = 'color'; o.globalAlpha = .45; o.fillStyle = T.base[1]; o.fillRect(0, 0, PW, PH); o.globalCompositeOperation = 'destination-in'; o.globalAlpha = 1;
+      const mv = o.createLinearGradient(0, 0, 0, PH); mv.addColorStop(0, clear); mv.addColorStop(.12, '#000'); mv.addColorStop(.6, '#000'); mv.addColorStop(.96, clear); mv.addColorStop(1, clear);
+      const mh = o.createLinearGradient(0, 0, PW, 0); mh.addColorStop(0, clear); mh.addColorStop(.3, '#000');
+      for (const mk of [mv, mh]) { o.fillStyle = mk; o.fillRect(0, 0, PW, PH); }
+      ctx.drawImage(oc, 60, 60, PW, PH);
+    }
+    g.kick('MVP Twojego składu');
+    const big = signed(m.pts); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; g.text(big, 20, 372, g.bc(g.fit(big, 320, 150)), T.ink); ctx.restore();
+    g.text('PUNKTÓW Z MNOŻNIKAMI', 24, 394, g.ui(11, 700), T.ink, 'left', .9);
+    const words = m.p.name.toUpperCase().split(' '), lines = words.length > 1 ? [words[0], words.slice(1).join(' ')] : words;
+    lines.forEach((t, i) => g.text(t, 24, (lines.length > 1 ? 448 : 486) + i * 48, g.bc(g.fit(t, 312, 52))));
+    g.three(520, [[`${m.share}%`, 'Twoich punktów'], [`${m.cap}×`, 'kapitan'], [`${m.won}/${m.played}`, 'wygrane']]);
+  },
+  cap(g, D) {
+    const { ctx, T } = g, my = D.my;
+    g.bg(306, 115); g.kick('Opaska kapitana');
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; g.text(`${my.capHits}/${my.capRounds}`, 20, 230, g.bc(170), T.ink); ctx.restore();
+    const nose = my.capBetter === 0 ? 'Nikt w lidze nie miał lepszego nosa.' : `Lepszy nos: ${my.capBetter} ${plural(my.capBetter, 'manager', 'managerów', 'managerów')}.`;
+    g.para(`Tyle rund, w których kapitan był najlepszym zawodnikiem Twojego składu. ${nose}`, 24, 268, 312, 20, g.ui(14));
+    g.panel(24, 436, 312, 88);
+    const n = my.capList.length, step = 284 / n;
+    my.capList.forEach((c, i) => {
+      const cx = 38 + step * (i + .5);
+      ctx.beginPath(); ctx.arc(cx, 466, 17, 0, Math.PI * 2);
+      if (c.hit) { const gr = ctx.createLinearGradient(cx - 17, 449, cx + 17, 483); gr.addColorStop(0, '#fff1b8'); gr.addColorStop(1, '#e0a81f'); ctx.fillStyle = gr; ctx.fill(); g.text('C', cx, 472.5, g.bc(18), '#2a1c00', 'center'); }
+      else { ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.stroke(); g.text('×', cx, 472, g.bc(18), 'rgba(255,255,255,.45)', 'center'); }
+      g.text(ROUND_SHORT[c.round], cx, 498, g.ui(9, 700), 'rgba(255,255,255,.75)', 'center');
+      g.text(c.pid ? g.cut(shortName(c.pid), step - 3, g.ui(8.5)) : '–', cx, 510, g.ui(8.5), 'rgba(255,255,255,.6)', 'center');
+    });
+    g.panel(24, 534, 312, 60); g.label('Z idealnym kapitanem', 38, 568);
+    g.text(my.capMissed > 0 ? `+${fmtPts(my.capMissed)} pkt` : 'lepiej się nie dało', 322, my.capMissed > 0 ? 574 : 570, g.bc(my.capMissed > 0 ? 30 : 20), T.ink, 'right');
+  },
+  tr(g, D) {
+    const my = D.my, GOOD = '#6ee7b7', BAD = '#fca5a5';
+    g.bg(180, 51); g.kick('Okna transferowe');
+    if (!my.transfers) {
+      g.text('ZERO', 24, 128, g.bc(42)); g.text('TRANSFERÓW', 24, 168, g.bc(42), BAD);
+      g.para('Skład z pierwszego dnia dowiozłeś do samego końca. Okna transferowe otwierały się bez Ciebie.', 24, 198, 312, 20, g.ui(14));
+      g.panel(24, 534, 312, 60); g.label('Zawodników przez cały turniej', 38, 568); g.text(String(my.players), 322, 574, g.bc(30), '#f5f6f8', 'right');
+      return;
+    }
+    if (my.worstTransfer) { g.text('STRZAŁ', 24, 128, g.bc(42)); g.text('I', 24, 168, g.bc(42)); g.text('WTOPA', 24 + g.width('I ', g.bc(42)), 168, g.bc(42), BAD); }
+    else { g.text('JEDEN', 24, 128, g.bc(42)); g.text('TRANSFER', 24, 168, g.bc(42), GOOD); }
+    const row = (t, y, good) => {
+      const d = t.inPts - t.outPts, col = d >= 0 ? GOOD : BAD;
+      g.panel(24, y, 312, 102); g.label(`${good ? 'Najlepszy' : 'Najgorszy'} transfer`, 38, y + 22, good ? GOOD : BAD);
+      g.label(D.win(t), 322, y + 22, 'rgba(255,255,255,.5)', 'right');
+      if (t.out) g.face(t.out, 84, y + 56, 13, true);
+      g.face(t.in, 58, y + 52, 18);
+      const big = signed(d), bw = g.width(big, g.bc(40)), tw = 322 - bw - 12 - 110;
+      g.text(g.cut(shortName(t.in), tw, g.ui(15, 700)), 110, y + 50, g.ui(15, 700));
+      g.text(g.cut(t.out ? `za: ${shortName(t.out)}` : 'na wolne miejsce', tw, g.ui(13)), 110, y + 68, g.ui(13), '#b4bcc6');
+      g.text(big, 322, y + 66, g.bc(40), col, 'right');
+      g.text(g.cut(`${shortName(t.in)} ${signed(t.inPts)}${t.out ? ` · ${shortName(t.out)} po odejściu ${signed(t.outPts)}` : ''}`, 284, g.ui(11.5)), 38, y + 90, g.ui(11.5), '#b4bcc6');
+    };
+    if (my.worstTransfer) { row(my.bestTransfer, 318, true); row(my.worstTransfer, 430, false); } else row(my.bestTransfer, 430, true);
+    g.panel(24, 542, 312, 52); g.label(`Bilans ${my.transfers} ${plural(my.transfers, 'transferu', 'transferów', 'transferów')}`, 38, 572);
+    g.text(`${signed(my.trNet)} pkt`, 322, 578, g.bc(30), my.trNet >= 0 ? GOOD : BAD, 'right');
+  },
+  style(g, D) {
+    const { ctx } = g, st = D.my.style, def = WRAP_STYLES[st.id];
+    g.bg(50, 218); g.kick('Twój styl gry');
+    ctx.save(); ctx.translate(26, 176); ctx.rotate((-4 * Math.PI) / 180);
+    const sw = g.width('TYP MANAGERA', g.bc(13), 2.4); g.rrect(0, -17, sw + 22, 24, 6); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); g.text('TYP MANAGERA', 11, 0, g.bc(13), '#fff', 'left', 2.4); ctx.restore();
+    const lines = def.name.map(t => t.toUpperCase()), size = Math.min(78, ...lines.map(t => g.fit(t, 314, 78)));
+    lines.forEach((t, i) => g.text(t, 22, 258 + i * size * .86, g.bc(size)));
+    g.para(def.line, 24, 258 + (lines.length - 1) * size * .86 + 34, 312, 20, g.ui(14), 'rgba(255,255,255,.85)');
+    const best = st.top ? ', najwięcej w lidze' : '';
+    const pool = {
+      tr: [signed(st.trNet), `pkt bilansu transferów${st.id === 'sniper' ? best : ''}`], trn: [String(st.transfers), `${plural(st.transfers, 'transfer', 'transfery', 'transferów')} w oknach`],
+      cap: [`${st.capHits}/${st.capRounds}`, `rund z celnym kapitanem${st.id === 'captain' ? best : ''}`], players: [String(D.my.players), 'zawodników przez cały turniej'],
+      uniq: [String(st.uniq), `${plural(st.uniq, 'występ', 'występy', 'występów')} zawodnika tylko u Ciebie`], fav: [`${st.fav}%`, `punktów od faworytów${st.id === 'fav' ? best : ''}`],
+      dog: [`${st.dog}%`, `punktów od outsiderów${st.id === 'gambler' ? best : ''}`],
+    };
+    g.panel(24, 474, 312, 120);
+    def.proofs.forEach((k, i) => { const [v, t] = pool[k], y = 508 + i * 34; g.text(v, 38, y, g.bc(26), '#fff'); g.text(t, 110, y - 2, g.ui(g.fit(t, 212, 13, g.ui)), 'rgba(255,255,255,.85)'); });
+  },
+  cards(g, D) {
+    const { ctx, T } = g, n = D.cards.length;
+    g.bg(180, 282); g.kick('Twoja kolekcja');
+    const a = `${n} ${plural(n, 'KARTA', 'KARTY', 'KART')}`, b = D.uniq ? `${D.uniq} ${plural(D.uniq, 'UNIKAT', 'UNIKATY', 'UNIKATÓW')}` : n ? plural(n, 'SPECJALNA', 'SPECJALNE', 'SPECJALNYCH') : 'SPECJALNYCH';
+    g.text(a, 24, 124, g.bc(38)); g.text(D.uniq ? `· ${b}` : b, 24 + g.width(`${a} `, g.bc(38)), 124, g.bc(38), T.ink);
+    const [c0, c1, c2] = D.top;
+    if (c1) g.card(c1, 82, 300, 150, -11);
+    if (c2) g.card(c2, 278, 300, 150, 11);
+    g.card(c0 || null, 180, 284, 178);
+    let x = 24, y = 444;
+    [3, 2, 1, 0].filter(r => D.byRar[r]).forEach(r => {
+      const t = `${D.byRar[r]} ${plural(D.byRar[r], ...RAR_FORMS[r])}`.toUpperCase(), w = g.width(t, g.bc(12), 1.2) + 18;
+      if (x + w > 336) { x = 24; y += 30; }
+      const m = ctx.createLinearGradient(x, y, x + w * .6, y + w * .6); METALS[r].forEach((c, i, l) => m.addColorStop(i / (l.length - 1), c));
+      g.rrect(x, y, w, 24, 7); ctx.fillStyle = m; ctx.fill(); g.text(t, x + 9, y + 16.5, g.bc(12), '#15181d', 'left', 1.2); x += w + 6;
+    });
+    g.panel(24, 540, 312, 54); g.label(`Odznaki · ${D.badges.length} z ${D.badgesOf}`, 38, 571);
+    const tone = { gold: ['#fff1b8', '#e0a81f'], silver: ['#ffffff', '#9fb0c4'], bronze: ['#ffd9b8', '#b5713a'], joke: ['#ffb4b4', '#c0262d'] };
+    D.badges.slice(0, 6).reverse().forEach((d, i) => {
+      const cx = 309 - i * 30, gr = ctx.createLinearGradient(cx - 13, 554, cx + 13, 580); gr.addColorStop(0, tone[d.tier][0]); gr.addColorStop(1, tone[d.tier][1]);
+      ctx.beginPath(); ctx.arc(cx, 567, 13, 0, Math.PI * 2); ctx.fillStyle = gr; ctx.fill();
+      const txt = /^[\x20-\x7eĄ-ż★◎◆]+$/.test(d.glyph);
+      ctx.save(); ctx.textBaseline = 'middle'; g.text(d.glyph, cx, 567.5, txt ? g.bc(d.glyph.length > 2 ? 10 : 13) : `13px ${FONT_EMOJI}`, '#2a1c00', 'center'); ctx.restore();
+    });
+  },
+  awards(g, D) {
+    const { ctx, T } = g;
+    g.bg(180, 128); g.kick('Liga · nagrody sezonu');
+    // the podium: the second, the first, the third
+    const cols = [[1, 24, 94, 70, '#dfe6ee'], [0, 124, 112, 96, '#ffd772'], [2, 242, 94, 52, '#f0b184']];
+    for (const [i, x, w, h, tone] of cols) {
+      const u = D.podium[i]; if (!u) continue;
+      const top = 300 - h, cx = x + w / 2, mine = u.id === D.me.id;
+      g.panel(x, top, w, h, mine ? tone : null);
+      g.text(fmtPts(u.total), cx, top + (i ? 30 : 38), g.bc(i ? 26 : 32), tone, 'center');
+      g.text(i ? `${u.rank}. miejsce` : S.wrap.ready ? 'Mistrz ligi' : 'Lider', cx, top + (i ? 46 : 56), g.ui(10.5), '#b4bcc6', 'center');
+      g.text(g.cut(u.name, w + 8, g.ui(13, 700)), cx, top - 8, g.ui(13, 700), mine ? T.ink : '#f5f6f8', 'center');
+      drawAvatar(ctx, u.avatar, cx, top - 40, 28);
+      if (!i) { ctx.save(); ctx.translate(cx - 15, top - 82); ctx.scale(.68, .68); ctx.strokeStyle = '#ffd772'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(CROWN)); ctx.restore(); }
+    }
+    const rows = D.awards.slice(0, 6), y0 = 316;
+    rows.forEach((a, i) => {
+      const y = y0 + i * 45;
+      g.panel(24, y, 312, 40, a.mine ? T.ink : null);
+      ctx.save(); ctx.textBaseline = 'middle'; g.text(a.ico, 46, y + 21, `20px ${FONT_EMOJI}`, '#000', 'center'); ctx.restore();
+      const vw = a.val ? g.width(a.val, g.bc(20)) + 14 : 0;
+      g.label(g.cut(a.label, 254 - vw, g.ui(9.5, 700)), 66, y + 16);
+      g.text(g.cut(a.who, 254 - vw, g.ui(13.5, 700)), 66, y + 31, g.ui(13.5, 700));
+      if (a.val) g.text(a.val, 322, y + 27, g.bc(20), T.ink, 'right');
+    });
+    if (rows.length < 6) g.text(`${fmtPts(D.messages)} wiadomości · ${fmtPts(D.reactions)} reakcji`, 180, 590, g.ui(12), 'rgba(255,255,255,.7)', 'center');
+  },
+  end(g, D) {
+    g.bg(180, 282); g.kick(D.season ? 'Twoja karta sezonu' : 'Twoja karta', 80, 180, 'center');
+  },
+};
+/** A slide as a 1080 x 1920 canvas (kept until the state or the pictures change). */
+function wrapCanvas(id) {
+  const A = wrapLoad();
+  if (A.cv[id]) return A.cv[id];
+  const sl = wrapList(A.D).find(s => s.id === id), cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+  const ctx = cv.getContext('2d'); ctx.scale(3, 3);
+  WRAP_DRAW[id](wrapKit(ctx, WRAP_TONES[sl.tone]).use(A.D), A.D);
+  return (A.cv[id] = cv);
+}
+/** The season on one picture: the place, the way to it, the MVP, the captain, the 180s, the style and the season card. Only one's own name. */
+function wrapPoster(fmt) {
+  const A = wrapLoad(), D = A.D, post = fmt === 'post', H = post ? 450 : 640, T = WRAP_TONES.season;
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = H * 3;
+  const ctx = cv.getContext('2d'); ctx.scale(3, 3);
+  const g = wrapKit(ctx, T, H).use(D), my = D.my;
+  g.bg(288, post ? 90 : 128);
+  const hy = post ? 72 : 84;
+  drawAvatar(ctx, D.me.avatar, 35, hy, 20); g.kick(`${g.cut(D.me.name, 170, g.bc(14, 700))} · sezon 2026/27`, hy + 5, 54);
+  g.place(D, post ? 112 : 170, post ? 166 : 232);
+  if (!post) { g.panel(24, 252, 312, 110); g.label('Miejsce po każdym dniu meczowym', 38, 272); g.chart(D, 38, 280, 284, 72); }
+  let y = post ? 184 : 384;
+  if (D.mvp) {
+    g.panel(24, y, 312, 52); g.face(D.mvp.pid, 57, y + 26, 18); g.label('MVP składu', 86, y + 21);
+    const pts = signed(D.mvp.pts), pw = g.width(pts, g.bc(32));
+    g.text(g.cut(D.mvp.p.name, 322 - pw - 96, g.ui(14, 700)), 86, y + 39, g.ui(14, 700)); g.text(pts, 322, y + 37, g.bc(32), T.ink, 'right');
+  }
+  y += 60;
+  const th = post ? 62 : 68;
+  for (const [i, v, small, l] of [[0, my.capRounds ? String(my.capHits) : '–', my.capRounds ? `/${my.capRounds}` : '', 'kapitan'], [1, String(my.n180), '', 'razy 180']]) {
+    const x = 24 + i * 97; g.panel(x, y, 89, th); g.text(v, x + 11, y + 34, g.bc(32));
+    if (small) g.text(small, x + 13 + g.width(v, g.bc(32)), y + 34, g.bc(17, 700), 'rgba(255,255,255,.6)');
+    g.label(l, x + 11, y + th - 13);
+  }
+  const sy = y + th + 8, sh = post ? 62 : 74, name = WRAP_STYLES[my.style.id].name.join(' ').toUpperCase();
+  g.panel(24, sy, 186, sh); g.label('Styl gry', 35, sy + 22); g.text(name, 35, sy + sh - 16, g.bc(g.fit(name, 164, 22)), T.ink);
+  g.card(D.season, 278, y + (th + 8 + sh) / 2, post ? 92 : 104, 5);
+  return cv;
+}
+/** After every render: the slide on the screen, and the season card of the last slide at the size of the box. */
+function wrapPaint() {
+  const cv = $('#wrap-cv');
+  if (!cv || !S?.wrap?.me) return;
+  cv.getContext('2d').drawImage(wrapCanvas(cv.dataset.id), 0, 0);
+  const z = $('#wrap-zoom'), box = $('#wrap-box');
+  if (z && box) z.style.zoom = ((box.clientHeight * .58) / 296).toFixed(3);
+}
+window.addEventListener('resize', wrapPaint);
 function wrapSheet(sh) {
-  if (!S.wrap.me) return '';
-  const i = sh.slide || 0;
-  return `<div class="story" style="background:${STORY_BG[i]}">
-    <div class="story-bars">${[0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
-    <button class="story-x" data-act="close" aria-label="Zamknij">×</button>
-    <button class="story-tap prev" data-act="wrap-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="wrap-nav" data-id="1" aria-label="Następny slajd"></button>
-    <div class="story-body">${!S.wrap.ready ? '<div class="tiny" style="color:var(--gold)">Podgląd admina — dane niepełne</div>' : ''}${wrapSlides()[i]}</div></div>`;
+  const me = userById(S.me.id);
+  if (!S.wrap.me || !me?.hasSquad) return '';
+  const D = wrapLoad().D, list = wrapList(D), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
+  const fresh = wrapSheet.shown !== i; wrapSheet.shown = i;
+  const was = ui.cardIn; ui.cardIn = false;
+  const end = sl.id === 'end' ? `<div class="story-card${fresh ? ' in' : ''}"><div id="wrap-zoom">${fifaCard(me, D.season)}</div></div>
+      <div class="story-end"><button class="btn ghost" data-act="wrap-restart">Od początku</button><button class="btn" data-act="wrap-share" data-id="poster">Udostępnij plakat</button></div>` : '';
+  ui.cardIn = was;
+  return `<div class="story"><div class="story-box" id="wrap-box">
+      <canvas id="wrap-cv" class="story-cv${fresh ? ' in' : ''}" width="1080" height="1920" data-id="${sl.id}" role="img" aria-label="${esc(sl.alt)}"></canvas>
+      <button class="story-tap prev" data-act="wrap-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="wrap-nav" data-id="1" aria-label="Następny slajd"></button>
+      ${end}${sl.share ? `<button class="story-share" data-act="wrap-share" data-id="slide" aria-label="Udostępnij ten slajd" title="Udostępnij ten slajd">${SHARE_SVG}</button>` : ''}
+      <div class="story-bars">${list.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <button class="story-x" data-act="close" aria-label="Zamknij">×</button>
+      ${!S.wrap.ready ? '<div class="story-note">Podgląd admina — dane niepełne</div>' : ''}</div></div>`;
 }
+document.addEventListener('keydown', e => {
+  if (ui.sheet?.type !== 'wrap' || share) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') actions['wrap-nav'](e.key === 'ArrowRight' ? 1 : -1);
+});
 
 function viewSquad() {
   const st = S.me.status;
@@ -2539,28 +2954,45 @@ let share = null;            // the open "share the card" sheet: { uid, ev, fmt,
 /** A picture for the canvas; one from another site is asked for with CORS (else the canvas could not be saved), null when it does not load. */
 const loadPic = (src, cors) => new Promise(res => { const im = new Image(); if (cors) { im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; } im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 async function buildShare() {
-  const job = share, u = userById(job.uid);
+  const job = share, u = userById(job.kind === 'wrap' ? S.me.id : job.uid);
   if (!u) return;
+  const slug = u.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gracz';
+  const done = (blob, fmt, name) => {
+    if (share !== job || job.fmt !== fmt || !blob) return;
+    if (job.url) URL.revokeObjectURL(job.url);
+    job.url = URL.createObjectURL(blob); job.file = new File([blob], `${name}-${slug}.jpg`, { type: 'image/jpeg' });
+    renderShare();
+  };
+  if (job.kind === 'wrap') {
+    // the tournament wrap-up: one of its slides as it is, or the poster of the season
+    const fmt = job.fmt, what = job.what;
+    await wrapLoad().ready;
+    let blob = null;
+    try { blob = await new Promise(res => (what === 'slide' ? wrapCanvas(job.slide) : wrapPoster(fmt)).toBlob(res, 'image/jpeg', .92)); } catch {}
+    if (share === job && job.what === what && !blob) toast('Nie udało się narysować obrazka', true);
+    return job.what === what ? done(blob, fmt, 'podsumowanie') : undefined;
+  }
   const M = cardModel(u, job.ev), em = EMOTES[M.avatar];
   try { await Promise.all([document.fonts.load(`800 68px 'Barlow Condensed'`), document.fonts.load(`700 21px 'Barlow Condensed'`)]); } catch {}
   const heroImg = M.sp && M.sp.hero ? P(M.sp.hero).img : null;
   const [avPic, heroPic] = await Promise.all([em && em.photo ? loadPic(em.photo) : null, heroImg ? loadPic(bigPhoto(heroImg), true) : null]);
   const fmt = job.fmt, blob = await new Promise(res => composeShare(M, fmt, { av: avPic, hero: heroPic }).toBlob(res, 'image/jpeg', .92));
-  if (share !== job || job.fmt !== fmt || !blob) return;
-  if (job.url) URL.revokeObjectURL(job.url);
-  const slug = u.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gracz';
-  job.url = URL.createObjectURL(blob); job.file = new File([blob], `karta-${slug}.jpg`, { type: 'image/jpeg' });
-  renderShare();
+  done(blob, fmt, 'karta');
 }
 function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="Udostępnij kartę">
-    <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">Udostępnij kartę</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
-    <div class="seg">${SHARE_NAMES.map(([id, l]) => `<button data-act="share-fmt" data-id="${id}" aria-pressed="${share.fmt === id}">${l}</button>`).join('')}</div>
-    <div class="shr-prev">${share.file ? `<img src="${share.url}" alt="Podgląd obrazka z kartą">` : '<span class="small muted">Rysuję kartę…</span>'}</div>
-    <div class="small muted" style="text-align:center">${share.file ? `${esc(share.file.name)} · JPG ${SHARE_FMT[share.fmt][0]} × ${SHARE_FMT[share.fmt][1]}` : '&nbsp;'}</div>
+  const wrap = share.kind === 'wrap', title = wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
+  const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
+  const segs = !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
+    : (share.slide ? seg('share-what', [['slide', 'Ten slajd'], ['poster', 'Plakat sezonu']], share.what) : '') + (share.what === 'poster' ? seg('share-fmt', SHARE_NAMES.slice(0, 2), share.fmt) : '');
+  const size = wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
+  el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="${title}">
+    <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">${title}</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
+    ${segs}
+    <div class="shr-prev">${share.file ? `<img src="${share.url}" alt="Podgląd obrazka">` : '<span class="small muted">Rysuję obrazek…</span>'}</div>
+    <div class="small muted" style="text-align:center">${share.file ? `${esc(share.file.name)} · JPG ${size[0]} × ${size[1]}` : '&nbsp;'}</div>
     <div class="shr-acts">${canSend ? '<button class="btn" data-act="share-send">Wyślij…</button>' : ''}<button class="btn ${canSend ? 'ghost' : ''}" data-act="share-save" ${share.file ? '' : 'disabled'}>Zapisz JPG</button></div></div>`;
 }
 function closeShare() {
@@ -3059,16 +3491,12 @@ const actions = {
   'chart-hl': id => { ui.rankChart.hl = ui.rankChart.hl === Number(id) ? null : Number(id); render(); },
   recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
   'recap-day': id => { ui.sheet.day = Number(id); navReplace(); render(); },
-  wrap: () => { openSheet({ type: 'wrap', slide: 0 }); render(); },
-  'wrap-nav': id => { ui.sheet.slide = Math.max(0, Math.min(2, ui.sheet.slide + Number(id))); navReplace(); render(); },
+  wrap: () => { if (!userById(S.me.id)?.hasSquad) return toast('Podsumowanie jest dla graczy ze składem', true); wrapSheet.shown = -1; openSheet({ type: 'wrap', slide: 0 }); render(); },
+  'wrap-nav': id => { const n = wrapList(wrapLoad().D).length, to = Math.max(0, Math.min(n - 1, (ui.sheet.slide || 0) + Number(id))); if (to === ui.sheet.slide) return; ui.sheet.slide = to; navReplace(); render(); },
   'wrap-restart': () => { ui.sheet.slide = 0; navReplace(); render(); },
-  'wrap-share': async () => {
-    const me = S.standings.find(s => s.id === S.me.id);
-    const text = `Fantasy Dart MŚ 2026/27: ${me.rank}. miejsce na ${S.standings.length}, ${fmtPts(me.total)} pkt 🎯`;
-    const url = location.href.split('#')[0];
-    if (navigator.share) { try { await navigator.share({ title: 'Fantasy Dart', text, url }); } catch {} return; }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Skopiowano do schowka'); } catch { toast('Nie udało się skopiować', true); }
-  },
+  // from a slide: that slide as a picture (or the poster instead); from the last slide: the poster
+  'wrap-share': id => { share = { kind: 'wrap', what: id, slide: id === 'slide' ? $('#wrap-cv')?.dataset.id || null : null, fmt: 'story', url: null, file: null }; renderShare(); buildShare(); },
+  'share-what': id => { if (!share || share.what === id) return; share.what = id; share.fmt = 'story'; share.file = null; renderShare(); buildShare(); },
   // "101" opens a match; "101|57" also scrolls to comment 57 under it and flashes it.
   'goto-match': ref => {
     const [id, cid] = String(ref).split('|').map(Number);
