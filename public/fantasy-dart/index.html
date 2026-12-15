@@ -810,12 +810,13 @@
 <script>
 'use strict';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
-const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen', chatFilter: 'fd.chatFilter' };
+const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen', chatFilter: 'fd.chatFilter', rankHelp: 'fd.rankHelp' };
 
 let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
-const ui = { tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, rankSort: 'pts', auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
+// The ranking's legend (rankHelp) is open until its reader closes it; the choice is kept on the device.
+const ui = { rankHelp: localStorage.getItem('fd.rankHelp') !== '0', tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, rankSort: 'pts', auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1434,17 +1435,17 @@ function rankLegend(r, withMove) {
   const pip = (k, c) => `<i class="pip ${k}${c ? ' c' : ''}"></i>`;
   const pres = k => `<span class="lg-av"><i class="pres ${k}"></i></span>`;
   const rows = [
+    [`<span class="pips">${pip('w', true)}${pip('x', true)}</span>`, 'kapitan (punkty ×2)'],
+    ['<span class="pips"><i class="pip w v"></i><i class="pip x v"></i></span>', 'wicekapitan (punkty ×1,5)'],
     !r && ['<svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true" style="color:var(--muted)"><polyline points="4,4 12,9 19,7 26,12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="26" cy="12" r="2.6" fill="var(--accent)"/></svg>', 'miejsce dzień po dniu'],
     withMove && ['<span class="pos">▲</span><span class="neg">▼</span>', 'zmiana po ostatnim dniu'],
     [`<span class="pips">${pip('w')}${pip('l')}${pip('')}</span>`, `skład w ${r ? 'tej' : 'trwającej'} rundzie: wygrał, odpadł, jeszcze nie grał`],
     [`<span class="pips">${pip('x')}</span>`, 'nie gra w tej rundzie'],
-    [`<span class="pips">${pip('w', true)}${pip('x', true)}</span>`, 'kapitan (punkty ×2)'],
-    ['<span class="pips"><i class="pip w v"></i><i class="pip x v"></i></span>', 'wicekapitan (punkty ×1,5)'],
     ['<span><b>7</b>/10</span>', 'ilu już zagrało'],
     ['<span>śr. <b>10</b></span>', 'punkty na rozegrany mecz (bez typu na mistrza)'],
     [`<span class="row" style="gap:5px">${pres('on')}${pres('day')}${pres('off')}</span>`, 'online · w ciągu doby · dawniej'],
   ].filter(Boolean);
-  return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}</div>`;
+  return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}<button class="btn ghost sm" data-act="rank-help" style="grid-column:1/-1;justify-self:end">Zamknij</button></div>`;
 }
 function viewRank() {
   const r = ui.rankRound; // null = whole tournament
@@ -3658,7 +3659,7 @@ const actions = {
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
   rules: () => { ui.player = null; openSheet({ type: 'rules' }); render(); },
   'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; render(); },
-  'rank-help': () => { ui.rankHelp = !ui.rankHelp; render(); },
+  'rank-help': () => { ui.rankHelp = !ui.rankHelp; localStorage.setItem(LS.rankHelp, ui.rankHelp ? '1' : '0'); render(); },
   'user-tab': id => { ui.sheet.tab = id; navReplace(); render(); },
   'user-scope': id => { ui.sheet.scope = id ? Number(id) : null; navReplace(); render(); },
   player: ref => { const [pid, uid] = String(ref).split('|'); openPlayer(pid, Number(uid) || null); render(); },
