@@ -183,10 +183,10 @@ describe('cron and cards of the day', () => {
     const run = await queries(async () => { await worker.scheduled({ scheduledTime: Date.now() }, env, ctx); await settle(); });
     expect(claimed()).toContain('push:rem:lock:2026-12-12T10:00:00Z');
     expect(run.n).toBeLessThanOrEqual(8);   // rev, last_seen, any subscription, the claims; not the whole league
-    at('2026-12-14T09:00:00Z');   // the morning after: the day of 13 Dec is over
+    at('2026-12-14T17:00:00Z');   // every match of 13 Dec has its result (some came in the next morning)
     env.DB = new FakeD1(); dropL1(); f.seed(env.DB, Date.now()); sub();
     await worker.scheduled({ scheduledTime: Date.now() }, env, ctx); await settle();
-    expect(claimed().some(k => k.startsWith('push:daily:2026-12-13'))).toBe(true);
+    expect(claimed()).toContain('push:daily:2026-12-13');
   });
 
   it('a card is announced only by the instance that stored it', async () => {

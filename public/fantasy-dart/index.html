@@ -344,7 +344,6 @@
   .mc-vs { align-items: start; } .mc-side { align-items: flex-start; } .mc-side .face { width: 34px; height: 34px; } .mc-score { margin-top: 5px; }
   .mc-who { display: grid; gap: 4px; min-width: 0; } .mc-side.r .mc-who { justify-items: end; }
   .mc-meta { display: flex; align-items: center; gap: 6px; } .mc-meta .owners { padding-left: 5px; }
-  .mc-nobody { font-size: 11px; color: var(--muted); }
   .mc-rows { display: block; border-top: 1px solid var(--line); background: #101318; padding: 2px 0; }
   .mc-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 14px; font-size: 13.5px; line-height: 1.4; }
   .mc-row + .mc-row { padding-top: 0; }
@@ -1950,8 +1949,8 @@ function matchCommentsHtml(cs) {
     const n = pid ? `<b class="ellipsis ${w && w !== pid ? 'muted' : ''}">${esc(shortName(pid))}</b>` : '<span class="muted">do ustalenia</span>';
     const f = pid ? face(P(pid)) : '';
     const k = right ? 'p2' : 'p1', own = m.owners?.[k] || [], pts = m.done && own.length ? pchip(m.pts?.[k]?.total) : '';
-    const who = own.length ? ownerChips(own, 4) : '<span class="mc-nobody">nikt</span>';
-    const meta = pid ? `<span class="mc-meta">${right ? who + pts : pts + who}</span>` : '';
+    const who = ownerChips(own, 4);
+    const meta = pid && own.length ? `<span class="mc-meta">${right ? who + pts : pts + who}</span>` : '';
     const txt = `<span class="mc-who">${n}${meta}</span>`;
     return `<span class="mc-side ${right ? 'r' : ''}">${right ? txt + f : f + txt}</span>`;
   };
