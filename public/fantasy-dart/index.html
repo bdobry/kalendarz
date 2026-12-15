@@ -534,7 +534,7 @@
   @keyframes fc-sweep { from { background-position: 0 0, 120% 0; } to { background-position: 0 0, -20% 0; } }
   .fcard.in .fc-av { animation: fc-pop .5s .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
   @keyframes fc-pop { from { transform: scale(.4); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av, .fk-holo, .fk-spark, .fcard.champ::before, .fcard.r3::before, .fcard.r3 .fk-rar, .rv-flip, .rv-glow { animation: none !important; } .fcard { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fcard, .fcard.in, .fcard.in .fc-shine, .fcard.in .fc-av, .fk-holo, .fk-spark, .fcard.champ::before, .fcard.r3::before, .fcard.r3 .fk-rar { animation: none !important; } .fcard { transform: none; } }
   .fk-brand { position: absolute; left: 0; right: 0; top: 13px; text-align: center; font-size: 8.5px; font-weight: 600; line-height: 1; letter-spacing: .2em; color: rgba(255,255,255,.7); }
   .fk-top { display: flex; justify-content: space-between; align-items: flex-start; font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
   .fk-pts { display: flex; align-items: baseline; gap: 5px; color: var(--ink); line-height: .8; }
@@ -566,20 +566,71 @@
   .deck .fcard { touch-action: auto; transform: none; }
   .deck-dots { display: flex; justify-content: center; gap: 6px; } .deck-dots i { width: 7px; height: 7px; border-radius: 4px; background: #3a404a; transition: width .2s; } .deck-dots i.on { width: 18px; background: var(--text); }
   .fc-hero.flat { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-  /* A new special card: it lies face down, a tap turns it over. */
-  .rv { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: calc(28px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); background: rgba(6,8,10,.94); cursor: pointer; } .rv.in { animation: rv-in .25s ease-out; }
+  /* A new special card, opened like a pack: it is dealt face down and floats; a tap charges it (it shakes harder and harder, light breaks
+     through its back, the colour of the light tells the rarity: silver, gold, then holo, stepping up one by one), then it bursts:
+     a flash, a shockwave and sparks, the card spins round to its face and the rarity is stamped under it. */
+  .rv { position: fixed; inset: 0; z-index: 30; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: calc(28px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); background: radial-gradient(120% 70% at 50% 45%, #10141a, rgba(6,8,10,.97) 70%); cursor: pointer; --rc: #cfdcec; --ct: 900ms; } .rv.in { animation: rv-in .25s ease-out; }
   @keyframes rv-in { from { opacity: 0; } }
-  .rv-top { display: grid; gap: 4px; text-align: center; font-size: 13px; color: var(--muted); } .rv-top b { font: 800 26px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+  .rv-top { position: relative; z-index: 2; display: grid; gap: 4px; text-align: center; font-size: 13px; color: var(--muted); } .rv-top b { font: 800 26px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
   .rv-stage { position: relative; width: 196px; height: 296px; transform: scale(1.35); perspective: 900px; }
-  .rv-glow { position: absolute; inset: -70px; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0; transition: opacity .7s .35s; }
-  .rv-stage.open .rv-glow { opacity: 1; }
-  .rv-flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, 1.3, .4, 1); animation: rv-float 1.8s ease-in-out infinite alternate; }
+  .rv-stage > i { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+  .rv-rays { width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%; opacity: 0; scale: .5;
+    background: repeating-conic-gradient(from 0deg, var(--rc) 0 5deg, transparent 5deg 15deg, color-mix(in srgb, var(--rc) 55%, transparent) 15deg 17deg, transparent 17deg 30deg);
+    -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 100%); mask: radial-gradient(closest-side, #000 12%, transparent 100%);
+    animation: rv-rot 16s linear infinite; transition: opacity var(--ct) ease-in, scale var(--ct) ease-in; }
+  @keyframes rv-rot { to { rotate: 360deg; } }
+  .rv.charge .rv-rays { opacity: .35; scale: .85; } .rv.burst .rv-rays { opacity: .6; scale: 1; transition: opacity .3s, scale .9s cubic-bezier(.2, 1.4, .4, 1); animation-duration: 22s; }
+  .rv-aura { width: 300px; height: 380px; margin: -190px 0 0 -150px; border-radius: 50%; background: radial-gradient(closest-side, var(--rc), transparent); opacity: 0; transition: opacity var(--ct) ease-in; }
+  .rv.charge .rv-aura { opacity: .75; animation: rv-pulse .45s ease-in-out infinite alternate; } .rv.burst .rv-aura { opacity: .35; transition-duration: 1.2s; }
+  @keyframes rv-pulse { to { scale: 1.12; } }
+  .rv-glow { width: 340px; height: 440px; margin: -220px 0 0 -170px; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0; transition: opacity .7s .35s; }
+  .rv.burst .rv-glow { opacity: 1; }
+  .rv-ring { width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; border: 3px solid var(--rc); box-shadow: 0 0 18px var(--rc), inset 0 0 18px var(--rc); opacity: 0; animation: rv-ring .75s cubic-bezier(.1, .7, .3, 1) forwards; }
+  .rv-ring.big { border-width: 5px; animation-duration: 1s; --to: 4.2; }
+  @keyframes rv-ring { from { opacity: 1; transform: scale(.35); } to { opacity: 0; transform: scale(var(--to, 2.6)); } }
+  .rv-p { width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px var(--rc); opacity: 0; z-index: 3; }
+  .rv-p.l { width: calc(var(--s) * 5); height: 2px; margin: -1px 0 0 0; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff); }
+  .rv.burst .rv-p { animation: rv-p var(--t) var(--w) cubic-bezier(.05, .8, .3, 1) forwards; }
+  @keyframes rv-p { 0% { opacity: 1; transform: rotate(var(--a)) translateX(30px) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) translateY(30px) scale(.4); } }
+  .rv-dust { width: 8px; height: 8px; margin: -4px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 4px var(--rc)); opacity: 0; scale: var(--z); }
+  .rv.burst .rv-dust { animation: rv-dust 3.2s var(--w) ease-in-out infinite; }
+  @keyframes rv-dust { 0% { opacity: 0; transform: translate(var(--x), var(--y)); } 25%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) - 70px)) rotate(90deg); } }
+  .rv-deal { position: absolute; inset: 0; transform-style: preserve-3d; animation: rv-deal .7s cubic-bezier(.2, 1.25, .4, 1) backwards; }
+  @keyframes rv-deal { from { opacity: 0; transform: translateY(-70vh) rotate(-25deg) scale(.6); } 40% { opacity: 1; } }
+  .rv-flip { position: absolute; inset: 0; transform-style: preserve-3d; animation: rv-float 1.8s ease-in-out infinite alternate; }
   @keyframes rv-float { from { transform: translateY(-5px) rotateY(-9deg); } to { transform: translateY(5px) rotateY(9deg); } }
-  .rv-stage.open .rv-flip { transform: rotateY(180deg); animation: none; }
+  .rv.charge .rv-flip { animation: rv-shake var(--ct) linear forwards; }
+  @keyframes rv-shake { 0% { transform: none; } 4.2% { transform: translate(0.1px, -0.0px) rotate(0.0deg) scale(1.001); } 8.3% { transform: translate(-0.1px, 0.0px) rotate(-0.1deg) scale(1.002); } 12.5% { transform: translate(0.3px, -0.1px) rotate(0.2deg) scale(1.003); } 16.7% { transform: translate(-0.4px, 0.1px) rotate(-0.3deg) scale(1.005); } 20.8% { transform: translate(0.6px, -0.2px) rotate(0.5deg) scale(1.007); } 25.0% { transform: translate(-0.8px, 0.2px) rotate(-0.6deg) scale(1.009); } 29.2% { transform: translate(0.9px, -0.3px) rotate(0.8deg) scale(1.011); } 33.3% { transform: translate(-1.2px, 0.4px) rotate(-1.0deg) scale(1.013); } 37.5% { transform: translate(1.4px, -0.5px) rotate(1.1deg) scale(1.016); } 41.7% { transform: translate(-1.6px, 0.5px) rotate(-1.3deg) scale(1.019); } 45.8% { transform: translate(1.9px, -0.6px) rotate(1.6deg) scale(1.022); } 50.0% { transform: translate(-2.1px, 0.7px) rotate(-1.8deg) scale(1.025); } 54.2% { transform: translate(2.4px, -0.8px) rotate(2.0deg) scale(1.028); } 58.3% { transform: translate(-2.7px, 0.9px) rotate(-2.2deg) scale(1.031); } 62.5% { transform: translate(3.0px, -1.0px) rotate(2.5deg) scale(1.035); } 66.7% { transform: translate(-3.3px, 1.1px) rotate(-2.7deg) scale(1.038); } 70.8% { transform: translate(3.6px, -1.2px) rotate(3.0deg) scale(1.042); } 75.0% { transform: translate(-3.9px, 1.3px) rotate(-3.2deg) scale(1.045); } 79.2% { transform: translate(4.2px, -1.4px) rotate(3.5deg) scale(1.049); } 83.3% { transform: translate(-4.6px, 1.5px) rotate(-3.8deg) scale(1.053); } 87.5% { transform: translate(4.9px, -1.6px) rotate(4.1deg) scale(1.057); } 91.7% { transform: translate(-5.3px, 1.8px) rotate(-4.4deg) scale(1.061); } 95.8% { transform: translate(5.6px, -1.9px) rotate(4.7deg) scale(1.066); } 100% { transform: scale(1.08); } }
+  .rv.burst .rv-flip { animation: rv-spin 1.05s cubic-bezier(.15, .75, .25, 1) forwards, rv-hover 4s 1.05s ease-in-out infinite; }
+  @keyframes rv-spin { 0% { transform: scale(1.08) rotateY(0); } 35% { transform: scale(1.22) rotateY(300deg); } 100% { transform: scale(1) rotateY(540deg); } }
+  @keyframes rv-hover { 0%, 100% { transform: rotateY(540deg); } 25% { transform: translateY(-4px) rotateY(547deg) rotateX(2deg); } 75% { transform: translateY(4px) rotateY(533deg) rotateX(-2deg); } }
+  .rv.burst .rv-stage { animation: rv-thump .5s ease-out; }
+  @keyframes rv-thump { 0% { transform: scale(1.35); } 15% { transform: scale(1.45) translate(-5px, 3px); } 30% { transform: scale(1.4) translate(5px, -3px); } 50% { transform: scale(1.37) translate(-3px, 1px); } 70% { transform: scale(1.36) translate(2px, 0); } }
   .rv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .rv-front { transform: rotateY(180deg); }
   .rv .fcard { transform: none; cursor: pointer; }
-  .rv-logo { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; } .rv-logo b { font: 800 150px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: transparent; -webkit-text-stroke: 2.5px #77808c; } .rv-logo span { font: 700 13px/1 system-ui, sans-serif; letter-spacing: .3em; color: #77808c; }
-  .rv-hint { min-height: 84px; display: grid; gap: 10px; align-content: start; justify-items: center; text-align: center; font-size: 14px; color: var(--muted); } .rv-hint b { color: var(--text); font-size: 16px; }
+  .rv-logo { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; } .rv-logo b { font: 800 150px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: transparent; -webkit-text-stroke: 2.5px #77808c; transition: -webkit-text-stroke-color .3s, text-shadow .3s; } .rv-logo span { font: 700 13px/1 system-ui, sans-serif; letter-spacing: .3em; color: #77808c; }
+  .rv.charge .rv-logo b { -webkit-text-stroke-color: #fff; text-shadow: 0 0 18px var(--rc), 0 0 40px var(--rc); }
+  /* the light breaking through the back: it grows with the charge and flickers */
+  .rv-heat { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; background: radial-gradient(55% 40% at 50% 48%, #fff, var(--rc) 40%, transparent 80%), repeating-linear-gradient(115deg, transparent 0 22px, color-mix(in srgb, var(--rc) 45%, transparent) 22px 24px); }
+  .rv.charge .rv-heat { animation: rv-heat var(--ct) cubic-bezier(.6, 0, 1, 1) forwards; }
+  @keyframes rv-heat { 0% { opacity: 0; } 30% { opacity: .25; } 34% { opacity: .1; } 60% { opacity: .55; } 63% { opacity: .3; } 100% { opacity: 1; } }
+  .rv-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 46%, #fff 0, #fff 18%, var(--rc) 45%, transparent 80%); }
+  .rv.burst .rv-flash { animation: rv-flash .8s ease-out; }
+  @keyframes rv-flash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+  .rv.holo .rv-rays, .rv.holo .rv-aura, .rv.holo .rv-ring, .rv.holo .rv-p, .rv.holo .rv-dust, .rv.holo .rv-heat, .rv.holo .rv-flash { filter: hue-rotate(var(--hue)); }
+  .rv.holo { animation: rv-hue 1.6s linear infinite; }
+  @property --hue { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+  @keyframes rv-hue { to { --hue: 360deg; } }
+  .rv.burst .rv-front .fc-shine { animation: fc-sweep 1.1s .6s ease-in-out backwards; }
+  .rv.burst .rv-front .fc-av, .rv.burst .rv-front .fs-photo { animation: fc-pop .55s .55s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+  .rv-hint { position: relative; z-index: 2; min-height: 118px; display: grid; gap: 10px; align-content: start; justify-items: center; text-align: center; font-size: 14px; color: var(--muted); } .rv-hint b { color: var(--text); font-size: 16px; }
+  .rv-hint > * { animation: rv-up .45s var(--w, 0s) cubic-bezier(.2, 1.2, .4, 1) backwards; }
+  @keyframes rv-up { from { opacity: 0; transform: translateY(12px); } }
+  .rv-tap { animation: rv-blink 1.6s ease-in-out infinite !important; } @keyframes rv-blink { 50% { opacity: .45; } }
+  .rv-rar { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px 6px; border-radius: 9px; background: var(--metal); color: #15181d; font: 800 17px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.3), 0 0 24px var(--rc); background-size: 220% 100%; animation: rv-stamp .5s cubic-bezier(.3, 1.5, .5, 1) backwards, fk-foil 3s .5s linear infinite alternate !important; }
+  @keyframes rv-stamp { 0% { opacity: 0; transform: scale(2.6) rotate(-8deg); } 60% { opacity: 1; transform: scale(.92) rotate(1deg); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .rv *, .rv { animation: none !important; transition: none !important; } .rv.burst .rv-flip { transform: rotateY(180deg); } .rv-p, .rv-dust, .rv-ring, .rv-flash { display: none; } }
   .shr-bg { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); }
   .shr { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; gap: 12px; }
   .shr-grip { width: 40px; height: 4px; border-radius: 2px; background: #3a404a; justify-self: center; }
@@ -2306,17 +2357,64 @@ function composeShare(M, fmt, pics) {
   }
   return cv;
 }
-let reveal = null;           // new special cards being shown one by one: { list, i, open }
+let reveal = null;           // new special cards being shown one by one: { list, i, open, phase, ready, timers }
 /** The back of a card: what a new special card shows before it is turned over. */
 const cardBack = () => `<div class="fcard sp" style="--shape:${shapeCss('plate')};--frame:linear-gradient(135deg,#9aa2ad,#3a3f47 42%,#7f8792 68%,#25282d);--glow:rgba(0,0,0,0);--base:#101216;--a1:rgba(0,0,0,0);--a2:rgba(0,0,0,0);--ink:#6b7480"><div class="fk"><i class="fk-board"></i><div class="rv-logo"><b>?</b><span>FANTASY DART</span></div></div></div>`;
+// The light of each rarity while a card opens: silver (rare), gold (epic), holo (legendary, its hue keeps turning).
+const RAR_LIGHT = [null, '#cfdcec', '#ffc83d', '#ff5fd2'];
+const RV_STEP = 600, RV_LAST = 900; // a charge steps up one rarity every RV_STEP ms and bursts RV_LAST ms after the last step
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+const rnd = (a, b) => a + Math.random() * (b - a);
 function renderReveal() {
   const el = $('#reveal');
+  if (reveal) (reveal.timers || []).forEach(clearTimeout);
   if (!reveal) { el.innerHTML = ''; return; }
-  const u = userById(S.me.id), ev = reveal.list[reveal.i], n = reveal.list.length, was = ui.cardIn;
+  Object.assign(reveal, { open: false, phase: 'idle', timers: [] });
+  const u = userById(S.me.id), ev = reveal.list[reveal.i], n = reveal.list.length, was = ui.cardIn, rar = cardRarity(ev);
   ui.cardIn = false; const front = fifaCard(u, ev); ui.cardIn = was;
-  el.innerHTML = `<div class="rv${reveal.i ? '' : ' in'}" data-act="reveal-tap" role="dialog" aria-label="Nowa karta specjalna"><div class="rv-top"><b>Nowa karta specjalna</b>${n > 1 ? `<span>${reveal.i + 1} z ${n}</span>` : ''}</div>
-    <div class="rv-stage" style="${tierVars(ev.k)}"><i class="rv-glow"></i><div class="rv-flip"><div class="rv-face">${cardBack()}</div><div class="rv-face rv-front">${front}</div></div></div>
-    <div class="rv-hint" id="rv-hint">Dotknij, żeby odkryć kartę</div></div>`;
+  // sparks of the burst (more and further for a rarer card) and, from epic up, star dust that keeps rising around the card
+  const sparks = Array.from({ length: 14 + rar * 10 }, (_, i) => `<i class="rv-p${i % 3 ? '' : ' l'}" style="--a:${rnd(0, 360).toFixed(0)}deg;--d:${rnd(120, 190 + rar * 50).toFixed(0)}px;--s:${rnd(3, 7).toFixed(1)}px;--t:${rnd(.7, 1.2).toFixed(2)}s;--w:${rnd(0, .12).toFixed(2)}s"></i>`).join('');
+  const dust = rar < 2 ? '' : Array.from({ length: rar * 6 }, () => { const a = rnd(0, Math.PI * 2), r = rnd(120, 175); return `<i class="rv-dust" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r * 1.2).toFixed(0)}px;--z:${rnd(.6, 1.5).toFixed(2)};--w:${rnd(.6, 3.6).toFixed(2)}s"></i>`; }).join('');
+  el.innerHTML = `<div class="rv${reveal.i ? '' : ' in'}" data-act="reveal-tap" role="dialog" aria-label="Nowa karta specjalna"><i class="rv-flash"></i><div class="rv-top"><b>Nowa karta specjalna</b>${n > 1 ? `<span>${reveal.i + 1} z ${n}</span>` : ''}</div>
+    <div class="rv-stage" style="${tierVars(ev.k)}"><i class="rv-rays"></i><i class="rv-aura"></i><i class="rv-glow"></i>${dust}
+      <div class="rv-deal"><div class="rv-flip"><div class="rv-face">${cardBack()}<i class="rv-heat" style="clip-path:${shapeCss('plate')}"></i></div><div class="rv-face rv-front">${front}</div></div></div>${sparks}</div>
+    <div class="rv-hint" id="rv-hint"><span class="rv-tap">Dotknij, żeby otworzyć kartę</span></div></div>`;
+}
+/** A shockwave ring from behind the card, in the light of the moment. */
+function revealRing(big) {
+  const st = $('#reveal .rv-stage'); if (!st) return;
+  const r = document.createElement('i'); r.className = `rv-ring${big ? ' big' : ''}`;
+  r.addEventListener('animationend', () => r.remove()); st.prepend(r);
+}
+/** The first tap: the card shakes harder and harder while its light steps up from silver to its rarity, then it bursts open. */
+function chargeReveal() {
+  const R = reveal, root = $('#reveal .rv'), rar = cardRarity(R.list[R.i]);
+  if (calmMotion()) return burstReveal();
+  const total = (rar - 1) * RV_STEP + RV_LAST;
+  R.phase = 'charge'; root.style.setProperty('--ct', `${total}ms`); root.style.setProperty('--rc', RAR_LIGHT[1]); root.classList.add('charge');
+  $('#rv-hint').innerHTML = '';
+  for (let s = 1; s <= rar; s++) R.timers.push(setTimeout(() => {
+    root.style.setProperty('--rc', RAR_LIGHT[s]); root.classList.toggle('holo', s === 3);
+    revealRing(); buzz(s === 1 ? 15 : [25, 40, 25 * s]);
+  }, (s - 1) * RV_STEP));
+  R.timers.push(setTimeout(burstReveal, total));
+}
+/** The burst: a flash, sparks and a spin round to the card's face; its rarity and what it is for come in under it. */
+function burstReveal() {
+  const R = reveal, root = $('#reveal .rv');
+  if (!R || R.open || !root) return;
+  R.timers.forEach(clearTimeout); R.timers = [];
+  const ev = R.list[R.i], rar = cardRarity(ev), more = R.i < R.list.length - 1, calm = calmMotion();
+  R.open = true; R.phase = 'burst'; R.ready = Date.now() + (calm ? 0 : 1000); markMeSeen(ev);
+  root.style.setProperty('--rc', RAR_LIGHT[rar]); root.classList.toggle('holo', rar === 3);
+  root.classList.remove('charge'); root.classList.add('burst');
+  revealRing(true); buzz(rar === 3 ? [50, 40, 90, 40, 180] : [40, 30, 120]);
+  const cap = cardCaption(userById(S.me.id), ev).replace(/^<b>.*?<\/b>/, '').replace(/<span class="fk-pill">.*$/, '').replace(/>(Rzadka|Epicka|Legendarna)( · unikat)? · /, '>');
+  R.timers.push(setTimeout(() => {
+    $('#rv-hint').innerHTML = `<span class="rv-rar" style="--metal:linear-gradient(135deg,${METALS[rar].join(',')})"><svg width="11" height="11" viewBox="0 0 11 11"><path d="${GEM}" fill="currentColor"/></svg>${RARITY_NAMES[rar]}${cardUnique(ev) ? ' · unikat' : ''}</span>
+      <span style="--w:.25s"><b>${SPECIALS[ev.k]}</b><br>${cap}</span><button class="btn sm" style="--w:.45s">${more ? 'Następna ›' : 'Super!'}</button>`;
+  }, calm ? 0 : 700));
 }
 let share = null;            // the open "share the card" sheet: { uid, ev, fmt, url, file }
 /** A picture for the canvas; one from another site is asked for with CORS (else the canvas could not be saved), null when it does not load. */
@@ -2823,13 +2921,11 @@ const actions = {
   me: id => { const fresh = meAlerts().cards; markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; ui.deck = null; openSheet({ type: 'user', id: S.me.id, tab: id === 'more' ? 'more' : 'squad' }); render(); if (fresh.length) { reveal = { list: fresh, i: 0, open: false }; renderReveal(); } },
   'reveal-tap': () => {
     if (!reveal) return;
-    const ev = reveal.list[reveal.i], more = reveal.i < reveal.list.length - 1;
-    if (!reveal.open) {
-      reveal.open = true; markMeSeen(ev);
-      $('#reveal .rv-stage').classList.add('open');
-      $('#rv-hint').innerHTML = `<span><b>${SPECIALS[ev.k]}</b><br>${cardCaption(userById(S.me.id), ev).replace(/^<b>.*?<\/b>/, '').replace(/<span class="fk-pill">.*$/, '')}</span><button class="btn sm">${more ? 'Następna ›' : 'Super!'}</button>`;
-    } else if (more) { reveal.i++; reveal.open = false; renderReveal(); }
-    else { reveal = null; renderReveal(); render(); }
+    if (reveal.phase === 'idle') return chargeReveal();
+    if (reveal.phase === 'charge') return burstReveal();   // a second tap skips the charge
+    if (Date.now() < reveal.ready) return;                 // let the burst land before the next tap counts
+    if (reveal.i < reveal.list.length - 1) { reveal.i++; renderReveal(); }
+    else { reveal.timers.forEach(clearTimeout); reveal = null; renderReveal(); render(); }
   },
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
