@@ -172,6 +172,9 @@
   .cmt-form textarea:focus { border-color: var(--accent); }
   body.typing nav.tabs { display: none; }
   body.typing .chat-view { bottom: var(--kb, 0px); padding-bottom: 8px; }
+  /* typing a comment under a match: the sheet (or the page) ends above the on-screen keyboard, see keepFieldVisible */
+  body.typing-match .sheet { bottom: max(var(--navh), var(--kb, 0px)); }
+  body.typing-match #app { margin-bottom: var(--kb, 0px); }
   .avatar { position: relative; }
   .pres { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--surface); background: #4b5361; }
   .pres.on { background: var(--accent); } .pres.day { background: var(--gold); }
@@ -1994,7 +1997,7 @@ const btVerb = (l, [one, you, many, youMany]) => (l.length === 1 ? (l[0].id === 
 /** The genitive of a surname, near enough for the names on the tour ("obóz Doetsa", "Ratajskiego"). */
 const btGen = s => (/(ski|cki|dzki)$/.test(s) ? s.slice(0, -1) + 'iego' : /[kg]a$/.test(s) ? s.slice(0, -1) + 'i' : /a$/.test(s) ? s.slice(0, -1) + 'y' : /[bcdfghjklłmnprstwxzy]$/i.test(s) ? s + 'a' : s);
 const BT_CAT1 = { fav: 'faworyt', con: 'pretendent', otw: 'warty uwagi', out: 'outsider', long: 'kwalifikant', deb: 'debiutant' };
-const BT_CAT_ACC = { fav: 'faworyta', con: 'pretendenta', otw: 'rozstawionego', out: 'outsidera', long: 'kwalifikanta', deb: 'debiutanta' };
+const BT_CAT_ACC = { fav: 'faworyta', con: 'pretendenta', otw: 'wartego uwagi', out: 'outsidera', long: 'kwalifikanta', deb: 'debiutanta' };
 const btTag = pid => { const p = P(pid); return p.seed ? `#${p.seed}` : BT_CAT1[p.cat] || ''; };
 const BT_CORNER = { NED: 'holenderskim', POL: 'biało-czerwonym', ENG: 'angielskim', SCO: 'szkockim', WAL: 'walijskim', NIR: 'północnoirlandzkim', IRL: 'irlandzkim', GER: 'niemieckim', BEL: 'belgijskim', AUT: 'austriackim', AUS: 'australijskim', NZL: 'nowozelandzkim', USA: 'amerykańskim', CAN: 'kanadyjskim', JPN: 'japońskim', PHI: 'filipińskim', PHL: 'filipińskim', ESP: 'hiszpańskim', POR: 'portugalskim', SWE: 'szwedzkim', NOR: 'norweskim', LTU: 'litewskim', LVA: 'łotewskim', CZE: 'czeskim', HUN: 'węgierskim', RSA: 'południowoafrykańskim', CHN: 'chińskim', HKG: 'hongkońskim', IND: 'indyjskim', KEN: 'kenijskim', TUR: 'tureckim', ARG: 'argentyńskim', MAC: 'makauskim' };
 const BT_NUM = { 2: 'Dwóch', 3: 'Trzech', 4: 'Czterech', 5: 'Pięciu', 6: 'Sześciu', 7: 'Siedmiu', 8: 'Ośmiu', 9: 'Dziewięciu', 10: 'Dziesięciu' };
@@ -3118,7 +3121,7 @@ const WRAP_DRAW = {
       g.text(g.cut(a.who, 254 - vw, g.ui(13.5, 700)), 66, y + 31, g.ui(13.5, 700));
       if (a.val) g.text(a.val, 322, y + 27, g.bc(20), T.ink, 'right');
     });
-    if (rows.length < 6) g.text(`${fmtPts(D.messages)} wiadomości · ${fmtPts(D.reactions)} reakcji`, 180, 590, g.ui(12), 'rgba(255,255,255,.7)', 'center');
+    if (rows.length < 6) g.text(`${fmtPts(D.messages)} ${plural(D.messages, 'wiadomość', 'wiadomości', 'wiadomości')} · ${fmtPts(D.reactions)} ${plural(D.reactions, 'reakcja', 'reakcje', 'reakcji')}`, 180, 590, g.ui(12), 'rgba(255,255,255,.7)', 'center');
   },
   end(g, D) {
     g.bg(180, 282); g.kick(D.season ? 'Twoja karta sezonu' : 'Twoja karta', 80, 180, 'center');
@@ -5022,6 +5025,26 @@ function chatField() { return document.activeElement?.closest?.('.chat-view [dat
 function syncTyping() { document.body.classList.toggle('typing', !!chatField()); }
 document.addEventListener('focusin', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) { document.body.classList.add('typing'); syncKeyboard(); } });
 document.addEventListener('focusout', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) setTimeout(syncTyping, 150); });
+// A comment field under a match (anywhere but the chat view): once the keyboard is up, the field with its send button
+// is moved back above it. The browser's own scroll happens before the keyboard has its final height (and on iOS the
+// page is not resized at all), so the field ended up partly below the screen.
+function matchField() { const a = document.activeElement; return a?.matches?.('[data-input="comment"]') && !a.closest('.chat-view') ? a : null; }
+function keepFieldVisible() {
+  const el = matchField();
+  document.body.classList.toggle('typing-match', !!el);
+  if (!el) return;
+  syncKeyboard();
+  const v = window.visualViewport, box = (el.closest('form') || el).getBoundingClientRect();
+  const over = box.bottom + 10 - (v ? v.offsetTop + v.height : window.innerHeight);
+  if (over <= 0) return;
+  const sheet = el.closest('.sheet');
+  if (sheet) sheet.scrollTop += over; else window.scrollBy(0, over);
+}
+document.addEventListener('focusin', e => { if (e.target.matches?.('[data-input="comment"]') && !e.target.closest('.chat-view')) [0, 150, 400, 800].forEach(t => setTimeout(keepFieldVisible, t)); });
+document.addEventListener('focusout', e => { if (e.target.matches?.('[data-input="comment"]')) setTimeout(keepFieldVisible, 150); });
+document.addEventListener('input', e => { if (e.target === matchField()) setTimeout(keepFieldVisible, 0); });
+window.visualViewport?.addEventListener('resize', keepFieldVisible);
+window.addEventListener('resize', keepFieldVisible);
 // Android's back button (or the keyboard's own hide key) only hides the keyboard and leaves the field focused:
 // once the keyboard has been up and goes down again, the field lets go, so the tab bar comes back at once.
 let kbFull = window.innerHeight, kbW = window.innerWidth, kbUp = false;
