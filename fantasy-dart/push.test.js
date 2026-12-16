@@ -3,6 +3,7 @@ import data from './src/data.json';
 import { buildMatches, matchId, ROUNDS, CATS } from './src/scoring.js';
 import {
   b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, cardMessage, dailyMessages, windowMessage, warsawClock,
+  battleOf, battleReminder, battleResultMessage,
 } from './src/push.js';
 
 describe('aes128gcm (RFC 8291)', () => {
@@ -142,5 +143,46 @@ describe('messages', () => {
   it('Warsaw clock', () => {
     expect(warsawClock(Date.parse('2026-12-20T00:30:00Z'))).toEqual({ date: '2026-12-20', minutes: 90 });
     expect(ROUNDS[1].n).toBe(64);
+  });
+});
+
+describe('battles', () => {
+  const full = { t180: 2, co100: 1, co170: 0, coPct: 50, avg: 101, nine: 0 };
+  const users = [1, 2, 3, 4, 5, 6].map(id => ({ id, name: `M${id}` }));
+  const setup = (sides, res) => {
+    const m = buildMatches(data, res ? { [matchId(1, 0)]: res } : {})[0];
+    const versions = Object.fromEntries(Object.entries(sides).map(([id, s]) => [id, [{ savedAt: '2026-01-01T00:00:00Z', picks: [m[s]], captain: m[s], vice: 'x' }]]));
+    return { m: { ...m, planned: '2026-12-20T15:35:00.000Z', plannedExact: false }, versions };
+  };
+  const at = iso => Date.parse(iso);
+
+  it('needs managers on both sides; the name grows with how many take part', () => {
+    expect(battleOf(setup({ 1: 'p1', 2: 'p1' }).m, users, setup({ 1: 'p1', 2: 'p1' }).versions)).toBe(null);
+    const { m, versions } = setup({ 1: 'p1', 2: 'p2', 3: 'p1', 4: 'p2' });
+    expect(battleOf(m, users, versions)).toMatchObject({ n: 4, name: 'Starcie' });
+    const all = setup({ 1: 'p1', 2: 'p2', 3: 'p1', 4: 'p2', 5: 'p1', 6: 'p1' });
+    expect(battleOf(all.m, users, all.versions).name).toBe('Wojna totalna');
+  });
+
+  it('reminds the managers of a battle of 4+ about 15 minutes before, from their side', () => {
+    const { m, versions } = setup({ 1: 'p1', 2: 'p2', 3: 'p1', 4: 'p2' });
+    expect(battleReminder(m, users, versions, at('2026-12-20T15:00:00Z'))).toBe(null);
+    const msgs = battleReminder(m, users, versions, at('2026-12-20T15:22:00Z'));
+    expect(Object.keys(msgs).map(Number).sort()).toEqual([1, 2, 3, 4]);
+    expect(msgs[1].title).toBe('⚔️ Za ok. 13 min Starcie');
+    expect(msgs[1].body).toMatch(/\. Ty i M3 kontra M2 i M4\.$/);
+    expect(msgs[1].url).toBe(`/fantasy-dart/#bitwa-${m.id}`);
+    const three = setup({ 1: 'p1', 2: 'p2', 3: 'p1' });
+    expect(battleReminder(three.m, users, three.versions, at('2026-12-20T15:22:00Z'))).toBe(null);
+  });
+
+  it('the result says whose camp won', () => {
+    const { m, versions } = setup({ 1: 'p1', 2: 'p2', 3: 'p1', 4: 'p2' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } });
+    const bt = battleOf(m, users, versions);
+    const win = battleResultMessage(matchMessage(m, versions[1]), m, bt, 1), lose = battleResultMessage(matchMessage(m, versions[2]), m, bt, 2);
+    expect(win.title).toMatch(/^🏆 Bitwa wygrana! /);
+    expect(win.body).toMatch(/· Twój obóz górą$/);
+    expect(lose.title).toMatch(/^💀 Bitwa przegrana: /);
+    expect(battleResultMessage(null, m, bt, 5)).toBe(null);
   });
 });

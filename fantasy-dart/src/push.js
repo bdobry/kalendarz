@@ -5,7 +5,7 @@
 //          VAPID_PRIVATE = base64url of the raw private scalar d (32 bytes), VAPID_SUBJECT = mailto: or https: URL.
 // `node gen-vapid.mjs` prints a fresh pair.
 import data from './data.json';
-import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, CAPTAIN_MULT, VICE_MULT, CAP_DREAM } from './scoring.js';
+import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM } from './scoring.js';
 
 // ---------- bytes ----------
 const enc = new TextEncoder();
@@ -256,6 +256,49 @@ export function reminderPlan({ now, lock, window, users, versions, champ }) {
   return plan;
 }
 
+/**
+ * A battle: managers of the league on both sides of a match (by the squads that score it), as the page shows it.
+ * Null unless both sides have someone. n = how many managers take part; the page tells the story from 4 of them.
+ */
+export const BATTLE_STORY = 4;
+export function battleOf(m, users, versions) {
+  if (!m.p1 || !m.p2) return null;
+  const o = matchOwners(m, users, versions, m.start, () => null);
+  if (!o.p1.length || !o.p2.length) return null;
+  const n = new Set([...o.p1, ...o.p2].map(x => x.id)).size;
+  return { p1: o.p1, p2: o.p2, n, name: n >= users.length ? 'Wojna totalna' : n >= 5 ? 'Wielka bitwa' : n >= 3 ? 'Starcie' : 'Sprawa honorowa' };
+}
+const battleUrl = id => `/fantasy-dart/#bitwa-${id}`;
+const joinPl = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} i ${l[l.length - 1]}`);
+/**
+ * ~15 minutes before a battle of 4+ managers (cron every 15 min: a window of 20 min catches each once), a message for
+ * each of its managers: { userId: msg }, or null when it is not time. m = { id, p1, p2, start, planned, plannedExact }.
+ */
+export function battleReminder(m, users, versions, now) {
+  const t = Date.parse(m.planned || ''), left = t - now;
+  if (!(left > 0 && left <= 20 * 60e3)) return null;
+  const bt = battleOf(m, users, versions);
+  if (!bt || bt.n < BATTLE_STORY) return null;
+  const name = id => users.find(u => u.id === id)?.name || '?';
+  const min = Math.max(1, Math.round(left / 60e3)), out = {};
+  for (const id of new Set([...bt.p1, ...bt.p2].map(o => o.id))) {
+    const inP1 = bt.p1.some(o => o.id === id), inP2 = bt.p2.some(o => o.id === id);
+    const mine = inP1 && inP2 ? null : inP1 ? bt.p1 : bt.p2, theirs = mine === bt.p1 ? bt.p2 : bt.p1;
+    const who = mine ? `${joinPl(['Ty', ...mine.filter(o => o.id !== id).map(o => name(o.id))])} kontra ${joinPl(theirs.map(o => name(o.id)))}.` : 'Masz obu zawodników, więc wygrywasz tak czy siak.';
+    out[id] = { title: `⚔️ Za ${m.plannedExact ? '' : 'ok. '}${min} min ${bt.name}`, body: `${surname(m.p1)} – ${surname(m.p2)}. ${who}`, url: battleUrl(m.id), tag: `battle-${m.id}`, ttl: 1800 };
+  }
+  return out;
+}
+/** The result message of a battle of 4+ managers says whose camp won and opens its summary; otherwise as it was. */
+export function battleResultMessage(msg, m, bt, uid) {
+  if (!msg || !bt || bt.n < BATTLE_STORY || !m.done) return msg;
+  const w = m.s1 > m.s2 ? 'p1' : 'p2', l = w === 'p1' ? 'p2' : 'p1';
+  const inW = bt[w].some(o => o.id === uid), inL = bt[l].some(o => o.id === uid);
+  if (inW === inL) return { ...msg, url: battleUrl(m.id) };
+  return inW ? { ...msg, title: `🏆 Bitwa wygrana! ${msg.title}`, body: `${msg.body} · Twój obóz górą`, url: battleUrl(m.id) }
+    : { ...msg, title: `💀 Bitwa przegrana: ${msg.title}`, body: `${msg.body} · Twój obóz poległ`, url: battleUrl(m.id) };
+}
+
 /** Per-user summary after a match day, from the standings (rank, prevRank, gain as in /api/state). */
 export function dailyMessages(standings) {
   if (!standings.length) return {};
@@ -279,7 +322,8 @@ export const pushWindowOpened = (env, w) => safe(sendTo(env, null, 'window', win
 
 /** A result was entered: tell the owners of its players (by the squad version that scores it). */
 export const pushResult = (env, league, m) => safe((async () => {
-  await sendTo(env, league.users.map(u => u.id), 'mine', uid => matchMessage(m, league.versions[uid]));
+  const bt = battleOf(m, league.users, league.versions);
+  await sendTo(env, league.users.map(u => u.id), 'mine', uid => battleResultMessage(matchMessage(m, league.versions[uid]), m, bt, uid));
   // A special card is announced once, also when the result is saved again (stats filled in later, a correction).
   const cards = {};
   for (const u of league.users) {
@@ -330,6 +374,12 @@ export async function pushCron(env, now, { snap, state }) {
     // Claiming "1h" also covers "3h" that we never got to (no 3 h reminder an hour before).
     if (r.key.endsWith(':1h')) await claim(env, r.key.replace(/:1h$/, ':3h'), 'skipped');
     if (await claim(env, r.key, new Date(now).toISOString())) await sendTo(env, Object.keys(r.messages).map(Number), 'reminder', uid => r.messages[uid]);
+  }
+  // ~15 min before a battle of 4+ managers: its managers (once per match).
+  for (const json of snap.matches) {
+    if (!json.includes('"done":false')) continue;
+    const m = JSON.parse(json), msgs = battleReminder(m, snap.standings, versions, now);
+    if (msgs && Object.keys(msgs).length && await claim(env, `push:battle:${m.id}`, new Date(now).toISOString())) await sendTo(env, Object.keys(msgs).map(Number), 'mine', uid => msgs[uid]);
   }
   // The summary of a match day once every match planned for it has a result (often entered the next morning),
   // not between 1:00 and 7:00 Warsaw time; only for the newest day, and once per day.

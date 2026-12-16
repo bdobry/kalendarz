@@ -831,6 +831,198 @@
   .help-btn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; flex: none; }
   .help-btn[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
   button.facebtn { flex: none; display: block; border-radius: 50%; }
+  /* ---------- battles: matches with the league's managers on both sides ---------- */
+  .bt1 { --h: #7dd3fc; --h2: #38bdf8; --glow: rgba(56,189,248,.16); }
+  .bt2 { --h: #fdba74; --h2: #fb923c; --glow: rgba(251,146,60,.2); }
+  .bt3 { --h: #fca5a5; --h2: #ef4444; --glow: rgba(239,68,68,.28); }
+  .bt4 { --h: #fde68a; --h2: #f43f5e; --glow: rgba(244,63,94,.4); }
+  .bt-meter { display: inline-flex; gap: 3px; vertical-align: middle; flex: none; }
+  .bt-meter i { width: 8px; height: 8px; border-radius: 2px; background: rgba(255,255,255,.12); transform: skewX(-12deg); }
+  .bt-meter i.on { background: var(--h2); box-shadow: 0 0 6px var(--h2); }
+  .bt4 .bt-meter i.on { background: linear-gradient(var(--h), var(--h2)); animation: bt-flick 1.2s infinite alternate; }
+  .bt4 .bt-meter i.on:nth-child(2n) { animation-delay: .4s; }
+  @keyframes bt-flick { to { opacity: .55; } }
+  .bt-name { font: italic 800 13px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--h); white-space: nowrap; }
+  .bt-embers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .bt-embers i { position: absolute; bottom: -8px; width: 3px; height: 3px; border-radius: 50%; background: var(--h2); box-shadow: 0 0 6px 1px var(--h2); opacity: 0; animation: bt-rise var(--dur, 4s) linear infinite; animation-delay: var(--dl, 0s); }
+  @keyframes bt-rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(var(--dx, 10px), -260px); opacity: 0; } }
+  .bt-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .bt-confetti i { position: absolute; top: -12px; width: 7px; height: 11px; border-radius: 1px; opacity: .9; animation: bt-fall var(--dur, 3s) linear infinite; animation-delay: var(--dl, 0s); }
+  @keyframes bt-fall { to { transform: translate(var(--dx, 20px), 900px) rotate(var(--rot, 540deg)); } }
+  .bt-play { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: var(--h2); color: #160505; font-weight: 800; font-size: 13px; }
+  .bt-play::before { content: ''; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .bt-red { color: #ef4444; }
+  /* the card on the start screen: a fight poster with a countdown */
+  .btc { position: relative; display: block; width: 100%; text-align: left; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+  .btc.bt3, .btc.bt4 { border-color: color-mix(in srgb, var(--h2) 55%, var(--line)); box-shadow: 0 8px 30px -10px var(--glow); }
+  .btc.bt4 { animation: bt-pulse 2.2s ease-in-out infinite; }
+  @keyframes bt-pulse { 50% { box-shadow: 0 0 34px -4px var(--glow); } }
+  .btc > span { position: relative; z-index: 1; }
+  .btc-top { display: flex; align-items: center; gap: 8px; padding: 11px 14px 0; z-index: 2 !important; }
+  .btc-top .when { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .btc-stage { display: block; height: 150px; margin-top: -30px; }
+  .btc-stage > * { display: block; position: absolute; }
+  .btc-bg { inset: 0; background: radial-gradient(60% 90% at 50% 60%, var(--glow), transparent 70%); }
+  .btc-ph { top: 0; bottom: 0; width: 58%; }
+  .btc-ph.l { left: 0; } .btc-ph.r { right: 0; }
+  .btc-ph img, .btc-ph .bt-noph { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; display: block; opacity: .8; }
+  .btc-ph.l img, .btc-ph.l .bt-noph { -webkit-mask: linear-gradient(90deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); mask-composite: intersect; }
+  .btc-ph.r img, .btc-ph.r .bt-noph { -webkit-mask: linear-gradient(270deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); -webkit-mask-composite: source-in; mask: linear-gradient(270deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); mask-composite: intersect; }
+  .bt-noph { display: grid !important; place-items: center; background: var(--surface2); color: var(--muted); font: 800 40px/1 'Barlow Condensed', system-ui, sans-serif; }
+  .btc-vs { left: 50%; top: 56%; transform: translate(-50%, -50%) skewX(-8deg); font: italic 800 42px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: #fff; text-shadow: 0 0 18px var(--h2), 0 2px 0 #000; z-index: 3; }
+  .bt1 .btc-vs, .bt2 .btc-vs { font-size: 34px; }
+  .btc-nm { bottom: 8px; z-index: 3; font: 800 22px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; text-shadow: 0 1px 8px #000; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; left: 14px; }
+  .btc-nm.r { left: auto; right: 14px; text-align: right; }
+  .btc-nm small { display: block; font: 600 11px/1.3 system-ui, sans-serif; color: var(--muted); text-transform: none; text-shadow: none; margin-bottom: 3px; }
+  .btc-camps { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 14px 4px; }
+  .btc-camp { display: grid; gap: 5px; min-width: 0; justify-items: start; }
+  .btc-camp.r { justify-items: end; text-align: right; }
+  .btc-camp .own { width: 26px; height: 26px; font-size: 14px; margin-left: -6px; } .btc-camp .own:first-child { margin-left: 0; }
+  .btc-camp .owners, .bt-tug .owners { padding-left: 0; }
+  .btc-who { font-size: 11.5px; color: var(--muted); max-width: 100%; }
+  .btc-stake { display: block; padding: 0 14px 2px; font-size: 12.5px; }
+  .btc-stake em { font-style: normal; color: var(--h); font-weight: 700; }
+  .btc-foot { display: flex !important; align-items: center; gap: 10px; padding: 8px 14px 12px; }
+  .bt-cd { flex: 1; display: grid; gap: 3px; min-width: 0; }
+  .bt-cd b { font: 800 32px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: #fff; transform-origin: left center; }
+  .bt-cd small { font-size: 11px; color: var(--muted); }
+  .bt-cd.soon b { color: var(--h); text-shadow: 0 0 14px var(--h2); animation: bt-thump 1s ease-in-out infinite; }
+  .bt-cd.going b { color: var(--accent); font-size: 24px; }
+  .bt-cd[data-st="wait"] b { color: var(--muted); }
+  @keyframes bt-thump { 50% { transform: scale(1.1); } }
+  /* after the match */
+  .btv { display: grid; gap: 10px; padding: 12px 14px; }
+  .btv.k-w { border-color: rgba(52,211,153,.5); } .btv.k-l { border-color: rgba(248,113,113,.45); }
+  .btv-hd { display: flex; align-items: center; gap: 8px; }
+  .btv-stamp { font: italic 800 11px/1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; padding: 4px 7px 3px; border-radius: 3px; background: var(--surface2); color: var(--text); }
+  .k-w .btv-stamp { background: var(--accent); color: var(--accent-ink); } .k-l .btv-stamp { background: var(--bad); color: #2a0606; }
+  .btv-res { display: grid !important; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; }
+  .btv-s { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .btv-s.r { flex-direction: row-reverse; text-align: right; }
+  .btv-s .face { width: 38px; height: 38px; }
+  .btv-s.lost .face { filter: grayscale(1); opacity: .5; } .btv-s.lost b { color: var(--muted); font-weight: 500; }
+  .btv-sc { font: 800 28px/1 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; } .btv-sc .l { color: var(--muted); }
+  .btv-txt { font-size: 13px; } .btv-go { display: flex !important; justify-content: flex-end; }
+  .k-w .bt-play { background: var(--accent); color: var(--accent-ink); } .k-l .bt-play, .k-n .bt-play { background: var(--surface2); color: var(--text); }
+  .btx { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; text-align: left; }
+  /* in the list: the VS grows with the level */
+  .match.bt { position: relative; overflow: hidden; }
+  .match.bt > :not(.bt-embers) { position: relative; z-index: 1; }
+  .match.bt2 { background: radial-gradient(50% 120% at 50% 50%, var(--glow), transparent 70%); }
+  .match.bt3, .match.bt4 { background: radial-gradient(60% 140% at 50% 55%, var(--glow), transparent 75%); }
+  .bt-vs { display: block; font: italic 800 var(--vs, 16px)/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: var(--h); text-shadow: 0 0 12px var(--h2); margin-bottom: 3px; }
+  .bt1 { --vs: 15px; } .bt2 { --vs: 20px; } .bt3 { --vs: 28px; } .bt4 { --vs: 34px; }
+  .bt4 .bt-vs { animation: bt-thump 1.1s ease-in-out infinite; }
+  .bt-cap { display: block; font: 800 10px/1.1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--h); margin-top: 3px; white-space: nowrap; }
+  .bt-cap.w { color: var(--accent); } .bt-cap.l { color: var(--bad); } .bt-cap.n { color: var(--text); }
+  .match .line .bt-when { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .match .line .bt-when .bt-vs { display: inline; margin: 0; }
+  .match .line .bt-cap { grid-column: 2 / 4; text-align: right; margin: 0; }
+  .bt-verdict { margin-top: 6px; text-align: right; }
+  .bt-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; margin: 2px 0 8px; border-radius: 12px; background: var(--glow); color: var(--h); font-weight: 700; font-size: 13.5px; border: 1px solid color-mix(in srgb, var(--h2) 40%, transparent); }
+  .bt-open::before { content: ''; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  /* the story */
+  .bt-box { background: #09090c; color: #fff; user-select: none; -webkit-user-select: none; }
+  .bt-sl { position: absolute; inset: 0; padding: 64px 24px 30px; display: flex; flex-direction: column; justify-content: center; gap: 10px; overflow: hidden; }
+  .bt-sl > * { position: relative; z-index: 2; }
+  .bt-sl > .bt-embers, .bt-sl > .bt-confetti, .bt-sl > .bt-bggrad, .bt-sl > .bt-bgph, .bt-sl > .bt-split { position: absolute; z-index: 0; }
+  .bt-sl.photo { justify-content: flex-end; }
+  .bt-sl.many .bt-bgph { height: 44%; } .bt-sl.many .bt-camp { gap: 7px; } .bt-sl.many .bt-crow .avatar { width: 38px; height: 38px; font-size: 21px; }
+  .bt-ui { position: relative; z-index: 5 !important; }
+  .story-tap { z-index: 3; }
+  .bt-hd { position: absolute; top: 22px; left: 12px; right: 52px; display: flex; align-items: center; gap: 7px; z-index: 4; font-size: 12px; color: rgba(255,255,255,.78); pointer-events: none; }
+  .bt-bars i { position: relative; overflow: hidden; }
+  .bt-bars b { position: absolute; inset: 0; width: 0; background: #fff; animation: bt-bar linear forwards; }
+  .bt-box.paused .bt-bars b { animation-play-state: paused; }
+  @keyframes bt-bar { to { width: 100%; } }
+  .bt-bggrad { inset: 0; background: radial-gradient(90% 60% at 50% 100%, var(--glow), transparent 70%), radial-gradient(70% 40% at 50% 0%, rgba(255,255,255,.05), transparent); }
+  .bt-kick { font: 800 13px/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--h); }
+  .bt-huge { font: 800 68px/.86 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; }
+  .bt-big { font: 800 40px/.94 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+  .bt-mid { font: 800 26px/1.02 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+  .bt-hl { color: var(--h); }
+  .bt-lead { font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.82); }
+  .bt-emoji { font-size: 54px; line-height: 1.1; }
+  .bt-bgph { left: 0; right: 0; top: 0; height: 64%; }
+  .bt-bgph img, .bt-bgph .bt-noph { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
+  .bt-split { inset: 0; }
+  .bt-split .h { position: absolute; inset: 0; overflow: hidden; }
+  .bt-split .h img, .bt-split .h .bt-noph { position: absolute; top: 0; height: 100%; width: 72%; object-fit: cover; object-position: 50% 12%; }
+  .bt-split .h.l { clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); } .bt-split .h.l img, .bt-split .h.l .bt-noph { left: 0; }
+  .bt-split .h.r { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); } .bt-split .h.r img, .bt-split .h.r .bt-noph { right: 0; }
+  .bt-split .h::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(9,9,12,.95)); }
+  .bt-split .cut { position: absolute; left: 50%; top: -10%; bottom: -10%; width: 4px; background: linear-gradient(var(--h), var(--h2)); box-shadow: 0 0 22px var(--h2); transform: translateX(-50%) rotate(13.5deg); }
+  .bt-vsbig { position: absolute !important; left: 50%; top: 44%; translate: -50% -50%; font: italic 800 96px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: #fff; text-shadow: 0 0 30px var(--h2), 0 4px 0 #000; }
+  .bt-names2 { position: absolute !important; left: 18px; right: 18px; bottom: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bt-names2 .r { text-align: right; }
+  .bt-names2 b { display: block; font: 800 30px/.9 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; }
+  .bt-names2 span { font-size: 12px; color: rgba(255,255,255,.7); }
+  .bt-camp { display: grid; gap: 10px; }
+  .bt-crow { display: flex; align-items: center; gap: 12px; }
+  .bt-crow .avatar { width: 46px; height: 46px; font-size: 26px; border: 2px solid var(--h2); background: #17171d; }
+  .bt-crow .avatar.me, .bt-crow .avatar.win { border-color: var(--accent); } .bt-crow .avatar.lost { border-color: #555; }
+  .bt-crow b { display: block; font-size: 16px; } .bt-crow > span > span { font-size: 12.5px; color: rgba(255,255,255,.65); }
+  .bt-crow .delta { margin-left: auto; font: 800 26px/1 'Barlow Condensed', system-ui, sans-serif; }
+  .bt-role { font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; vertical-align: 2px; background: var(--gold); color: #1a1200; } .bt-role.v { background: var(--silver); }
+  .bt-tug { display: grid; gap: 8px; }
+  .bt-tug .lbls { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: rgba(255,255,255,.7); }
+  .bt-tug .lbls b { display: block; font: 800 34px/1 'Barlow Condensed', system-ui, sans-serif; color: #fff; }
+  .bt-tug .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 3px; }
+  .bt-tug .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f43f5e, #ef4444); transform-origin: left; }
+  .bt-tug .bar i + i { transform-origin: right; background: linear-gradient(90deg, #60a5fa, #3b82f6); }
+  .bt-tug .bar i.me { background: var(--accent); }
+  .fresh .bt-tug .bar i { animation: bt-grow 1.2s 1s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes bt-grow { from { transform: scaleX(0); } }
+  .bt-whatif { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bt-wi { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px; display: grid; gap: 5px; }
+  .bt-wi h5 { margin: 0 0 3px; font: 800 15px/1.05 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+  .bt-wi .r { display: grid; grid-template-columns: 16px 20px 1fr auto; gap: 5px; align-items: center; font-size: 12px; }
+  .bt-wi .r .avatar { width: 20px; height: 20px; font-size: 11px; } .bt-wi .r.me { color: var(--accent); font-weight: 700; }
+  .bt-wi .mv { font-size: 10.5px; font-weight: 700; } .bt-wi .note { font-size: 11.5px; color: rgba(255,255,255,.7); margin-top: 3px; }
+  .bt-cdbig .bt-cd b { font-size: 92px; text-shadow: 0 0 30px var(--h2); }
+  .bt-cdbig .bt-cd.going b { font-size: 60px; }
+  .bt-cdbig .bt-cd small { font-size: 13px; }
+  .bt-rx .rxs { flex-wrap: wrap; } .bt-rx .rx { background: rgba(255,255,255,.08); }
+  .bt-chat { padding: 13px; border-radius: 12px; background: #fff; color: #111; font-weight: 800; text-align: center; }
+  .bt-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; text-align: center; }
+  .bt-score .face { width: 74px; height: 74px; margin: 0 auto 6px; border: 2px solid rgba(255,255,255,.15); }
+  .bt-score .lost .face { filter: grayscale(1); opacity: .45; } .bt-score .won .face { border-color: var(--accent); box-shadow: 0 0 24px rgba(52,211,153,.5); }
+  .bt-score b { font: 800 18px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; } .bt-score .lost b { color: rgba(255,255,255,.5); }
+  .bt-score .sc { font: 800 76px/1 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; } .bt-score .sc .l { color: rgba(255,255,255,.35); }
+  .bt-candle { font-size: 40px; text-align: center; animation: bt-flick 1.4s infinite alternate; }
+  .bt-table { position: relative; }
+  .bt-tr { position: absolute; left: 0; right: 0; height: 40px; display: grid; grid-template-columns: 22px 30px 1fr auto 36px; gap: 8px; align-items: center; padding: 0 10px; border-radius: 10px; background: rgba(255,255,255,.05); transition: top .9s cubic-bezier(.5,0,.2,1); font-size: 14px; }
+  .bt-tr .avatar { width: 28px; height: 28px; font-size: 15px; } .bt-tr.me { background: rgba(52,211,153,.14); }
+  .bt-tr .pl { font-weight: 700; color: rgba(255,255,255,.6); text-align: center; } .bt-tr .pt { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .bt-tr .mv { font-size: 12px; font-weight: 800; text-align: right; opacity: 0; transition: opacity .3s .9s; } .bt-table.moved .mv { opacity: 1; }
+  .bt-mom { display: flex; align-items: center; gap: 12px; } .bt-mom .face { width: 64px; height: 64px; border: 2px solid var(--accent); }
+  .bt-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bt-stats > div { background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; }
+  .bt-stats b { display: block; font: 800 34px/1 'Barlow Condensed', system-ui, sans-serif; } .bt-stats span { font-size: 12px; color: rgba(255,255,255,.65); }
+  .bt-paper { background: #f3efe6; color: #15120d; border-radius: 6px; padding: 12px 14px 14px; transform: rotate(-1.5deg); box-shadow: 0 12px 40px rgba(0,0,0,.6); display: grid; gap: 7px; }
+  .bt-paper .mast { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 3px double #15120d; padding-bottom: 5px; }
+  .bt-paper .mast b { font: italic 900 22px/1 Georgia, 'Times New Roman', serif; } .bt-paper .mast span { font-size: 9.5px; text-transform: uppercase; letter-spacing: .08em; text-align: right; }
+  .bt-paper h3 { margin: 0; font: 800 34px/.92 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; color: #b91c1c; }
+  .bt-paper .pp { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }
+  .bt-paper .pp img, .bt-paper .pp .bt-noph { width: 92px; height: 110px; object-fit: cover; object-position: 50% 12%; filter: grayscale(.3) contrast(1.1); border: 1px solid #15120d; background: #ddd; }
+  .bt-paper p { margin: 0 0 5px; font: 12px/1.35 Georgia, serif; } .bt-paper .sub { font: 700 13px/1.2 Georgia, serif; }
+  /* entrances (only when a slide comes in, not on a re-render) */
+  .fresh .a-in, .fresh .a-slam, .fresh .a-fromL, .fresh .a-fromR, .fresh .a-drop { animation-delay: var(--d, 0s); animation-fill-mode: both; }
+  .fresh .a-in { animation-name: bt-in; animation-duration: .6s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  @keyframes bt-in { from { opacity: 0; transform: translateY(16px); } }
+  .fresh .a-slam { animation-name: bt-slam; animation-duration: .45s; animation-timing-function: cubic-bezier(.2,1.4,.4,1); }
+  @keyframes bt-slam { from { opacity: 0; transform: scale(2.6) rotate(-6deg); filter: blur(4px); } }
+  .fresh .a-fromL { animation-name: bt-fromL; animation-duration: .7s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  @keyframes bt-fromL { from { opacity: 0; transform: translateX(-70%); } }
+  .fresh .a-fromR { animation-name: bt-fromR; animation-duration: .7s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  @keyframes bt-fromR { from { opacity: 0; transform: translateX(70%); } }
+  .a-drop { filter: grayscale(1); opacity: .5; transform: translateY(6px) rotate(3deg); }
+  .fresh .a-drop { animation-name: bt-drop; animation-duration: 1.6s; animation-timing-function: cubic-bezier(.6,0,.9,.6); }
+  @keyframes bt-drop { from { transform: none; filter: none; opacity: 1; } 30% { transform: rotate(-4deg); } }
+  .a-shake { animation: bt-shake .4s .9s ease-in-out both; }
+  @keyframes bt-shake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, -1px); } }
+  @media (prefers-reduced-motion: reduce) { .bt-sl.fresh * { animation: none !important; } .a-shake, .btc.bt4, .bt-embers, .bt-confetti { animation: none !important; } .bt-embers, .bt-confetti { display: none; } }
+  .match .line .bt-vs { font-size: min(var(--vs), 20px); }
 </style>
 </head>
 <body>
@@ -957,6 +1149,7 @@ function routeHash() {
     else if (sh.type === 'recap') { const rc = S.recaps[sh.day]; seg.push(rc ? 'dzien-' + rc.key : 'dzien'); }
     else if (sh.type === 'pick') seg.push('wybor-' + sh.cat);
     else if (sh.type === 'admin') { seg.push('admin'); if (ui.adminMatch) seg.push('mecz-' + ui.adminMatch); }
+    else if (sh.type === 'battle') seg.push('bitwa-' + sh.id);
     else seg.push({ settings: 'ustawienia', rules: 'zasady', wrap: 'podsumowanie', all: 'zawodnicy', champ: 'mistrz' }[sh.type]);
   }
   if (ui.player) seg.push('zawodnik-' + ui.player.pid);
@@ -990,6 +1183,7 @@ function applyRoute(hash) {
     else if (s === 'zawodnicy') ui.sheet = { type: 'all', q: '', f: 'all' };
     else if (s === 'mistrz') ui.sheet = { type: 'champ', q: '' };
     else if (s === 'podsumowanie' && S.wrap?.me) ui.sheet = { type: 'wrap', slide: 0 };
+    else if (/^bitwa-\d+$/.test(s) && battleOf(S.matches.find(m => m.id === num(s)))) ui.sheet = { type: 'battle', id: num(s), slide: 0 };
     else if (s === 'ustawienia') ui.sheet = { type: 'settings' };
     else if (s === 'zasady') ui.sheet = { type: 'rules' };
     else if (s === 'admin') ui.sheet = { type: 'admin' };
@@ -1312,6 +1506,7 @@ function render() {
   if (same && pk && $('#sheet .psheet')) $('#sheet .psheet').scrollTop = pk;
   ui.playerIn = false;
   wrapPaint();
+  btPaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
   // the chosen round stays in view in the ranking's strip of chips (it shares the row with the sort and view switches)
@@ -1596,7 +1791,7 @@ function viewHome() {
   return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
       ${wrapBanner(me)}
-      ${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>${versionLine()}`;
+      ${battleCard()}${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>${versionLine()}`;
 }
 
 // ---------- version: the page's build (stamped by the GitHub Pages workflow) and the Worker's deploy ----------
@@ -1677,6 +1872,431 @@ function heroHome(me) {
     </span></button>`;
 }
 /** My players' next matches as heads, scrolled sideways. */
+// ---------- battles: a match with managers of the league on both sides ----------
+// The more managers have one of its two darters, the louder it is: 2 = Sprawa honorowa (only marked in the list),
+// 3–4 = Starcie (from 3 a card on the start screen, from 4 also a story before the match and after it),
+// 5 = Wielka bitwa, the whole league = Wojna totalna.
+const BT_NAMES = { 1: 'Sprawa honorowa', 2: 'Starcie', 3: 'Wielka bitwa', 4: 'Wojna totalna' };
+const BT_CARD = 3, BT_STORY = 4;
+function battleOf(m) {
+  if (!m || !m.p1 || !m.p2) return null;
+  const o1 = m.owners?.p1 || [], o2 = m.owners?.p2 || [];
+  if (!o1.length || !o2.length) return null;
+  const n = new Set([...o1, ...o2].map(o => o.id)).size;
+  const tier = n >= S.standings.length ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1;
+  const has = (l, id) => l.some(o => o.id === id), me = S.me.id;
+  const meSide = has(o1, me) && has(o2, me) ? 'both' : has(o1, me) ? 'p1' : has(o2, me) ? 'p2' : null;
+  return { m, o1: btMeFirst(o1), o2: btMeFirst(o2), n, tier, name: BT_NAMES[tier], meSide, at: m.planned || m.start };
+}
+const btMeFirst = l => [...l].sort((a, b) => (b.id === S.me.id) - (a.id === S.me.id));
+const btWinner = m => (m.s1 > m.s2 ? 'p1' : 'p2');
+const btOther = s => (s === 'p1' ? 'p2' : 'p1');
+const btCamp = (b, s) => (s === 'p1' ? b.o1 : b.o2);
+const btMeter = n => `<span class="bt-meter">${S.standings.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+const btEmbers = k => `<span class="bt-embers" aria-hidden="true">${Array.from({ length: k }, () => `<i style="left:${rnd(0, 100).toFixed(1)}%;--dur:${rnd(2.8, 5.4).toFixed(2)}s;--dl:${rnd(0, 4).toFixed(2)}s;--dx:${rnd(-30, 30).toFixed(0)}px"></i>`).join('')}</span>`;
+const btConfetti = k => { const c = ['#34d399', '#fbbf24', '#f87171', '#60a5fa', '#f472b6', '#fff']; return `<span class="bt-confetti" aria-hidden="true">${Array.from({ length: k }, (_, i) => `<i style="left:${rnd(0, 100).toFixed(1)}%;background:${c[i % c.length]};--dur:${rnd(2.4, 4.8).toFixed(2)}s;--dl:${rnd(0, 2.5).toFixed(2)}s;--dx:${rnd(-40, 40).toFixed(0)}px;--rot:${rnd(-450, 450).toFixed(0)}deg"></i>`).join('')}</span>`; };
+const btName = id => (id === S.me.id ? 'Ty' : userById(id)?.name || '?');
+/** "A, B i C" */
+const btJoin = list => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} i ${list[list.length - 1]}`);
+const btNames = l => btJoin(l.map(o => (o.id === S.me.id ? '<b class="pos">Ty</b>' : esc(btName(o.id)))));
+/** A verb for a list of managers: one / me alone / many / many with me. */
+const btVerb = (l, [one, you, many, youMany]) => (l.length === 1 ? (l[0].id === S.me.id ? you : one) : l.some(o => o.id === S.me.id) ? youMany : many);
+/** The genitive of a surname, near enough for the names on the tour ("obóz Doetsa", "Ratajskiego"). */
+const btGen = s => (/(ski|cki|dzki)$/.test(s) ? s.slice(0, -1) + 'iego' : /[kg]a$/.test(s) ? s.slice(0, -1) + 'i' : /a$/.test(s) ? s.slice(0, -1) + 'y' : /[bcdfghjklłmnprstwxzy]$/i.test(s) ? s + 'a' : s);
+const BT_CAT1 = { fav: 'faworyt', con: 'pretendent', otw: 'warty uwagi', out: 'outsider', long: 'kwalifikant', deb: 'debiutant' };
+const BT_CAT_ACC = { fav: 'faworyta', con: 'pretendenta', otw: 'rozstawionego', out: 'outsidera', long: 'kwalifikanta', deb: 'debiutanta' };
+const btTag = pid => { const p = P(pid); return p.seed ? `#${p.seed}` : BT_CAT1[p.cat] || ''; };
+const BT_CORNER = { NED: 'holenderskim', POL: 'biało-czerwonym', ENG: 'angielskim', SCO: 'szkockim', WAL: 'walijskim', NIR: 'północnoirlandzkim', IRL: 'irlandzkim', GER: 'niemieckim', BEL: 'belgijskim', AUT: 'austriackim', AUS: 'australijskim', NZL: 'nowozelandzkim', USA: 'amerykańskim', CAN: 'kanadyjskim', JPN: 'japońskim', PHI: 'filipińskim', PHL: 'filipińskim', ESP: 'hiszpańskim', POR: 'portugalskim', SWE: 'szwedzkim', NOR: 'norweskim', LTU: 'litewskim', LVA: 'łotewskim', CZE: 'czeskim', HUN: 'węgierskim', RSA: 'południowoafrykańskim', CHN: 'chińskim', HKG: 'hongkońskim', IND: 'indyjskim', KEN: 'kenijskim', TUR: 'tureckim', ARG: 'argentyńskim', MAC: 'makauskim' };
+const BT_NUM = { 2: 'Dwóch', 3: 'Trzech', 4: 'Czterech', 5: 'Pięciu', 6: 'Sześciu', 7: 'Siedmiu', 8: 'Ośmiu', 9: 'Dziewięciu', 10: 'Dziesięciu' };
+
+// ---------- the table if one or the other wins, and after the match ----------
+/** What a winner and a loser get on average (this round once it has a few results, else the whole tournament). */
+function btAvg(round) {
+  const all = S.matches.filter(x => x.done && x.pts), inRound = all.filter(x => x.round === round);
+  const src = inRound.length >= 4 ? inRound : all;
+  if (src.length < 4) return { win: 12, lose: 2 };
+  const avg = f => Math.round((src.reduce((a, x) => a + f(x), 0) / src.length) * 10) / 10;
+  return { win: avg(x => x.pts[btWinner(x)].total), lose: avg(x => x.pts[btOther(btWinner(x))].total) };
+}
+/** Everybody's places before and after `gain` ({ userId: pts }) is added to `base`; best first. */
+function btTable(base, gain) {
+  const rows = S.standings.map(s => ({ id: s.id, before: base[s.id], after: base[s.id] + (gain[s.id] || 0), gain: gain[s.id] || 0 }));
+  const place = (k, r) => 1 + rows.filter(x => x[k] > r[k] + 1e-9).length;
+  return rows.map(r => ({ ...r, from: place('before', r), to: place('after', r) })).sort((a, b) => b.after - a.after || a.from - b.from);
+}
+function btGain(b, ptsOf) {
+  const g = {};
+  for (const s of ['p1', 'p2']) for (const o of btCamp(b, s)) g[o.id] = (g[o.id] || 0) + ptsOf(s) * roleMult(o.role);
+  return g;
+}
+const btNow = () => Object.fromEntries(S.standings.map(s => [s.id, s.total]));
+/** The table if p1 wins and if p2 wins, with the average points of a winner and a loser. */
+function btIfs(b) {
+  const { win, lose } = btAvg(b.m.round), base = btNow();
+  return { win, lose, p1: btTable(base, btGain(b, s => (s === 'p1' ? win : lose))), p2: btTable(base, btGain(b, s => (s === 'p2' ? win : lose))) };
+}
+/** After the match: what each manager got from it and the table without it and with it. */
+function btAfter(b) {
+  const g = btGain(b, s => b.m.pts[s].total), now = btNow();
+  return { gain: g, rows: btTable(Object.fromEntries(Object.entries(now).map(([id, t]) => [id, t - (g[id] || 0)])), g) };
+}
+const btRow = (rows, id) => rows.find(r => r.id === id);
+/** One line about what is at stake, for the card and the list. */
+function btStake(b) {
+  const I = btIfs(b), me = S.me.id, lead = S.standings.find(s => s.rank === 1);
+  if (b.meSide === 'p1' || b.meSide === 'p2') {
+    const w = btRow(I[b.meSide], me).to, l = btRow(I[btOther(b.meSide)], me).to, now = userById(me).rank;
+    if (w !== l) return w < now && l > now ? `Wygrana: <em>${w}. miejsce</em> · przegrana: <em>${l}.</em>` : w < now ? `Wygrana = <em>awans na ${w}. miejsce</em>` : `Przegrana = <em>spadasz na ${l}. miejsce</em>`;
+  }
+  for (const s of ['p1', 'p2']) {
+    const top = I[s][0];
+    if (lead && top.id !== lead.id && I[s][1].after < top.after) return `Wygrana ${esc(btGen(shortName(b.m[s])))} = <em>${top.id === me ? 'jesteś liderem' : esc(btName(top.id)) + ' liderem'}</em>`;
+  }
+  return `${b.o1.length} na ${b.o2.length} · stawka ok. <em>${fmtPts(Math.round(I.win - I.lose))} pkt</em>`;
+}
+
+// ---------- the countdown ----------
+function btCdText(at) {
+  const ms = Date.parse(at) - Date.now(), p = x => String(x).padStart(2, '0');
+  if (ms <= 0) return null;
+  const s = Math.floor(ms / 1e3), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, mi = Math.floor(s / 60) % 60;
+  return d ? `${d} d ${h} h` : h ? `${h}:${p(mi)}:${p(s % 60)}` : `${mi}:${p(s % 60)}`;
+}
+const btCdBox = b => `<span class="bt-cd" data-bt-at="${b.at}" data-bt-when="${esc(b.m.planned ? `${b.m.plannedExact ? '' : 'ok. '}${fmtHM(b.m.planned)}` : '')}"><b></b><small></small></span>`;
+/** Every second: the counters on screen (start card, the story's last slide). */
+function btTick() {
+  for (const el of document.querySelectorAll('[data-bt-at]')) {
+    const t = Date.parse(el.dataset.btAt), ms = t - Date.now(), txt = btCdText(el.dataset.btAt), when = el.dataset.btWhen;
+    const st = ms > 15 * 60e3 ? '' : ms > 0 ? 'soon' : ms > -4 * 3600e3 ? 'live' : 'wait';
+    if (el.dataset.st !== st) { el.dataset.st = st; el.classList.toggle('soon', st === 'soon'); el.classList.toggle('going', st === 'live' || st === 'wait'); }
+    const b = el.querySelector('b'), sm = el.querySelector('small');
+    if (b) b.innerHTML = txt || (st === 'live' ? '<span class="live"></span> trwa' : 'czeka na wynik');
+    if (sm) sm.textContent = txt ? (when ? `do pierwszej lotki, ${when}` : 'do startu sesji') : st === 'live' ? 'wynik po ostatniej lotce' : 'wynik pojawi się po wpisaniu';
+  }
+}
+setInterval(btTick, 1000);
+
+// ---------- the start screen ----------
+/** Today's battles of 3+ managers: the biggest one still to be played (or the latest result) on the card, the rest in lines. */
+function battleToday() {
+  const now = Date.now(), today = ymd(new Date()), yest = ymd(new Date(now - 864e5)), morning = new Date().getHours() < 12;
+  const list = S.matches.map(battleOf).filter(b => {
+    if (!b || b.n < BT_CARD) return false;
+    const t = Date.parse(b.at), day = ymd(new Date(t));
+    if (b.m.done) return day === today || (day === yest && morning);
+    return day === today || (t < now && now - t < 18 * 3600e3);
+  });
+  if (!list.length) return null;
+  const open = list.filter(b => !b.m.done).sort((x, y) => y.n - x.n || Date.parse(x.at) - Date.parse(y.at));
+  const done = list.filter(b => b.m.done).sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+  const main = open[0] || done[0];
+  return { main, rest: list.filter(b => b !== main).sort((x, y) => Date.parse(x.at) - Date.parse(y.at)).slice(0, 3) };
+}
+const btPhoto = (pid, cls = '') => (P(pid).img
+  ? `<img class="${cls}" src="${esc(bigPhoto(P(pid).img))}" alt="" referrerpolicy="no-referrer">`
+  : `<span class="${cls} bt-noph">${esc(initials(P(pid).name))}</span>`);
+function battlePoster(b) {
+  const m = b.m, story = b.n >= BT_STORY;
+  const camp = (l, r) => `<span class="btc-camp ${r ? 'r' : ''}">${ownerChips(l, 6)}<span class="btc-who ellipsis">${btNames(l)}</span></span>`;
+  const nm = (s, r) => `<span class="btc-nm ${r ? 'r' : ''}"><small>${r ? '' : flag(P(m[s]))}${esc(btTag(m[s]))}${r ? ' ' + flag(P(m[s])) : ''}</small>${esc(shortName(m[s]))}</span>`;
+  return `<button class="btc bt${b.tier}" data-act="${story ? 'battle' : 'goto-match'}" data-id="${m.id}">${b.tier >= 3 ? btEmbers(b.tier === 4 ? 20 : 12) : ''}
+    <span class="btc-top">${btMeter(b.n)}<span class="bt-name">${b.name}</span><span class="when">${esc(dayLabel(b.at))}${m.planned ? ' ' + fmtHM(m.planned) : ''}</span></span>
+    <span class="btc-stage"><span class="btc-bg"></span><span class="btc-ph l">${btPhoto(m.p1)}</span><span class="btc-ph r">${btPhoto(m.p2)}</span><span class="btc-vs">VS</span>${nm('p1')}${nm('p2', 1)}</span>
+    <span class="btc-camps">${camp(b.o1)}${camp(b.o2, 1)}</span>
+    <span class="btc-stake">${btStake(b)}</span>
+    <span class="btc-foot">${btCdBox(b)}${story ? '<span class="bt-play">Zapowiedź</span>' : ''}</span></button>`;
+}
+/** Who won, from the viewer's side: 'w' my camp won, 'l' it lost, 'n' not mine (or both sides mine). */
+function btVerdict(b) {
+  const w = btWinner(b.m);
+  if (!b.meSide || b.meSide === 'both') return { k: 'n', t: `Obóz ${esc(btGen(shortName(b.m[w])))} górą` };
+  return b.meSide === w ? { k: 'w', t: 'Twój obóz górą' } : { k: 'l', t: 'Twój obóz poległ' };
+}
+/** "Ty i CHUJE BOBRY po +13" or "Ty +26, CHUJE BOBRY +13". */
+function btPtsLine(l, gain) {
+  const vals = [...new Set(l.map(o => gain[o.id]))];
+  return vals.length === 1 ? `${btNames(l)} po <b>${signed(vals[0])}</b>` : l.map(o => `${o.id === S.me.id ? '<b class="pos">Ty</b>' : esc(btName(o.id))} <b>${signed(gain[o.id])}</b>`).join(', ');
+}
+function battleResult(b) {
+  const m = b.m, w = btWinner(m), v = btVerdict(b), A = btAfter(b), story = b.n >= BT_STORY;
+  const me = btRow(A.rows, S.me.id), move = me && b.meSide ? (me.to < me.from ? ` <span class="pos">Jesteś ${me.to}. ▲${me.from - me.to}</span>` : me.to > me.from ? ` <span class="neg">Spadasz na ${me.to}. ▼${me.to - me.from}</span>` : '') : '';
+  const side = (s, r) => `<span class="btv-s ${r ? 'r' : ''} ${s === w ? '' : 'lost'}">${face(P(m[s]))}<b class="ellipsis">${flag(P(m[s]))}${esc(shortName(m[s]))}</b></span>`;
+  const sc = `<span class="btv-sc"><span class="${w === 'p1' ? '' : 'l'}">${m.s1}</span>:<span class="${w === 'p2' ? '' : 'l'}">${m.s2}</span></span>`;
+  const text = v.k === 'w' ? `Wygrał <b class="pos">Twój obóz</b>: ${btPtsLine(btCamp(b, w), A.gain)}. ${btPtsLine(btCamp(b, btOther(w)), A.gain)}.`
+    : v.k === 'l' ? `Twój obóz poległ: ${btPtsLine(btCamp(b, btOther(w)), A.gain)}. ${btPtsLine(btCamp(b, w), A.gain)}.`
+    : `${v.t}: ${btPtsLine(btCamp(b, w), A.gain)}. ${btPtsLine(btCamp(b, btOther(w)), A.gain)}.`;
+  const stamp = { w: 'Bitwa wygrana', l: 'Bitwa przegrana', n: 'Bitwa rozstrzygnięta' }[v.k];
+  return `<button class="btc btv bt${b.tier} k-${v.k}" data-act="${story ? 'battle' : 'goto-match'}" data-id="${m.id}">${v.k === 'w' ? btConfetti(14) : ''}
+    <span class="btv-hd"><span class="btv-stamp">${stamp}</span><span class="bt-name">${b.name}</span></span>
+    <span class="btv-res">${side('p1')}${sc}${side('p2', 1)}</span>
+    <span class="btv-txt">${text}${move}</span>
+    ${story ? `<span class="btv-go"><span class="bt-play">Podsumowanie</span></span>` : ''}</button>`;
+}
+function battleCard() {
+  const T = battleToday();
+  if (!T) return '';
+  const line = b => `<button class="btx bt${b.tier}" data-act="${b.n >= BT_STORY ? 'battle' : 'goto-match'}" data-id="${b.m.id}">${btMeter(b.n)}<span class="bt-name">${b.m.done ? btVerdict(b).t : 'Też dziś: ' + b.name}</span>
+    <span class="muted ellipsis grow">${esc(shortName(b.m.p1))} – ${esc(shortName(b.m.p2))}${b.m.done ? ` · ${b.m.s1}:${b.m.s2}` : b.m.planned ? ' · ' + fmtHM(b.m.planned) : ''}</span><span class="muted">›</span></button>`;
+  return `<section class="stack" style="gap:8px">${T.main.m.done ? battleResult(T.main) : battlePoster(T.main)}${T.rest.map(line).join('')}</section>`;
+}
+
+// ---------- the story: the preview before the match and the summary after it ----------
+const btD = (s, more = '') => `style="--d:${s}s;${more}"`;
+const btAv = (id, cls = '') => `<span class="avatar ${cls}">${av(userById(id)?.avatar)}</span>`;
+/** Something funny about who is with whom, or null. */
+function btTwist(b) {
+  const m = b.m, ids = l => l.map(o => o.id);
+  const r1 = S.standings.find(s => s.rank === 1)?.id, r2 = S.standings.find(s => s.rank === 2)?.id;
+  const last = [...S.standings].sort((a, c) => c.rank - a.rank)[0]?.id;
+  for (const s of ['p1', 'p2']) {
+    if (P(m[s]).country !== 'POL' || P(m[btOther(s)]).country === 'POL') continue;
+    const opp = btCamp(b, btOther(s)).filter(o => !ids(btCamp(b, s)).includes(o.id));
+    const pat = opp.find(o => /polish|polsk|polak|orze[łl]|eagle/i.test(userById(o.id)?.name || ''));
+    const who = pat ? [pat] : opp;
+    if (!who.length) continue;
+    return {
+      top: btJoin(who.map(o => esc(btName(o.id)))),
+      big: `${btVerb(who, ['stawia', 'stawiasz', 'stawiają', 'stawiacie'])} przeciwko <span class="bt-red">Polakowi</span>.`, emoji: '🇵🇱🤨',
+      lead: pat && /orze|eagle/i.test(userById(pat.id).name) ? 'Orzełek z godła właśnie odwrócił wzrok. Komisja ligi przyjmuje wyjaśnienia na czacie.' : 'Patriotyzm patriotyzmem, punkty punktami. Komisja ligi przyjmuje wyjaśnienia na czacie.',
+      traitor: who.length === 1 ? who[0].id : null, kind: 'pol',
+    };
+  }
+  for (const [a, z] of [[b.o1, b.o2], [b.o2, b.o1]]) if (a.length === 1 && z.length >= 3) return { top: esc(btName(a[0].id)), big: `${a[0].id === S.me.id ? 'jesteś sam' : 'sam'} przeciwko wszystkim.`, emoji: '🐺', lead: 'Albo bohater, albo memy na czacie.', kind: 'alone' };
+  for (const l of [b.o1, b.o2]) if (r1 && r2 && ids(l).includes(r1) && ids(l).includes(r2)) return { top: 'Lider i wicelider', big: 'w jednym okopie.', emoji: '🤝', lead: 'Rywale w tabeli, a dziś trzymają kciuki za to samo.', kind: 'top2' };
+  if (r1 && r2 && ((ids(b.o1).includes(r1) && ids(b.o2).includes(r2)) || (ids(b.o2).includes(r1) && ids(b.o1).includes(r2)))) return { top: 'Lider kontra wicelider', big: 'Bezpośrednie starcie o fotel.', emoji: '👑', lead: 'Kto wygra, ten odskakuje.', kind: 'top' };
+  if (b.o1.some(o => o.role === 'c') && b.o2.some(o => o.role === 'c')) return { top: 'Kapitan kontra kapitan', big: 'Punkty ×2 po obu stronach.', emoji: '🎖️', lead: 'Opaska na ramieniu, serce w gardle.', kind: 'cap' };
+  for (const l of [b.o1, b.o2]) if (r1 && last && r1 !== last && ids(l).includes(r1) && ids(l).includes(last)) return { top: 'Lider i ostatni', big: 'w jednej drużynie.', emoji: '🫂', lead: 'Penthouse i piwnica grają dziś razem.', kind: 'lastlead' };
+  return null;
+}
+/** The strength of the camps: the sum of their managers' points; the slide only when one has at least twice as many. */
+function btGoliath(b) {
+  const sum = l => l.reduce((a, o) => a + (userById(o.id)?.total || 0), 0), s1 = sum(b.o1), s2 = sum(b.o2);
+  const under = s1 < s2 ? 'p1' : 'p2', big = Math.max(s1, s2), small = Math.min(s1, s2);
+  if (!(big > 0 && small * 2 <= big)) return null;
+  return { s1, s2, under, literal: P(b.m[under]).name.split(' ')[0] === 'Dawid' };
+}
+function btQuip(b, o, side, I, tw) {
+  const u = userById(o.id), n = S.standings.length;
+  if (o.id === S.me.id && I) { const w = btRow(I[side], o.id).to; return w < u.rank ? `Wygrana daje Ci ${w}. miejsce.` : `Wygrana trzyma Cię na ${w}. miejscu.`; }
+  if (tw?.traitor === o.id) return `Ma ${esc(shortName(b.m[side]))}. I za chwilę wyjaśnienia.`;
+  if (o.role === 'c') return 'Ma go na kapitana: punkty ×2.';
+  if (o.role === 'v') return 'Wicekapitan: punkty ×1,5.';
+  if (u.rank === 1) return 'Lider. Nie przyszedł tu przegrywać.';
+  if (u.rank === n) return 'Z piwnicy widać tylko w górę.';
+  if (u.rank === 2) return 'Wicelider. Czuje zapach fotela.';
+  const pool = ['Trzyma kciuki od rana.', 'Wierzy. Na razie.', 'Liczy na komplet setów.', 'Plan prosty: wygrać.', 'Spokojny jak lotka w dwudziestce.'];
+  return pool[(o.id * 7 + b.m.id) % pool.length];
+}
+function btCorner(b, s, I, tw) {
+  const m = b.m, p = P(m[s]), other = P(m[btOther(s)]);
+  const corner = p.country !== other.country && BT_CORNER[p.country] ? BT_CORNER[p.country] : s === 'p1' ? 'czerwonym' : 'niebieskim';
+  const kick = p.country === 'POL' && corner === BT_CORNER.POL ? 'W narożniku <span style="color:#fff">biało-</span><span class="bt-red">czerwonym</span>' : `W narożniku ${corner}`;
+  const l = btCamp(b, s);
+  const rows = l.map((o, j) => `<div class="bt-crow a-slam" ${btD(1 + j * .5)}>${btAv(o.id, o.id === S.me.id ? 'me' : '')}<span><b class="${o.id === S.me.id ? 'pos' : ''}">${esc(btName(o.id))}${o.role ? ` <i class="bt-role ${o.role}">${o.role === 'c' ? 'C' : 'V'}</i>` : ''}</b>
+    <span>${userById(o.id).rank}. miejsce · ${fmtPts(userById(o.id).total)} pkt · ${btQuip(b, o, s, I, tw)}</span></span></div>`).join('');
+  return { t: 4 + l.length * .8, cls: `photo${l.length >= 4 ? ' many' : ''}`, html: `<div class="bt-bgph a-${s === 'p1' ? 'fromL' : 'fromR'}">${btPhoto(m[s])}</div>
+    <div class="bt-kick a-in" ${btD(.2)}>${kick}</div><div class="bt-big a-in" ${btD(.35)}>${esc(p.name)}</div>
+    <div class="bt-lead a-in" ${btD(.5, 'font-size:13px')}>${l.length > 1 ? 'Za nim stoją:' : 'Za nim stoi:'}</div><div class="bt-camp">${rows}</div>` };
+}
+function btTableHtml(rows, mark) {
+  return rows.map((r, j) => { const mv = r.from - r.to; return `<div class="bt-tr ${r.id === S.me.id ? 'me' : ''}" data-id="${r.id}" style="top:${j * 44}px"><span class="pl">${r.to}</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="pt">${fmtPts(r.after)}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mark ? (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·') : ''}</span></div>`; }).join('');
+}
+function btPreview(b) {
+  const m = b.m, I = btIfs(b), tw = btTwist(b), G = btGoliath(b), when = `${new Date(b.at).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}${m.planned ? ` · ${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : ''}`;
+  const [w1, w2] = b.name.split(' ');
+  const out = [];
+  out.push({ t: 4.5, html: `<span class="bt-bggrad"></span>${btEmbers(24)}<div class="bt-kick a-in" ${btD(.1)}>${esc(when)}</div><div class="a-in" ${btD(.4)}>${btMeter(b.n)}</div>
+    <div class="bt-huge a-slam" ${btD(.9)}>${w1}${w2 ? `<br><span class="bt-hl">${w2}</span>` : ''}</div>
+    <div class="bt-lead a-in" ${btD(1.6)}>${b.tier === 4 ? 'Cała liga w grze.<br>Nikt nie stoi z boku.' : `${BT_NUM[b.n] || b.n} managerów. Jedna tarcza.<br>Zero litości.`}</div>` });
+  out.push({ t: 4, shake: 1, html: `<div class="bt-split"><div class="h l a-fromL">${btPhoto(m.p1)}</div><div class="h r a-fromR" ${btD(.15)}>${btPhoto(m.p2)}</div><div class="cut a-in" ${btD(.6)}></div></div>
+    <div class="bt-vsbig a-slam" ${btD(.9)}>VS</div>
+    <div class="bt-names2"><div class="a-in" ${btD(1.2)}><span>${flag(P(m.p1))}${esc(btTag(m.p1))}</span><b>${esc(P(m.p1).name).replace(' ', '<br>')}</b></div><div class="r a-in" ${btD(1.35)}><span>${esc(btTag(m.p2))} ${flag(P(m.p2))}</span><b>${esc(P(m.p2).name).replace(' ', '<br>')}</b></div></div>` });
+  out.push(btCorner(b, 'p1', I, tw), btCorner(b, 'p2', I, tw));
+  if (tw) out.push({ t: 5.5, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Chwileczkę…</div><div class="bt-mid a-in" ${btD(.8)}>${tw.top}</div>
+    <div class="bt-big a-slam" ${btD(1.6)}>${tw.big}</div><div class="bt-emoji a-slam" ${btD(2.4)}>${tw.emoji}</div><div class="bt-lead a-in" ${btD(3)}>${tw.lead}</div>` });
+  if (G) {
+    const lab = s => `<span><b class="${b.meSide === s ? 'pos' : ''}">${fmtPts(s === 'p1' ? G.s1 : G.s2)}</b>pkt · ${flag(P(m[s]))}${esc(shortName(m[s]))}</span>`;
+    const meUnder = b.meSide === G.under, meBig = b.meSide === btOther(G.under);
+    out.push({ t: 6, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Siła obozów</div>
+      <div class="bt-big a-in" ${btD(.3)}>Dawid kontra Goliat.${G.literal ? '<br><span class="bt-hl">Dosłownie.</span>' : ''}</div>
+      <div class="bt-tug a-in" ${btD(.8)}><div class="lbls">${lab('p1')}${lab('p2').replace('<span>', '<span style="text-align:right">')}</div>
+        <div class="bar"><i class="${b.meSide === 'p1' ? 'me' : ''}" style="flex:${Math.max(G.s1, .5)}"></i><i class="${b.meSide === 'p2' ? 'me' : ''}" style="flex:${Math.max(G.s2, .5)}"></i></div>
+        <div class="lbls"><span>${ownerChips(b.o1, 6)}</span><span>${ownerChips(b.o2, 6)}</span></div></div>
+      <div class="bt-lead a-in" ${btD(1.9)}>${tw?.kind === 'top2' ? 'Lider i wicelider w jednym okopie. Dziś trzymają kciuki za to samo.' : meUnder ? 'Ty jesteś po stronie Dawida. Proca naładowana?' : meBig ? 'Ty jesteś Goliatem. Uważaj na procę.' : 'Historia lubi Dawidów.'}</div>` });
+  }
+  const box = s => { const me = btRow(I[s], S.me.id), now = userById(S.me.id).rank;
+    const note = b.meSide && b.meSide !== 'both' ? (me.to < now ? `Awansujesz na ${me.to}. miejsce.` : me.to > now ? `Spadasz na ${me.to}. miejsce.` : 'Zostajesz na swoim miejscu.') : '';
+    return `<div class="bt-wi"><h5 class="${b.meSide === s ? 'pos' : b.meSide === btOther(s) ? 'neg' : ''}">Jeśli ${esc(shortName(m[s]))}</h5>${I[s].map(r => { const mv = r.from - r.to; return `<div class="r ${r.id === S.me.id ? 'me' : ''}"><span>${r.to}.</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·'}</span></div>`; }).join('')}${note ? `<div class="note">${note}</div>` : ''}</div>`; };
+  out.push({ t: 7, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Stawka</div><div class="bt-big a-in" ${btD(.3)}>ok. ${fmtPts(Math.round(I.win - I.lose))} pkt różnicy</div>
+    <div class="bt-lead a-in" ${btD(.5, 'font-size:13px')}>Zwycięzca dostaje u nas średnio ${fmtPts(I.win)} pkt, przegrany ${fmtPts(I.lose)}.</div>
+    <div class="bt-whatif"><div class="a-fromL" ${btD(1)}>${box('p1')}</div><div class="a-fromR" ${btD(1.3)}>${box('p2')}</div></div>` });
+  const mine = b.meSide && b.meSide !== 'both' ? `Twój okop: <b class="pos">${esc(shortName(m[b.meSide]))}</b>. ` : '';
+  out.push({ t: 9, html: `<span class="bt-bggrad"></span>${btEmbers(18)}<div class="bt-kick a-in" ${btD(.1)}>Do pierwszej lotki</div>
+    <div class="bt-cdbig a-slam" ${btD(.4)}>${btCdBox(b)}</div>
+    <div class="bt-lead a-in" ${btD(1)}>${mine}Rozgrzewka pod meczem:</div>
+    <div class="bt-ui bt-rx a-in" ${btD(1.4)}>${reactBar('m' + m.id)}</div>
+    <button class="bt-ui bt-chat a-in" ${btD(1.8)} data-act="goto-match" data-id="${m.id}">💬 Do czatu meczu ›</button>` });
+  return out;
+}
+/** The headline of the special edition. */
+function btHeadline(b, tw, G) {
+  const m = b.m, w = btWinner(m), l = btOther(w), ws = Math.max(m.s1, m.s2), ls = Math.min(m.s1, m.s2);
+  const lead = S.standings.find(s => s.rank === 1)?.id;
+  if (tw?.kind === 'pol' && tw.traitor && btCamp(b, l).some(o => o.id === tw.traitor)) {
+    const t = userById(tw.traitor).name;
+    return /orze|eagle/i.test(t) ? `Orzeł zestrzelony przez ${BT_CAT_ACC[P(m[w]).cat] || 'rywala'}!` : `Zdrada się nie opłaciła!`;
+  }
+  if (G && G.under === w) return 'Dawid pokonał Goliata!';
+  if (ls === 0) return `${shortName(m[w])} bez litości: ${ws}:0!`;
+  if (lead && btCamp(b, l).some(o => o.id === lead)) return 'Lider w żałobie!';
+  return `${shortName(m[w])} wygrywa bitwę!`;
+}
+function btSummary(b) {
+  const m = b.m, w = btWinner(m), l = btOther(w), A = btAfter(b), tw = btTwist(b), G = btGoliath(b), v = btVerdict(b);
+  const W = btCamp(b, w), L = btCamp(b, l).filter(o => !W.some(x => x.id === o.id)), st = m.stats?.[w] || {};
+  const ws = Math.max(m.s1, m.s2), ls = Math.min(m.s1, m.s2), wp = P(m[w]), lp = P(m[l]);
+  const out = [];
+  const tagline = ['out', 'long', 'deb'].includes(wp.cat) && lp.seed ? `${BT_CAT1[wp.cat][0].toUpperCase() + BT_CAT1[wp.cat].slice(1)} odprawia #${lp.seed} turnieju.` : ls === 0 ? 'Bez straty seta.' : `${esc(shortName(m[w]))} wygrywa ${ws}:${ls}.`;
+  out.push({ t: 4.5, shake: 1, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1, 'text-align:center')}>${b.name} · koniec</div>
+    <div class="bt-score"><div class="${w === 'p1' ? 'won' : 'lost'} a-in" ${btD(.3)}>${face(P(m.p1))}<b>${esc(shortName(m.p1))}</b></div><div class="sc a-slam" ${btD(1)}><span class="${w === 'p1' ? '' : 'l'}">${m.s1}</span>:<span class="${w === 'p2' ? '' : 'l'}">${m.s2}</span></div><div class="${w === 'p2' ? 'won' : 'lost'} a-in" ${btD(.3)}>${face(P(m.p2))}<b>${esc(shortName(m.p2))}</b></div></div>
+    <div class="bt-lead a-in" ${btD(1.8, 'text-align:center')}>${tagline}</div>` });
+  const head = G && G.under === w ? 'Dawid pokonał<br>Goliata' : v.k === 'w' ? 'Twój obóz<br>górą' : `Obóz ${esc(btGen(shortName(m[w])))}<br>górą`;
+  const moveTxt = r => (r.to < r.from ? `z ${r.from}. na ${r.to}. miejsce` : r.to > r.from ? `spada na ${r.to}. miejsce` : r.to === 1 ? 'zostaje liderem' : `zostaje ${r.to}.`);
+  out.push({ t: 6, cls: 'photo', html: `${btConfetti(44)}<div class="bt-bgph a-in">${btPhoto(m[w])}</div><div class="bt-kick a-in" ${btD(.2, 'color:var(--accent)')}>Zwycięzcy</div>
+    <div class="bt-big a-slam" ${btD(.5)}>${head}</div><div class="bt-camp">${W.map((o, j) => { const r = btRow(A.rows, o.id); return `<div class="bt-crow a-slam" ${btD(1.2 + j * .35)}>${btAv(o.id, 'win')}<span><b class="${o.id === S.me.id ? 'pos' : ''}">${esc(btName(o.id))}</b><span>${moveTxt(r)}</span></span><span class="delta pos">${signed(A.gain[o.id])}</span></div>`; }).join('')}</div>` });
+  if (L.length) {
+    const quip = o => { const r = btRow(A.rows, o.id); return tw?.traitor === o.id ? 'zdrada się nie opłaciła' : r.to === 1 ? 'nadal lider, ale niesmak został' : r.to === S.standings.length && r.from === r.to ? 'piwnica, pokój bez zmian' : r.to > r.from ? `spada na ${r.to}. miejsce` : 'bez zmian w tabeli'; };
+    const base = m.pts[l].total, sum = L.reduce((a, o) => a + userById(o.id).total, 0);
+    out.push({ t: 6, html: `<div class="bt-candle a-in" ${btD(.1)}>🕯️</div><div class="bt-kick a-in" ${btD(.3, 'color:var(--muted);text-align:center')}>Minuta ciszy dla obozu ${esc(btGen(shortName(m[l])))}</div>
+      <div class="bt-camp" style="margin:8px 0">${L.map((o, j) => `<div class="bt-crow a-drop" ${btD(1 + j * .3)}>${btAv(o.id, 'lost')}<span><b>${esc(btName(o.id))}</b><span>${quip(o)}</span></span><span class="delta muted">${signed(A.gain[o.id])}</span></div>`).join('')}</div>
+      <div class="bt-lead a-in" ${btD(2.4, 'font-size:13px;text-align:center')}>${base > 0 ? `Na otarcie łez: ${signed(base)} pkt.` : base < 0 ? `Nawet na otarcie łez nie starczyło: ${signed(base)} pkt.` : 'Na otarcie łez: zero.'}${L.length > 1 && sum > 0 ? `<br>Razem wciąż macie ${fmtPts(sum)} pkt. Pieniądze szczęścia nie dają.` : ''}</div>` });
+  }
+  out.push({ t: 6.5, rank: 1, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Tabela po bitwie</div><div class="bt-big a-in" ${btD(.3, 'margin-bottom:6px')}>Ruchy w rankingu</div>
+    <div class="bt-table" style="height:${A.rows.length * 44}px">${btTableHtml([...A.rows].sort((x, y) => x.from - y.from || y.before - x.before).map(r => ({ ...r, to: r.from, after: r.before })), false)}</div>` });
+  const myGain = A.gain[S.me.id], myTotal = userById(S.me.id).total;
+  const tiles = [[st.t180 ?? '–', '× 180'], [st.avg != null ? fmtPts(st.avg) : '–', 'średnia'], [st.coPct != null ? `${fmtPts(Math.round(st.coPct))}%` : '–', 'checkouty'], [signed(m.pts[w].total), 'pkt fantasy']];
+  out.push({ t: 6, html: `<span class="bt-bggrad"></span><div class="bt-mom a-in" ${btD(.1)}>${face(wp)}<div><div class="bt-kick" style="color:var(--accent)">Człowiek meczu</div><div class="bt-mid">${esc(wp.name)}</div></div></div>
+    <div class="bt-stats">${tiles.map(([a, c], j) => `<div class="a-slam" ${btD(.7 + j * .3)}><b class="${j === 3 ? 'pos' : ''}">${a}</b><span>${c}</span></div>`).join('')}</div>
+    ${b.meSide === w && myGain > 0 && myTotal > 0 ? `<div class="bt-lead a-in" ${btD(2.2)}>To <b class="pos">${Math.round((myGain / myTotal) * 100)}%</b> wszystkich Twoich punktów w turnieju.</div>` : ''}` });
+  const N = btPaper(b);
+  out.push({ t: 9, html: `<span class="bt-bggrad"></span><div class="bt-paper a-slam" ${btD(.2)}><div class="mast"><b>Dartowy Kurier</b><span>wydanie specjalne · ${N.date}</span></div>
+    <h3>${esc(N.head)}</h3><div class="pp">${btPhoto(m[w])}<div><p class="sub">${esc(N.sub)}</p><p>${esc(N.body)}</p></div></div></div>
+    <button class="bt-ui bt-chat a-in" ${btD(1.2)} data-act="battle-share" data-id="${m.id}">Udostępnij okładkę</button>` });
+  return out;
+}
+/** The special edition's texts (plain), for the slide and the picture to share. */
+function btPaper(b, pub = false) {
+  // pub: for the picture to share, which others see: everybody by name, no "Ty"
+  const nm = id => (pub ? userById(id)?.name || '?' : btName(id)), vb = (l, f) => (pub ? (l.length === 1 ? f[0] : f[2]) : btVerb(l, f));
+  const m = b.m, w = btWinner(m), l = btOther(w), W = btCamp(b, w), L = btCamp(b, l).filter(o => !W.some(x => x.id === o.id));
+  const ws = Math.max(m.s1, m.s2), ls = Math.min(m.s1, m.s2);
+  const body = `${btJoin(W.map(o => nm(o.id)))} ${vb(W, ['świętuje', 'świętujesz', 'świętują', 'świętujecie'])}.`
+    + (L.length ? ` ${btJoin(L.map(o => nm(o.id)))} ${vb(L, ['liczy', 'liczysz', 'liczą', 'liczycie'])} straty.` : '');
+  return { head: btHeadline(b, btTwist(b), btGoliath(b)), sub: `${shortName(m[w])} ${ws}:${ls} ${shortName(m[l])}.`, body, date: new Date(b.at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' }), pid: m[w] };
+}
+/** Lines of `text` that fit `max` px in the canvas's current font. */
+function btLines(ctx, text, max) {
+  const out = []; let cur = '';
+  for (const word of text.split(' ')) { const t = cur ? cur + ' ' + word : word; if (ctx.measureText(t).width > max && cur) { out.push(cur); cur = word; } else cur = t; }
+  if (cur) out.push(cur);
+  return out;
+}
+/** The special edition as a 1080 × 1350 picture. */
+async function btPaperCanvas(b) {
+  const N = btPaper(b, true), cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
+  const ctx = cv.getContext('2d');
+  try { await Promise.all([document.fonts.load(`800 120px 'Barlow Condensed'`)]); } catch {}
+  const img = P(N.pid).img ? await loadPic(bigPhoto(P(N.pid).img), true) : null;
+  const g = ctx.createRadialGradient(540, 1350, 50, 540, 1350, 1100); g.addColorStop(0, '#5a1616'); g.addColorStop(1, '#09090c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1350);
+  ctx.save(); ctx.translate(540, 640); ctx.rotate(-1.5 * Math.PI / 180);
+  const W = 900, x0 = -W / 2, y0 = -470;
+  ctx.font = `800 104px 'Barlow Condensed', 'Arial Narrow', sans-serif`;
+  const head = btLines(ctx, N.head.toUpperCase(), W - 80);
+  ctx.font = '30px Georgia, serif';
+  const body = btLines(ctx, N.body, W - 80 - 300);
+  const H = 190 + head.length * 96 + 40 + Math.max(370, 60 + body.length * 40) + 40;
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 20;
+  ctx.fillStyle = '#f3efe6'; ctx.fillRect(x0, y0, W, H); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#15120d'; ctx.textBaseline = 'alphabetic';
+  ctx.font = 'italic 900 52px Georgia, serif'; ctx.fillText('Dartowy Kurier', x0 + 40, y0 + 100);
+  ctx.font = '600 20px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`WYDANIE SPECJALNE · ${N.date}`, x0 + W - 40, y0 + 96); ctx.textAlign = 'left';
+  ctx.fillRect(x0 + 40, y0 + 124, W - 80, 4); ctx.fillRect(x0 + 40, y0 + 134, W - 80, 2);
+  ctx.fillStyle = '#b91c1c'; ctx.font = `800 104px 'Barlow Condensed', 'Arial Narrow', sans-serif`;
+  head.forEach((t, i) => ctx.fillText(t, x0 + 40, y0 + 250 + i * 96));
+  const py = y0 + 250 + (head.length - 1) * 96 + 50;
+  ctx.fillStyle = '#ddd'; ctx.fillRect(x0 + 40, py, 270, 330);
+  if (img) { ctx.save(); ctx.beginPath(); ctx.rect(x0 + 40, py, 270, 330); ctx.clip(); ctx.filter = 'grayscale(.3) contrast(1.1)'; const k = Math.max(270 / img.width, 330 / img.height); ctx.drawImage(img, x0 + 40 + (270 - img.width * k) / 2, py - (img.height * k - 330) * .12, img.width * k, img.height * k); ctx.restore(); }
+  ctx.strokeStyle = '#15120d'; ctx.lineWidth = 3; ctx.strokeRect(x0 + 40, py, 270, 330);
+  ctx.fillStyle = '#15120d'; ctx.font = '700 36px Georgia, serif'; btLines(ctx, N.sub, W - 80 - 300).forEach((t, i) => ctx.fillText(t, x0 + 340, py + 36 + i * 42));
+  ctx.font = '30px Georgia, serif'; body.forEach((t, i) => ctx.fillText(t, x0 + 340, py + 100 + i * 40));
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `700 34px 'Barlow Condensed', 'Arial Narrow', sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText(`FANTASY DART · ${b.name.toUpperCase()}`, 540, 1290);
+  return cv;
+}
+const btSlides = b => (b.m.done && b.m.pts ? btSummary(b) : btPreview(b));
+let bst = { key: null };      // the story on screen: slide key, when its time started, how much of it is gone, pause
+function battleSheet(sh) {
+  const m = S.matches.find(x => x.id === sh.id), b = battleOf(m);
+  if (!b) return '';
+  const list = btSlides(b), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
+  const key = `${m.id}|${m.done ? 'after' : 'before'}|${i}`, fresh = bst.key !== key;
+  const hd = m.done ? `<span class="pos">●</span><span>Po bitwie · ${esc(shortName(m.p1))} ${m.s1}:${m.s2} ${esc(shortName(m.p2))}</span>` : `${btMeter(b.n)}<span>Zapowiedź · ${esc(shortName(m.p1))} – ${esc(shortName(m.p2))}</span>`;
+  return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}${sl.shake && fresh ? ' a-shake' : ''}" id="bt-box" data-key="${key}" data-t="${sl.t}" data-n="${list.length}">
+    <div class="bt-sl ${sl.cls || ''}${fresh ? ' fresh' : ''}">${sl.html}</div>
+    <button class="story-tap prev" data-act="battle-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="battle-nav" data-id="1" aria-label="Następny slajd"></button>
+    <div class="story-bars bt-bars">${list.map((_, k) => `<i class="${k < i ? 'on' : ''}">${k === i ? '<b></b>' : ''}</i>`).join('')}</div>
+    <div class="bt-hd">${hd}</div><button class="story-x" data-act="close" aria-label="Zamknij">×</button></div></div>`;
+}
+/** After every render: the story's clock (the bar of the slide, the move to the next one) and the table's animation. */
+function btPaint() {
+  const box = $('#bt-box');
+  if (!box) { clearTimeout(bst.timer); bst = { key: null }; return; }
+  const key = box.dataset.key, dur = Number(box.dataset.t) * 1000;
+  if (key !== bst.key) { clearTimeout(bst.timer); bst = { key, t0: Date.now(), gone: 0, dur, paused: false, timer: null, held: false }; }
+  const bar = box.querySelector('.bt-bars b');
+  if (bar) { bar.style.animationDuration = `${dur}ms`; bar.style.animationDelay = `-${bst.gone + (bst.paused ? 0 : Date.now() - bst.t0)}ms`; }
+  box.classList.toggle('paused', bst.paused);
+  btSchedule();
+  const tbl = box.querySelector('.bt-table');
+  if (tbl) {
+    const run = () => {
+      const m = S.matches.find(x => x.id === ui.sheet?.id), b = m && battleOf(m);
+      if (!b || !tbl.isConnected) return;
+      const rows = btAfter(b).rows;
+      rows.forEach((r, j) => { const el = tbl.querySelector(`[data-id="${r.id}"]`); if (!el) return; const mv = r.from - r.to; el.style.top = `${j * 44}px`; el.querySelector('.pl').textContent = r.to; el.querySelector('.pt').textContent = fmtPts(r.after); const mvEl = el.querySelector('.mv'); mvEl.textContent = mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·'; mvEl.className = `mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}`; });
+      tbl.classList.add('moved');
+    };
+    if (box.querySelector('.bt-sl.fresh') && !calmMotion()) setTimeout(run, 1300); else run();
+  }
+  btTick();
+}
+function btSchedule() {
+  clearTimeout(bst.timer);
+  if (!bst.key || bst.paused) return;
+  const left = bst.dur - bst.gone - (Date.now() - bst.t0), box = $('#bt-box');
+  const last = box && Number(box.dataset.key.split('|').pop()) >= Number(box.dataset.n) - 1;
+  if (last) return;      // the last slide stays
+  bst.timer = setTimeout(() => { if (ui.sheet?.type === 'battle') actions['battle-nav'](1); }, Math.max(0, left));
+}
+// Holding a finger on the story stops its clock; letting go starts it again (and that tap does not change the slide).
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#bt-box') || e.target.closest('.bt-ui, .story-x, .rx, .rxpop')) return;
+  bst.down = setTimeout(() => { if (!bst.key || bst.paused) return; bst.gone += Date.now() - bst.t0; bst.paused = true; bst.held = true; clearTimeout(bst.timer); $('#bt-box')?.classList.add('paused'); }, 260);
+});
+const btRelease = () => {
+  clearTimeout(bst.down);
+  if (!bst.paused) return;
+  bst.paused = false; bst.t0 = Date.now(); $('#bt-box')?.classList.remove('paused'); btSchedule();
+};
+document.addEventListener('pointerup', btRelease);
+document.addEventListener('pointercancel', btRelease);
+document.addEventListener('keydown', e => {
+  if (ui.sheet?.type !== 'battle') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') actions['battle-nav'](e.key === 'ArrowRight' ? 1 : -1);
+});
+
 function fixturesStrip() {
   const sq = S.me.squad;
   if (!sq) return '';
@@ -2602,7 +3222,9 @@ function viewMatches() {
   const wide = shown.length <= 4;
   const card = m => {
     const open = ui.openMatch === m.id;
-    const detail = open ? (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
+    const b = battleOf(m), bc = b ? ` bt bt${b.tier}` : '', bem = b && b.tier >= 3 && !m.done ? btEmbers(b.tier === 4 ? 12 : 6) : '', bv = b && m.done ? btVerdict(b) : null;
+    const btOpen = open && b && b.n >= BT_STORY ? `<div class="bt${b.tier}" style="padding:0 14px"><button class="bt-open" data-act="battle" data-id="${m.id}">${m.done && m.pts ? 'Podsumowanie bitwy' : 'Zapowiedź bitwy'}</button></div>` : '';
+    const detail = open ? btOpen + (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
     const by = reactionsOf('m' + m.id);
     const nC = S.comments.filter(c => c.m === m.id).length, fresh = unseen(m.id);
     const rx = S.reactionEmoji.filter(e => by[e]).map(e => `${emo(e)} ${by[e].length}`).join('  ');
@@ -2619,13 +3241,14 @@ function viewMatches() {
       };
       const mid = m.done
         ? `<span class="h2-sc num"><span class="${w === 'p1' ? '' : 'muted'}">${m.s1}</span><span class="muted">:</span><span class="${w === 'p2' ? '' : 'muted'}">${m.s2}</span></span>`
-        : `<span class="when ${live}">${when || '–'}</span>`;
-      return `<button class="match" data-act="match" data-id="${m.id}"><span class="h2h">${side('p1')}<span class="h2-mid">${mid}</span>${side('p2')}</span>${partial}${sum.replace('class="msum"', 'class="msum h2-sum"')}</button>${detail}`;
+        + (bv ? `<span class="bt-cap ${bv.k}">${bv.t}</span>` : '')
+        : `${b ? '<span class="bt-vs">VS</span>' : ''}<span class="when ${live}">${when || '–'}</span>${b && b.n >= BT_CARD ? `<span class="bt-cap">${b.name}</span>` : ''}`;
+      return `<button class="match${bc}" data-act="match" data-id="${m.id}">${bem}<span class="h2h">${side('p1')}<span class="h2-mid">${mid}</span>${side('p2')}</span>${partial}${sum.replace('class="msum"', 'class="msum h2-sum"')}</button>${detail}`;
     }
     // An unplayed match shows its planned start where the score will be.
-    const whenEl = when ? `<span class="when ${live}">${when}</span>` : '';
-    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span>${whenEl && side === 'p1' ? whenEl : `<span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span>`}</div>`; };
-    return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${partial}${sum}</button>${detail}`;
+    const whenEl = b && !m.done ? `<span class="when ${live} bt-when"><span class="bt-vs">VS</span>${when}</span>` : when ? `<span class="when ${live}">${when}</span>` : '';
+    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span>${whenEl && side === 'p1' ? whenEl : side === 'p2' && b && !m.done && b.n >= BT_CARD ? `<span class="bt-cap">${b.name}</span>` : `<span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span>`}</div>`; };
+    return `<button class="match${bc}" data-act="match" data-id="${m.id}">${bem}${line('p1', m.s1)}${line('p2', m.s2)}${bv ? `<div class="bt-verdict"><span class="bt-cap ${bv.k}">⚔️ ${bv.t}</span></div>` : ''}${partial}${sum}</button>${detail}`;
   };
 
   // The strip: weekday and date, a dot per session (grey: over, white: being played), green corner dot: my player plays.
@@ -3274,6 +3897,13 @@ async function buildShare() {
     job.url = URL.createObjectURL(blob); job.file = new File([blob], `${name}-${slug}.jpg`, { type: 'image/jpeg' });
     renderShare();
   };
+  if (job.kind === 'battle') {
+    const b = battleOf(S.matches.find(m => m.id === job.id));
+    let blob = null;
+    try { blob = b && await new Promise(async res => (await btPaperCanvas(b)).toBlob(res, 'image/jpeg', .92)); } catch {}
+    if (share === job && !blob) toast('Nie udało się narysować obrazka', true);
+    return done(blob, job.fmt, 'bitwa');
+  }
   if (job.kind === 'wrap') {
     // the tournament wrap-up: one of its slides as it is, or the poster of the season
     const fmt = job.fmt, what = job.what;
@@ -3294,11 +3924,11 @@ function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  const wrap = share.kind === 'wrap', title = wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
+  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', title = bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
-  const segs = !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
+  const segs = bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
     : (share.slide ? seg('share-what', [['slide', 'Ten slajd'], ['poster', 'Plakat sezonu']], share.what) : '') + (share.what === 'poster' ? seg('share-fmt', SHARE_NAMES.slice(0, 2), share.fmt) : '');
-  const size = wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
+  const size = bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
   el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="${title}">
     <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">${title}</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
     ${segs}
@@ -3719,6 +4349,7 @@ function renderSheet() {
   if (sh.type === 'rules') return sheetWrap('Zasady', rulesHtml());
   if (sh.type === 'recap') return sheetWrap('Dzień meczowy', recapSheet(sh));
   if (sh.type === 'wrap') return wrapSheet(sh);
+  if (sh.type === 'battle') return battleSheet(sh);
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
 }
@@ -3847,6 +4478,14 @@ const actions = {
     await load();
   },
   user: id => { if (Number(id) === S.me.id) markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; ui.deck = null; openSheet({ type: 'user', id: Number(id), tab: 'squad' }); render(); },
+  battle: id => { openSheet({ type: 'battle', id: Number(id), slide: 0 }); render(); },
+  'battle-share': id => { share = { kind: 'battle', uid: S.me.id, id: Number(id), fmt: 'post', url: null, file: null }; renderShare(); buildShare(); },
+  'battle-nav': id => {
+    if (bst.held) { bst.held = false; return; }
+    const box = $('#bt-box'), n = box ? Number(box.dataset.n) : 1, cur = ui.sheet.slide || 0, to = Math.max(0, Math.min(n - 1, cur + Number(id)));
+    if (to === cur) { if (Number(id) < 0) { bst.key = null; render(); } return; }
+    ui.sheet.slide = to; navReplace(); render();
+  },
   close: () => { closeSheet(); render(); },
   pick: id => { openSheet({ type: 'pick', cat: id, q: '' }); render(); },
   choose: id => {
@@ -4154,7 +4793,7 @@ setInterval(() => { if (S && S.me && ui.tab === 'home' && !ui.sheet && quiet()) 
 const PUSH_CATS = [
   ['window', 'Otwarcie okna transferowego'],
   ['reminder', 'Przypomnienia przed zamknięciem okna i blokadą składów'],
-  ['mine', 'Wyniki meczów Twoich zawodników'],
+  ['mine', 'Wyniki meczów Twoich zawodników i bitwy managerów'],
   ['daily', 'Podsumowanie dnia (rano)'],
   ['chat', 'Nowe wiadomości na czacie'],
 ];
