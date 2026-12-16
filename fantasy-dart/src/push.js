@@ -170,7 +170,7 @@ const nf = n => Number(n || 0).toLocaleString('pl-PL', { maximumFractionDigits: 
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + nf(Math.abs(n));
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
 const surname = id => (playersById[id]?.name || id).split(' ').slice(1).join(' ') || id;
-const transfersWord = n => (n === 1 ? 'transfer' : n >= 2 && n <= 4 ? 'transfery' : 'transferów');
+const transfersWord = n => (n === 1 ? 'transfer' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'transfery' : 'transferów');
 const URLS = { start: '/fantasy-dart/#start', squad: '/fantasy-dart/#sklad', chat: '/fantasy-dart/#czat', rank: '/fantasy-dart/#ranking' };
 
 // ---------- notification builders (pure) ----------

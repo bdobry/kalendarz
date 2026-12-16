@@ -192,6 +192,8 @@ async function handle(req, env, ctx) {
   if (route === 'POST /api/champion') {
     const me = await auth(req, env);
     if (!me) return fail('Zaloguj się ponownie.', 401);
+    // Only a player's own id: "constructor" or "toString" would pass a plain lookup in playersById and get stored.
+    if (typeof body.player !== 'string' || !Object.hasOwn(playersById, body.player)) return fail('Nieznany zawodnik.');
     const league = await loadLeague(env);
     const error = championPickError({
       player: body.player, current: league.champ[me.id], lock: league.lock, lateUntil: data.roundStart[2], now,
@@ -216,6 +218,8 @@ async function handle(req, env, ctx) {
       if (!m) return fail('Nie ma meczu o takim id.');
       if (!m.p1 || !m.p2) return fail('Zawodnicy tego meczu nie są jeszcze znani (brakuje wyników poprzedniej rundy).');
       const sets = body.sets || {};
+      // A string or number here would make the `in` checks below throw (a 500 instead of a message).
+      if (typeof sets !== 'object' || Array.isArray(sets)) return fail(`Pole "sets" musi mieć dokładnie klucze "${m.p1}" i "${m.p2}".`);
       const keys = Object.keys(sets);
       if (keys.length !== 2 || !(m.p1 in sets) || !(m.p2 in sets)) return fail(`Pole "sets" musi mieć dokładnie klucze "${m.p1}" i "${m.p2}".`);
       const s1 = sets[m.p1], s2 = sets[m.p2];

@@ -5,7 +5,8 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   let msg = {};
-  try { msg = e.data ? e.data.json() : {}; } catch { msg = { body: e.data && e.data.text() }; }
+  try { msg = (e.data ? e.data.json() : null) || {}; } catch { msg = { body: e.data && e.data.text() }; }
+  if (typeof msg !== 'object') msg = { body: String(msg) };
   e.waitUntil(self.registration.showNotification(msg.title || 'Fantasy Dart', {
     body: msg.body || '',
     icon: '/fantasy-dart/icons/icon-192.png?v=2',

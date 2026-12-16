@@ -224,3 +224,26 @@ describe('cron and cards of the day', () => {
     expect(vi.mocked(pushLeaderCard).mock.calls.length).toBe(calls);
   });
 });
+
+describe('input validation', () => {
+  it('a champion tip of an inherited key ("constructor") is refused, not stored', async () => {
+    at('2026-12-10T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    for (const player of ['constructor', 'toString', 5, null]) {
+      const r = await call('/api/champion', { token: 'tok1', body: { player } });
+      expect(r.status).toBe(400);
+      expect(r.data.error).toBe('Nieznany zawodnik.');
+    }
+    expect(env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM champ_picks WHERE player IN ('constructor', 'toString')").get().n).toBe(0);
+  });
+
+  it('a result with "sets" that is not an object is a 400, not a 500', async () => {
+    at('2026-12-22T10:00:00Z');
+    f.seed(env.DB, T('2026-12-21T00:00:00Z'));
+    const m = (await state('tok1')).matches.find(x => x.round === 2 && !x.done && x.p1 && x.p2);
+    for (const sets of ['ab', 7, [3, 1]]) {
+      const r = await call('/api/admin/result', { admin: true, body: { id: m.id, sets } });
+      expect(r.status).toBe(400);
+    }
+  });
+});

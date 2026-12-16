@@ -707,3 +707,36 @@ describe('special cards', () => {
     expect(ny.data).toMatchObject({ played: 1, won: 1, n: 1 });
   });
 });
+
+describe('scoring edge cases', () => {
+  it('validSetScore rejects draws, overshoots and non-integers', () => {
+    expect(validSetScore(1, 3, 2)).toBe(true);
+    expect(validSetScore(7, 6, 7)).toBe(true);
+    expect(validSetScore(1, 3, 3)).toBe(false);
+    expect(validSetScore(1, 4, 0)).toBe(false);
+    expect(validSetScore(1, 3, -1)).toBe(false);
+    expect(validSetScore(1, 3, 1.5)).toBe(false);
+  });
+
+  it('cleanStats rejects out-of-range values and more 170s than 100+ checkouts', () => {
+    expect(cleanStats({ co100: 1, co170: 2 })).toBeNull();
+    expect(cleanStats({ t180: 61 })).toBeNull();
+    expect(cleanStats({ coPct: '50' })).toBeNull();
+    expect(cleanStats({ avg: 180.1 })).toBeNull();
+    expect(cleanStats({ avg: '' }).avg).toBeNull();
+  });
+
+  it('checkout % and average thresholds are strict', () => {
+    const m = st => ({ done: true, s1: 3, s2: 0, stats: { p1: st, p2: {} } });
+    expect(playerPoints(m({ coPct: 66, avg: 99.9 }), 1).total).toBe(6);
+    expect(playerPoints(m({ coPct: 33 }), 1).total).toBe(6);
+    expect(playerPoints(m({ coPct: 32.9 }), 1).total).toBe(5);
+    expect(playerPoints(m({ coPct: 66.1, avg: 100 }), 1).total).toBe(11);
+    expect(playerPoints(m({}), 2).total).toBe(-3);
+  });
+
+  it('rank skips places after a tie', () => {
+    const r = rank([{ name: 'A', total: 10 }, { name: 'B', total: 10 }, { name: 'C', total: 5 }]);
+    expect(r.map(x => x.rank)).toEqual([1, 1, 3]);
+  });
+});
