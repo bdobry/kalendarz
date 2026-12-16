@@ -5029,6 +5029,7 @@ document.addEventListener('focusout', e => { if (e.target.closest?.('.chat-view 
 // is moved back above it. The browser's own scroll happens before the keyboard has its final height (and on iOS the
 // page is not resized at all), so the field ended up partly below the screen.
 function matchField() { const a = document.activeElement; return a?.matches?.('[data-input="comment"]') && !a.closest('.chat-view') ? a : null; }
+let alignUntil = 0;
 function keepFieldVisible() {
   const el = matchField();
   document.body.classList.toggle('typing-match', !!el);
@@ -5036,11 +5037,15 @@ function keepFieldVisible() {
   syncKeyboard();
   const v = window.visualViewport, box = (el.closest('form') || el).getBoundingClientRect();
   const over = box.bottom + 10 - (v ? v.offsetTop + v.height : window.innerHeight);
-  if (over <= 0) return;
+  // Right after the focus the field is put just above the keyboard, also from higher up (the browser itself leaves it
+  // in the middle of the screen); later, while typing, it is only kept from slipping below.
+  // Only with the keyboard really up (the window or the visible part got clearly lower), so not on a computer.
+  const kbShown = Math.min(window.innerHeight, v ? v.height : Infinity) < kbFull - 150;
+  if (Date.now() < alignUntil && kbShown ? Math.abs(over) < 2 : over <= 0) return;
   const sheet = el.closest('.sheet');
   if (sheet) sheet.scrollTop += over; else window.scrollBy(0, over);
 }
-document.addEventListener('focusin', e => { if (e.target.matches?.('[data-input="comment"]') && !e.target.closest('.chat-view')) [0, 150, 400, 800].forEach(t => setTimeout(keepFieldVisible, t)); });
+document.addEventListener('focusin', e => { if (e.target.matches?.('[data-input="comment"]') && !e.target.closest('.chat-view')) { alignUntil = Date.now() + 1200; [0, 150, 400, 800].forEach(t => setTimeout(keepFieldVisible, t)); } });
 document.addEventListener('focusout', e => { if (e.target.matches?.('[data-input="comment"]')) setTimeout(keepFieldVisible, 150); });
 document.addEventListener('input', e => { if (e.target === matchField()) setTimeout(keepFieldVisible, 0); });
 window.visualViewport?.addEventListener('resize', keepFieldVisible);
