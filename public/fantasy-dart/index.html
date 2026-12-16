@@ -915,11 +915,12 @@
   .bt4 .bt-vs { animation: bt-thump 1.1s ease-in-out infinite; }
   .bt-cap { display: block; font: 800 10px/1.1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--h); margin-top: 3px; white-space: nowrap; }
   .bt-cap.w { color: var(--accent); } .bt-cap.l { color: var(--bad); } .bt-cap.n { color: var(--text); }
-  .match .line .bt-when { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .match .line .bt-when { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+  .bt-openw { padding: 12px 14px; }
   .match .line .bt-when .bt-vs { display: inline; margin: 0; }
   .match .line .bt-cap { grid-column: 2 / 4; text-align: right; margin: 0; }
   .bt-verdict { margin-top: 6px; text-align: right; }
-  .bt-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; margin: 2px 0 8px; border-radius: 12px; background: var(--glow); color: var(--h); font-weight: 700; font-size: 13.5px; border: 1px solid color-mix(in srgb, var(--h2) 40%, transparent); }
+  .bt-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; margin: 0; border-radius: 12px; background: var(--glow); color: var(--h); font-weight: 700; font-size: 13.5px; border: 1px solid color-mix(in srgb, var(--h2) 40%, transparent); }
   .bt-open::before { content: ''; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
   /* the story */
   .bt-box { background: #09090c; color: #fff; user-select: none; -webkit-user-select: none; }
@@ -3223,7 +3224,7 @@ function viewMatches() {
   const card = m => {
     const open = ui.openMatch === m.id;
     const b = battleOf(m), bc = b ? ` bt bt${b.tier}` : '', bem = b && b.tier >= 3 && !m.done ? btEmbers(b.tier === 4 ? 12 : 6) : '', bv = b && m.done ? btVerdict(b) : null;
-    const btOpen = open && b && b.n >= BT_STORY ? `<div class="bt${b.tier}" style="padding:0 14px"><button class="bt-open" data-act="battle" data-id="${m.id}">${m.done && m.pts ? 'Podsumowanie bitwy' : 'Zapowiedź bitwy'}</button></div>` : '';
+    const btOpen = open && b && b.n >= BT_STORY ? `<div class="bt${b.tier} bt-openw"><button class="bt-open" data-act="battle" data-id="${m.id}">${m.done && m.pts ? 'Podsumowanie bitwy' : 'Zapowiedź bitwy'}</button></div>` : '';
     const detail = open ? btOpen + (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
     const by = reactionsOf('m' + m.id);
     const nC = S.comments.filter(c => c.m === m.id).length, fresh = unseen(m.id);
