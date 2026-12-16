@@ -317,7 +317,7 @@
   .days:not(.pilled) .dpill { display: none; }
   .days.pilled button[aria-pressed=true]:not(.today) { background: transparent; box-shadow: none; }
   .days button b { transition: transform .18s ease-out; }
-  .days button.arm span { color: var(--text); } .days button.arm b { transform: scale(1.14); }
+  .days button.near span { color: var(--text); } .days button.near b { transform: scale(1.14); }
   .days button.pop b { animation: d-pop .34s ease-out; } @keyframes d-pop { 40% { transform: scale(1.24); } }
   .mrounds { position: relative; }
   .mrounds .clens { position: absolute; left: 0; top: 0; width: max-content; display: flex; gap: 6px; background: var(--text); pointer-events: none; clip-path: inset(0 100% 0 0); }
@@ -3414,6 +3414,7 @@ function paintPills(st) {
   }
   if (rows && st.c) {
     const lens = rows.querySelector('.clens');
+    rows.classList.add('pilled');   // before measuring: the lens is not laid out without it
     lens.style.clipPath = `inset(0 ${lens.offsetWidth - st.c.x - st.c.w}px 0 ${st.c.x}px round 999px)`;
     rows.scrollLeft = st.c.s; rows.classList.add('pilled');
   }
@@ -3421,6 +3422,7 @@ function paintPills(st) {
 }
 function placePills() {
   if (ui.tab !== 'matches' || !$('#app .mrounds')) { pillPaint = null; return; }
+  if (daySwipe?.paint) return paintPills(daySwipe.paint);   // a render while the finger holds the pill
   const g = glideRun, to = pillTarget(g?.key);
   if (!g) return paintPills(to);
   const p = Math.min(1, (performance.now() - g.t0) / g.dur);
@@ -3446,7 +3448,7 @@ document.fonts?.ready.then(() => { if (S && !glideRun) placePills(); });
 let daySwipe = null;
 const swipeTarget = dx => matchDays.keys[matchDays.keys.indexOf(matchDays.day) + (dx < 0 ? 1 : -1)] || null;
 const swipeCommits = s => Math.abs(s.dx) > innerWidth * 0.25 || (Math.abs(s.dx) > 40 && Math.abs(s.v) > 0.45 && Math.sign(s.v) === Math.sign(s.dx));
-const armDay = k => document.querySelectorAll('#app .days button').forEach(b => b.classList.toggle('arm', b.dataset.id === k));
+const armDay = k => document.querySelectorAll('#app .days button').forEach(b => b.classList.toggle('near', b.dataset.id === k));
 document.addEventListener('touchstart', e => {
   const t = e.touches[0];
   const el = e.touches.length === 1 && ui.tab === 'matches' && !ui.sheet && !ui.player && matchDays.keys.length > 1
@@ -3462,28 +3464,36 @@ document.addEventListener('touchmove', e => {
     s.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
     if (s.dir === 'y') { daySwipe = null; return; }
     s.el.style.transition = 'none';
+    cancelAnimationFrame(glideRun?.raf); glideRun = null;   // the finger takes the pill from wherever it is
+    s.base = pillPaint || pillTarget();
   }
   const k = swipeTarget(dx);
   s.dx = k ? dx : dx * 0.25;
   if (now - s.pt >= 8) { s.v = (s.dx - s.pdx) / (now - s.pt); s.pt = now; s.pdx = s.dx; }
   s.el.style.transform = `translateX(${s.dx}px)`;
   s.el.style.opacity = String(1 - Math.min(Math.abs(s.dx) / innerWidth, 1) * 0.6);
-  peekDay(k && Math.abs(s.dx) > innerWidth * 0.25 ? k : null);
+  const p = Math.min(Math.abs(s.dx) / innerWidth, 1);
+  // before the first day and after the final the pill only leans a little toward the edge
+  paintPills(s.paint = k ? mixPills(s.base, pillTarget(k), p) : { ...s.base, d: s.base.d && { ...s.base.d, x: s.base.d.x - (s.dx / innerWidth) * s.base.d.w } });
+  const armed = k && Math.abs(s.dx) > innerWidth * 0.25 ? k : null;
+  if (armed !== s.armed) { s.armed = armed; armDay(armed); if (armed) navigator.vibrate?.(8); }
 }, { passive: true });
 const endDaySwipe = () => {
   const s = daySwipe; daySwipe = null;
   if (!s || s.dir !== 'x') return;
-  peekDay(null);
+  armDay(null);
   const k = swipeTarget(s.dx);
   if (k && swipeCommits(s)) {
     s.el.style.transition = 'transform .14s ease-in, opacity .14s ease-in';
     s.el.style.transform = `translateX(${Math.sign(s.dx) * innerWidth * 0.6}px)`;
     s.el.style.opacity = '0';
+    glidePills(pillPaint, k, 420);   // the pill sets off at once, the list follows when the old day has slid away
     setTimeout(() => goDay(k), 120);
   } else {
     s.el.style.transition = 'transform .22s cubic-bezier(.3, 1.4, .5, 1), opacity .22s ease-out';
     s.el.style.transform = '';
     s.el.style.opacity = '';
+    glidePills(pillPaint, null, 360);
   }
 };
 document.addEventListener('touchend', endDaySwipe);
@@ -4626,7 +4636,11 @@ const actions = {
   'code-done': () => { ui.newCode = null; ui.tab = 'squad'; ui.sheet = null; ui.player = null; navReplace(); render(); },
   'rank-sort': id => { ui.rankSort = id === 'avg' ? 'avg' : 'pts'; render(); },
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; navReplace(); render(); },
-  round: id => { ui.round = Number(id); ui.openMatch = null; navReplace(); render(); },
+  round: id => {
+    const prev = ui.round, was = pillPaint;
+    ui.round = Number(id); ui.openMatch = null; ui.dayAnim = ui.round > prev ? 'l' : ui.round < prev ? 'r' : null;
+    navReplace(); render(); glidePills(was, null);
+  },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
