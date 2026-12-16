@@ -190,11 +190,12 @@ export function matchMessage(m, versions) {
   return { title: `${surname(m.p1)} ${m.s1}:${m.s2} ${surname(m.p2)}`, body, url: URLS.start, tag: `match-${m.id}` };
 }
 
-const CARD_KINDS = ['nine', 'killer', 'cap', 'vice', 'fish'];
-const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', vice: 'Szara eminencja', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
+const CARD_KINDS = ['nine', 'cinder', 'killer', 'cap', 'vice', 'fish'];
+const CARD_NAMES = { nine: '9-darter', cinder: 'Kopciuszek', killer: 'Pogromca', cap: 'Kapitan marzeń', vice: 'Szara eminencja', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
 /**
  * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
- * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
+ * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed or reaching
+ * the last 16, the quarter- or the semi-finals (Kopciuszek). Null without one.
  */
 export function cardMessage(m, versions) {
   const v = versionAt(versions || [], m.start);
@@ -204,15 +205,17 @@ export function cardMessage(m, versions) {
     const pid = side === 1 ? m.p1 : m.p2, opp = side === 1 ? m.p2 : m.p1;
     if (!v.picks.includes(pid)) continue;
     const st = m.stats?.[`p${side}`] || {}, seed = playersById[opp]?.seed;
+    const dog = ['out', 'long', 'deb'].includes(playersById[pid]?.cat);
     const kind = st.nine > 0 ? 'nine'
-      : m.winner === pid && ['out', 'long', 'deb'].includes(playersById[pid]?.cat) && seed && seed <= 8 ? 'killer'
+      : m.winner === pid && dog && m.round >= 3 && m.round <= 5 ? 'cinder'
+      : m.winner === pid && dog && seed && seed <= 8 ? 'killer'
       : v.captain === pid && playerPoints(m, side).total * CAPTAIN_MULT >= CAP_DREAM ? 'cap'
       : v.vice === pid && playerPoints(m, side).total * VICE_MULT >= VICE_DREAM ? 'vice'
       : st.co170 > 0 ? 'fish' : null;
-    if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp };
+    if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp, round: m.round };
   }
   if (!best) return null;
-  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt`, vice: `Twój wicekapitan ${surname(best.pid)} dał ${VICE_DREAM}+ pkt` }[best.kind];
+  const what = { cinder: `${surname(best.pid)} awansował do ${{ 3: '1/8 finału', 4: 'ćwierćfinału', 5: 'półfinału' }[best.round]}`, nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt`, vice: `Twój wicekapitan ${surname(best.pid)} dał ${VICE_DREAM}+ pkt` }[best.kind];
   return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta zostaje w Twojej kolekcji.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
 }
 
