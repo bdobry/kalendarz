@@ -148,9 +148,9 @@ async function handle(req, env, ctx) {
     if (taken.some(u => u.avatar === body.avatar)) return fail(AVATAR_TAKEN);
     const code = randomCode();
     const token = randomToken();
-    await env.DB.prepare('INSERT INTO users (name, avatar, code, token, created_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(name, body.avatar, code, token, new Date(now).toISOString()).run();
-    await bumpRev(env).run();
+    // The write and the rev bump go in one batch (one transaction, one round trip) — here and below.
+    await env.DB.batch([env.DB.prepare('INSERT INTO users (name, avatar, code, token, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(name, body.avatar, code, token, new Date(now).toISOString()), bumpRev(env)]);
     return json({ token, code });
   }
 
@@ -184,9 +184,8 @@ async function handle(req, env, ctx) {
       eliminated: eliminatedSet(league.matches),
     });
     if (error) return fail(error);
-    await env.DB.prepare('INSERT INTO squads (user_id, saved_at, picks, captain, vice) VALUES (?, ?, ?, ?, ?)')
-      .bind(me.id, new Date(now).toISOString(), JSON.stringify(squad.picks), squad.captain, squad.vice).run();
-    await bumpRev(env).run();
+    await env.DB.batch([env.DB.prepare('INSERT INTO squads (user_id, saved_at, picks, captain, vice) VALUES (?, ?, ?, ?, ?)')
+      .bind(me.id, new Date(now).toISOString(), JSON.stringify(squad.picks), squad.captain, squad.vice), bumpRev(env)]);
     return json({ ok: true });
   }
 
@@ -199,9 +198,8 @@ async function handle(req, env, ctx) {
       playersById, eliminated: eliminatedSet(league.matches),
     });
     if (error) return fail(error);
-    await env.DB.prepare('INSERT INTO champ_picks (user_id, player, saved_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET player = excluded.player, saved_at = excluded.saved_at')
-      .bind(me.id, body.player, new Date(now).toISOString()).run();
-    await bumpRev(env).run();
+    await env.DB.batch([env.DB.prepare('INSERT INTO champ_picks (user_id, player, saved_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET player = excluded.player, saved_at = excluded.saved_at')
+      .bind(me.id, body.player, new Date(now).toISOString()), bumpRev(env)]);
     return json({ ok: true });
   }
 
@@ -256,9 +254,8 @@ async function handle(req, env, ctx) {
 
     if (route === 'POST /api/admin/settings') {
       if (!body.lock || Number.isNaN(Date.parse(body.lock))) return fail('Podaj poprawną datę blokady składów.');
-      await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
-        .bind('lock', new Date(body.lock).toISOString()).run();
-      await bumpRev(env).run();
+      await env.DB.batch([env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+        .bind('lock', new Date(body.lock).toISOString()), bumpRev(env)]);
       return json({ ok: true });
     }
 

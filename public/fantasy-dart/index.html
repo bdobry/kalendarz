@@ -1183,9 +1183,12 @@ function toast(msg, err) {
   toastTimer = setTimeout(() => { el.innerHTML = ''; }, err ? 4500 : 2200);
 }
 
+let loadSeq = 0;
 async function load() {
+  const seq = ++loadSeq;
   try {
     const state = await api('/api/state');
+    if (seq !== loadSeq) return;   // a later load is on its way: an answer that comes late must not put older data back
     if (token && !state.me) { token = null; localStorage.removeItem(LS.token); }
     const untouched = !!(S && S.me && ui.draft && !draftDirty());
     S = state;

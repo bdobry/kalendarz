@@ -97,7 +97,23 @@ const vapidOf = env => ({ publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRI
 
 /** Sends one message to one subscription row; returns the push service's HTTP status (0 = network error). */
 async function sendOne(env, sub, msg) {
-  const body = await encryptPayload(JSON.stringify(msg), sub.p256dh, sub.auth);
+  let body, headers;
+  // A subscription whose keys cannot be used counts as a failed send; it must not stop the sends to the others.
+  try {
+    body = await encryptPayload(JSON.stringify(msg), sub.p256dh, sub.auth);
+    headers = await sendHeaders(env, sub, msg);
+  } catch (err) {
+    console.error('push encrypt', err);
+    return 0;
+  }
+  try {
+    return (await fetch(sub.endpoint, { method: 'POST', headers, body })).status;
+  } catch (err) {
+    console.error('push', err);
+    return 0;
+  }
+}
+async function sendHeaders(env, sub, msg) {
   const headers = {
     authorization: await vapidAuth(sub.endpoint, vapidOf(env)),
     'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream',
@@ -105,12 +121,7 @@ async function sendOne(env, sub, msg) {
   };
   // Topic replaces a still-undelivered message with the same tag (e.g. a phone that is offline).
   if (msg.tag) headers.topic = msg.tag.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
-  try {
-    return (await fetch(sub.endpoint, { method: 'POST', headers, body })).status;
-  } catch (err) {
-    console.error('push', err);
-    return 0;
-  }
+  return headers;
 }
 
 /**
@@ -421,7 +432,8 @@ export async function pushRoute(route, body, me, env, json, fail) {
     if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || typeof p256dh !== 'string' || typeof auth !== 'string') return fail('Zła subskrypcja.');
     if (unb64u(p256dh).length !== 65 || unb64u(auth).length !== 16) return fail('Zła subskrypcja.');
     await env.DB.prepare(`INSERT INTO push_subs (user_id, endpoint, p256dh, auth, prefs, created_at, fails) VALUES (?, ?, ?, ?, ?, ?, 0)
-      ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, fails = 0`)
+      ON CONFLICT(endpoint) DO UPDATE SET prefs = CASE WHEN push_subs.user_id = excluded.user_id THEN push_subs.prefs ELSE excluded.prefs END,
+        user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, fails = 0`)
       .bind(me.id, endpoint, p256dh, auth, JSON.stringify(PREF_DEFAULTS), new Date().toISOString()).run();
     const row = await env.DB.prepare('SELECT prefs FROM push_subs WHERE endpoint = ?').bind(endpoint).first();
     return json({ ok: true, prefs: prefsOf(row) });
