@@ -15,7 +15,7 @@
 // recomputes everything from scratch.
 import data from './data.json';
 import {
-  CATS, ROUNDS, WINDOWS, POINTS, buildMatches, statsComplete, playerPoints, versionAt, scoreUser, eliminatedSet,
+  CATS, ROUNDS, WINDOWS, POINTS, buildMatches, statsComplete, playerPoints, versionAt, backdateFirstRound, scoreUser, eliminatedSet,
   openWindow, squadStatus, rank, CHAMP_POINTS, championBonus, championEditable, matchOwners, latestDayIds,
   leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards, limitedMoments,
 } from './scoring.js';
@@ -90,6 +90,8 @@ export function deriveLeague({ users, squads = [], results = [], settings = [], 
   for (const s of squads) (versions[s.user_id] ||= []).push({ savedAt: s.saved_at, picks: typeof s.picks === 'string' ? JSON.parse(s.picks) : s.picks, captain: s.captain, vice: s.vice });
   const matches = buildMatches(data, resultMap);
   const openedAt = Object.fromEntries(WINDOWS.map(w => [w.id, set[`${w.id}_open`]]));
+  const r1 = { lock: set.lock || DEFAULT_LOCK, start: data.roundStart[1], end: openedAt[WINDOWS[0].id] || data.roundStart[2] };
+  for (const id in versions) versions[id] = backdateFirstRound(versions[id], r1);
   const enteredAt = Object.fromEntries(results.map(r => [r.match_id, r.entered_at]));
   const planned = Object.fromEntries(schedule.map(r => [r.match_id, r.planned]));
   // The match day of a result is the day its match was planned for (results are often entered the next morning).

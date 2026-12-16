@@ -132,6 +132,18 @@ export function versionAt(versions, t) {
   return found;
 }
 
+/**
+ * Round 1 counts in full for everyone: the league started during its first session, so each user's round-1 squad (the
+ * last one saved before the lock, or the first one of a user who came later but before round 1 was over) is dated back
+ * to the start of the round, and the drafts saved before it are dropped. Versions are sorted ascending by savedAt.
+ */
+export function backdateFirstRound(versions, { lock, start, end }) {
+  if (!versions?.length) return versions;
+  const r1 = versionAt(versions, lock) || versions[0];
+  if (end && ts(r1.savedAt) >= ts(end)) return versions;
+  return [{ ...r1, savedAt: start }, ...versions.slice(versions.indexOf(r1) + 1)];
+}
+
 /** What one user got from one finished match: an entry per own player in it (squad version at the match start). */
 export function matchContribs(versions, m) {
   if (!m.done) return [];

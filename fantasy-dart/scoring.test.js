@@ -5,7 +5,7 @@ import {
   eliminatedSet, openWindow, squadShapeError, squadStatus, squadSaveError, rank,
   championBonus, championEditable, championPickError, matchOwners, latestDayIds,
   matchDays, dayOver, matchContribs, leagueTimeline, dayRecaps, computeBadges, userTransfers, wrapUp, STYLES, managerStyle, BADGES,
-  specialCards, leagueTimeline as cardsTimeline,
+  specialCards, leagueTimeline as cardsTimeline, backdateFirstRound,
 } from './src/scoring.js';
 
 const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
@@ -748,5 +748,21 @@ describe('scoring edge cases', () => {
   it('rank skips places after a tie', () => {
     const r = rank([{ name: 'A', total: 10 }, { name: 'B', total: 10 }, { name: 'C', total: 5 }]);
     expect(r.map(x => x.rank)).toEqual([1, 1, 3]);
+  });
+});
+
+describe('backdateFirstRound', () => {
+  const r1 = { lock: '2026-12-12T12:30:00Z', start: '2026-12-11T19:00:00Z', end: '2026-12-20T12:30:00Z' };
+  const v = (savedAt, picks) => ({ savedAt, picks, captain: picks[0], vice: picks[1] });
+  it('the last squad before the lock counts from the start of round 1; earlier drafts are dropped', () => {
+    const out = backdateFirstRound([v('2026-12-11T20:00:00Z', ['a', 'b']), v('2026-12-12T10:00:00Z', ['c', 'd']), v('2026-12-19T22:00:00Z', ['e', 'f'])], r1);
+    expect(out.map(x => [x.savedAt, x.picks[0]])).toEqual([['2026-12-11T19:00:00Z', 'c'], ['2026-12-19T22:00:00Z', 'e']]);
+    expect(versionAt(out, '2026-12-11T19:00:00Z').picks).toEqual(['c', 'd']);
+  });
+  it('a user who first saved after the lock but within round 1 gets round 1 too; after it, nothing changes', () => {
+    expect(backdateFirstRound([v('2026-12-14T10:00:00Z', ['a', 'b'])], r1)[0].savedAt).toBe(r1.start);
+    const late = [v('2026-12-20T10:00:00Z', ['a', 'b'])];
+    expect(backdateFirstRound(late, { ...r1, end: '2026-12-19T23:00:00Z' })).toBe(late);
+    expect(backdateFirstRound([], r1)).toEqual([]);
   });
 });
