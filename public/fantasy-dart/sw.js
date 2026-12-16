@@ -8,8 +8,8 @@ self.addEventListener('push', e => {
   try { msg = e.data ? e.data.json() : {}; } catch { msg = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(msg.title || 'Fantasy Dart', {
     body: msg.body || '',
-    icon: '/fantasy-dart/icons/icon-192.png',
-    badge: '/fantasy-dart/icons/badge-96.png',
+    icon: '/fantasy-dart/icons/icon-192.png?v=2',
+    badge: '/fantasy-dart/icons/badge-96.png?v=2',
     tag: msg.tag || undefined,
     renotify: !!msg.tag,
     data: { url: msg.url || '/fantasy-dart/' },
