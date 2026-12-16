@@ -1543,6 +1543,7 @@ function render() {
     chatRO?.disconnect(); chatRO?.observe(nbox);
   }
   document.body.style.overflow = ui.sheet || ui.player ? 'hidden' : '';
+  syncTyping();
   if (ui.cardIn) { ui.cardIn = false; cardEnter(); } else applyTilt();
   document.querySelectorAll('[data-input="comment"]').forEach(el => { if (el.value) growField(el); });
 }
@@ -4726,8 +4727,25 @@ function syncKeyboard() {
 }
 window.visualViewport?.addEventListener('resize', syncKeyboard);
 window.visualViewport?.addEventListener('scroll', syncKeyboard);
+// The tab bar is hidden only while a chat field really has the focus. A field taken out of the page (back to another
+// view) loses it without a focusout, so every render checks again; otherwise the tab bar stayed gone until a reload.
+function chatField() { return document.activeElement?.closest?.('.chat-view [data-input="comment"]'); }
+function syncTyping() { document.body.classList.toggle('typing', !!chatField()); }
 document.addEventListener('focusin', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) { document.body.classList.add('typing'); syncKeyboard(); } });
-document.addEventListener('focusout', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) setTimeout(() => { if (!document.activeElement?.closest?.('.chat-view [data-input="comment"]')) document.body.classList.remove('typing'); }, 150); });
+document.addEventListener('focusout', e => { if (e.target.closest?.('.chat-view [data-input="comment"]')) setTimeout(syncTyping, 150); });
+// Android's back button (or the keyboard's own hide key) only hides the keyboard and leaves the field focused:
+// once the keyboard has been up and goes down again, the field lets go, so the tab bar comes back at once.
+let kbFull = window.innerHeight, kbW = window.innerWidth, kbUp = false;
+function kbWatch() {
+  if (window.innerWidth !== kbW) { kbW = window.innerWidth; kbFull = window.innerHeight; kbUp = false; return; }   // turned
+  const v = window.visualViewport, h = Math.min(window.innerHeight, v ? v.height : Infinity);
+  kbFull = Math.max(kbFull, window.innerHeight);
+  if (!chatField()) { kbUp = false; return; }
+  if (h < kbFull - 150) kbUp = true;
+  else if (kbUp && h > kbFull - 80) { kbUp = false; chatField().blur(); syncTyping(); }
+}
+window.addEventListener('resize', kbWatch);
+window.visualViewport?.addEventListener('resize', kbWatch);
 
 // ---------- full chat: sticking to the bottom and loading older messages ----------
 let chatStick = true, chatLoading = false;
