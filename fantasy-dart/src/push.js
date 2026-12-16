@@ -308,17 +308,25 @@ export function battleResultMessage(msg, m, bt, uid) {
     : { ...msg, title: `💀 Bitwa przegrana: ${msg.title}`, body: `${msg.body} · Twój obóz poległ`, url: battleUrl(m.id) };
 }
 
-/** Per-user summary after a match day, from the standings (rank, prevRank, gain as in /api/state). */
+/**
+ * Per-user summary after a match day, from the standings (rank, prevRank, gain as in /api/state). One closing line at
+ * most: a day without points, the last place (in a league of 3+), a fall or a climb of 2+ places.
+ */
 export function dailyMessages(standings) {
   if (!standings.length) return {};
   const gainOf = s => (s.gain ?? s.total);
   const best = [...standings].sort((a, b) => gainOf(b) - gainOf(a))[0];
-  const out = {};
+  const out = {}, last = Math.max(...standings.map(s => s.rank));
   for (const s of standings) {
+    const jump = s.prevRank == null ? 0 : s.prevRank - s.rank;
+    const closer = gainOf(s) === 0 && gainOf(best) > 0 ? ' Zero punktów — Twoi zawodnicy mieli dziś wolne 🛋️'
+      : standings.length >= 3 && s.rank === last && last > 1 ? ' Czerwona latarnia 🏮 świeci u Ciebie.'
+      : jump <= -2 ? ' Ktoś tu zjeżdża na sankach 🛷'
+      : jump >= 2 ? ' Winda w górę 🚀' : '';
     const move = s.prevRank == null ? '' : s.prevRank > s.rank ? ` (▲${s.prevRank - s.rank})` : s.prevRank < s.rank ? ` (▼${s.rank - s.prevRank})` : ' (=)';
     out[s.id] = {
       title: 'Po dniu',
-      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Manager dnia ✨' : ''}`,
+      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Manager dnia ✨' : ''}${closer && `.${closer}`}`,
       url: URLS.rank, tag: 'daily', ttl: 10 * 3600,
     };
   }

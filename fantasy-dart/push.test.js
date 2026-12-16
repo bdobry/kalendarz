@@ -146,6 +146,18 @@ describe('messages', () => {
     expect(msgs[2].body).toBe('Jesteś 2. (▼1), +19 pkt. Manager dnia: Kuba +41');
     expect(msgs[1].body).toBe('Jesteś 1. (▲1), +41 pkt. Manager dnia: Ty +41 — masz kartę specjalną Manager dnia ✨');
   });
+  it('daily summary: one closing line for a day without points, the last place, a fall and a climb', () => {
+    const msgs = dailyMessages([
+      { id: 1, name: 'Kuba', rank: 1, prevRank: 3, gain: 41, total: 100 },
+      { id: 2, name: 'Ola', rank: 2, prevRank: 2, gain: 0, total: 90 },
+      { id: 3, name: 'Jan', rank: 3, prevRank: 1, gain: 5, total: 80 },
+      { id: 4, name: 'Ewa', rank: 4, prevRank: 4, gain: 7, total: 70 },
+    ]);
+    expect(msgs[1].body).toBe('Jesteś 1. (▲2), +41 pkt. Manager dnia: Ty +41 — masz kartę specjalną Manager dnia ✨. Winda w górę 🚀');
+    expect(msgs[2].body).toBe('Jesteś 2. (=), ±0 pkt. Manager dnia: Kuba +41. Zero punktów — Twoi zawodnicy mieli dziś wolne 🛋️');
+    expect(msgs[3].body).toBe('Jesteś 3. (▼2), +5 pkt. Manager dnia: Kuba +41. Ktoś tu zjeżdża na sankach 🛷');
+    expect(msgs[4].body).toBe('Jesteś 4. (=), +7 pkt. Manager dnia: Kuba +41. Czerwona latarnia 🏮 świeci u Ciebie.');
+  });
 
   it('window opened', () => {
     const msg = windowMessage({ id: 'w1', after: 1, transfers: 2 }, '2026-12-20T12:30:00Z');
