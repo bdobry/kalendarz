@@ -316,15 +316,13 @@
   .days .dpill { position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 10px; background: var(--surface2); box-shadow: inset 0 0 0 1px #3a414d; pointer-events: none; }
   .days:not(.pilled) .dpill { display: none; }
   .days.pilled button[aria-pressed=true]:not(.today) { background: transparent; box-shadow: none; }
-  .days button b { transition: transform .18s ease-out; }
-  .days button.near span { color: var(--text); } .days button.near b { transform: scale(1.14); }
-  .days button.pop b { animation: d-pop .34s ease-out; } @keyframes d-pop { 40% { transform: scale(1.24); } }
+  .days button.near span { color: var(--text); }
   .mrounds { position: relative; }
   .mrounds .clens { position: absolute; left: 0; top: 0; width: max-content; display: flex; gap: 6px; background: var(--text); pointer-events: none; clip-path: inset(0 100% 0 0); }
   .mrounds:not(.pilled) .clens { display: none; }
   .mrounds .clens .chip { background: none; border-color: transparent; color: var(--bg); } .mrounds .clens .chip.on { font-weight: 600; }
   .mrounds.pilled .chip[aria-pressed=true] { background: var(--surface); border-color: var(--line); color: var(--muted); }
-  @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r, .days button.pop b { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r { animation: none; } }
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .shead .st.on, .match .when.now { color: var(--accent); font-weight: 600; }
@@ -3371,7 +3369,7 @@ function viewMatches() {
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
     <div class="stack"><div class="chips mrounds">${chips}<div class="clens" aria-hidden="true">${lens}</div></div>
     ${ui.round != 1 && !keys.length ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${strip}<div class="mdays stack${anim}">${sections}</div>
-    <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik, zielona kropka przy dniu = grają Twoi. Liczba przy zawodniku to punkty fantasy za mecz. Dotknij meczu, żeby zareagować albo skomentować.</p></div>`;
+    </div>`;
 }
 
 /** Shows another day of the strip (`round|day`), in another round too; the list slides in from the side it comes from. */
@@ -3427,7 +3425,7 @@ function placePills() {
   if (!g) return paintPills(to);
   const p = Math.min(1, (performance.now() - g.t0) / g.dur);
   paintPills(mixPills(g.from, to, easeBack(p), easeOut(p)));
-  if (p >= 1) { glideRun = null; $('#app .days button[aria-pressed=true]')?.classList.add('pop'); }
+  if (p >= 1) glideRun = null;
 }
 /** Glides the pill and the lens from where they were (`from`) to a day (`key`), or to the chosen day and round. */
 function glidePills(from, key, dur = 440) {
@@ -3442,7 +3440,7 @@ document.fonts?.ready.then(() => { if (S && !glideRun) placePills(); });
 // follows the finger (and only gives a little before the first day and after the final), and so does the top: the pill
 // of the chosen day travels toward the next day as far as the list has gone (a list moved by a third of the screen has
 // the pill a third of the way there), the strip scrolls along, and the lens on the round chips moves too when the next
-// day is in another round. Past the point of no return the next day's date grows (and an Android phone ticks); on
+// day is in another round. Past the point of no return the next day's label lights up (and an Android phone ticks); on
 // release the list slides away, the new day slides in from the other side and the pill springs into place; a swipe that
 // did not go far enough springs the pill back.
 let daySwipe = null;
@@ -3452,7 +3450,7 @@ const armDay = k => document.querySelectorAll('#app .days button').forEach(b => 
 document.addEventListener('touchstart', e => {
   const t = e.touches[0];
   const el = e.touches.length === 1 && ui.tab === 'matches' && !ui.sheet && !ui.player && matchDays.keys.length > 1
-    && !e.target.closest('input, textarea, .rxs, .rxpop') && e.target.closest('.mdays');
+    && !e.target.closest('input, textarea, .rxs, .rxpop, .days, .mrounds, .tabs') && $('#app .mdays');   // anywhere on the screen, the empty space under a short list too
   daySwipe = el ? { el, x: t.clientX, y: t.clientY, dir: null, dx: 0, v: 0, pt: e.timeStamp, pdx: 0 } : null;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
