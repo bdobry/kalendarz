@@ -5,7 +5,7 @@
 //          VAPID_PRIVATE = base64url of the raw private scalar d (32 bytes), VAPID_SUBJECT = mailto: or https: URL.
 // `node gen-vapid.mjs` prints a fresh pair.
 import data from './data.json';
-import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM } from './scoring.js';
+import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM, VICE_DREAM } from './scoring.js';
 
 // ---------- bytes ----------
 const enc = new TextEncoder();
@@ -190,8 +190,8 @@ export function matchMessage(m, versions) {
   return { title: `${surname(m.p1)} ${m.s1}:${m.s2} ${surname(m.p2)}`, body, url: URLS.start, tag: `match-${m.id}` };
 }
 
-const CARD_KINDS = ['nine', 'killer', 'cap', 'fish'];
-const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
+const CARD_KINDS = ['nine', 'killer', 'cap', 'vice', 'fish'];
+const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', vice: 'Szara eminencja', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
 /**
  * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
  * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
@@ -207,11 +207,12 @@ export function cardMessage(m, versions) {
     const kind = st.nine > 0 ? 'nine'
       : m.winner === pid && ['out', 'long', 'deb'].includes(playersById[pid]?.cat) && seed && seed <= 8 ? 'killer'
       : v.captain === pid && playerPoints(m, side).total * CAPTAIN_MULT >= CAP_DREAM ? 'cap'
+      : v.vice === pid && playerPoints(m, side).total * VICE_MULT >= VICE_DREAM ? 'vice'
       : st.co170 > 0 ? 'fish' : null;
     if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp };
   }
   if (!best) return null;
-  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt` }[best.kind];
+  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt`, vice: `Twój wicekapitan ${surname(best.pid)} dał ${VICE_DREAM}+ pkt` }[best.kind];
   return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta zostaje w Twojej kolekcji.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
 }
 

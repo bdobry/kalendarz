@@ -401,9 +401,22 @@ export function dayRecaps(timeline, matches) {
 }
 
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
-export const CARD_KINDS = ['season', 'nine', 'killer', 'cap', 'dom', 'leader', 'round', 'fish', 'day', 'mvp'];
+export const CARD_KINDS = ['season', 'nine', 'xmas', 'nye', 'ny', 'cinder', 'killer', 'cap', 'dom', 'leader', 'battle', 'vice', 'round', 'fish', 'day', 'ton', 'mvp'];
 export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
+export const VICE_DREAM = 25;  // points from the vice-captain in one match (already ×1.5) for the "Szara eminencja" card
+export const TON_AVG = 100;    // a player's average in one match for the "Klub 100" card
+export const BATTLE_MIN = 3;   // managers in one match (both sides together) for the "Zwycięzca bitwy" card
 export const DOM_LEAD = 25;    // the day's manager this far ahead of the next user gets the "Dominator" card
+const DOGS = ['out', 'long', 'deb'];
+// The limited cards: the manager of one match day. `last`: the last match day on or before this date (known once `now`
+// reaches `after`, 06:00 UTC like a match day); `key`: exactly that day.
+export const LIMITED = [
+  { kind: 'xmas', last: '2026-12-23', after: '2026-12-24' },
+  { kind: 'nye', last: '2026-12-31', after: '2027-01-01' },
+  { kind: 'ny', key: '2027-01-01' },
+];
+/** The moments (ms) at which a limited card can become known by the clock alone (for the snapshot's epoch). */
+export const limitedMoments = () => LIMITED.filter(l => l.after).map(l => Date.parse(l.after + 'T06:00:00Z'));
 /**
  * Special cards earned so far: [{ user, kind, ref, day, data }]. A match gives one to every user who counted the player:
  * a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed; the captain bringing
@@ -414,6 +427,10 @@ export const DOM_LEAD = 25;    // the day's manager this far ahead of the next u
  * with a squad, points, wins, 180s, best player). A finished round (every match of it has a result) gives the round champion's card
  * to whoever got the most points in it (everyone tied at the top; `ref` 'r<round>'). `ref` names the match side, the day, 'leader' or 'season', so a card is stored once; `data` is
  * a snapshot the page draws the card from (`role`: the player was the user's captain 'c', vice 'v' or neither '').
+ * Also per match side: the player's average of TON_AVG or more ('ton'), the vice-captain bringing VICE_DREAM points or
+ * more ('vice'), the winning camp of a battle of BATTLE_MIN+ managers ('battle': every user who counted the winner), an
+ * outsider / long shot / debutant winning in round 3, 4 or 5, i.e. reaching the last 16, the quarter- or the semi-finals
+ * ('cinder', `ref` '<player>:<stage>', one per stage). And the limited cards of three match days (LIMITED) for their managers.
  */
 /**
  * The table of every finished round: [{ round, day (index of its last match day), rows: [{ user, pts, n, won }] }],
@@ -440,6 +457,12 @@ export function roundTables(matches, timeline) {
 export function specialCards({ matches, timeline, playersById, now, over = i => timeline.days[i].key < dayKey(now), recaps = dayRecaps(timeline, matches) }) {
   const byId = Object.fromEntries(matches.map(m => [m.id, m]));
   const out = [];
+  /** What the card of a match day's manager shows: the day's points, his matches and wins on it, their 180s. */
+  const managerData = (i, user, pts) => {
+    const mine = contribsOfDay(timeline.contribs, i).filter(c => c.user === user);
+    const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
+    return { pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 };
+  };
   for (const c of timeline.contribs) {
     const m = byId[c.mid], side = m.p1 === c.pid ? 1 : 2, opp = side === 1 ? m.p2 : m.p1;
     const st = m.stats?.[`p${side}`] || {}, seed = playersById[opp]?.seed || null;
@@ -448,8 +471,25 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     if (st.co170 > 0) kinds.push('fish');
     if (m.winner === c.pid && ['out', 'long', 'deb'].includes(playersById[c.pid]?.cat) && seed && seed <= 8) kinds.push('killer');
     if (c.role === 'c' && c.pts >= CAP_DREAM) kinds.push('cap');
+    if (c.role === 'v' && c.pts >= VICE_DREAM) kinds.push('vice');
+    if (st.avg >= TON_AVG) kinds.push('ton');
     const data = { mid: m.id, pid: c.pid, opp, round: m.round, own: side === 1 ? m.s1 : m.s2, their: side === 1 ? m.s2 : m.s1, pts: c.pts, seed, role: c.role || '' };
-    for (const kind of kinds) out.push({ user: c.user, kind, ref: `${m.id}:p${side}`, day: timeline.days[c.day].key, data });
+    const key = timeline.days[c.day].key;
+    for (const kind of kinds) out.push({ user: c.user, kind, ref: `${m.id}:p${side}`, day: key, data: kind === 'ton' ? { ...data, avg: st.avg, t180: st.t180 || 0 } : data });
+    if (m.winner !== c.pid) continue;
+    // a battle: managers on both sides of the match; the winner's camp gets the card
+    const win = ownersOf(timeline.contribs, m.id, c.pid).map(o => o.user), lose = ownersOf(timeline.contribs, m.id, opp).map(o => o.user);
+    const n = new Set([...win, ...lose]).size;
+    if (lose.length && n >= BATTLE_MIN) {
+      const league = Object.values(timeline.series).filter(s => s.active[c.day]).length;
+      const tier = n >= league ? 4 : n >= 5 ? 3 : 2;
+      out.push({ user: c.user, kind: 'battle', ref: `${m.id}:p${side}`, day: key, data: { ...data, n, tier, win, lose } });
+    }
+    // Cinderella: an underdog of the squad reached the last 16 (stage 1), the quarter-finals (2) or the semi-finals (3)
+    if (DOGS.includes(playersById[c.pid]?.cat) && m.round >= 3 && m.round <= 5) {
+      const pts = contribsOfUser(timeline.contribs, c.user).filter(o => o.pid === c.pid && byId[o.mid].round <= m.round).reduce((t, o) => t + o.pts, 0);
+      out.push({ user: c.user, kind: 'cinder', ref: `${c.pid}:${m.round - 2}`, day: key, data: { ...data, pts, stage: m.round - 2, wins: m.round } });
+    }
   }
   timeline.days.forEach((d, i) => {
     if (!over(i)) return;
@@ -464,14 +504,21 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     const mg = recaps[i].manager;
     if (!mg || !(mg.pts > 0)) return;
     for (const user of mg.users) {
-      const mine = contribsOfDay(timeline.contribs, i).filter(c => c.user === user);
-      const t180 = mine.reduce((n, c) => n + (byId[c.mid].stats?.[byId[c.mid].p1 === c.pid ? 'p1' : 'p2']?.t180 || 0), 0);
-      const data = { pts: mg.pts, played: mine.length, won: mine.filter(c => byId[c.mid].winner === c.pid).length, t180 };
+      const data = managerData(i, user, mg.pts);
       out.push({ user, kind: 'day', ref: d.key, day: d.key, data });
       const rest = Object.entries(timeline.series).filter(([o, t]) => Number(o) !== user && t.active[i]).map(([, t]) => t.pts[i]);
       if (mg.users.length === 1 && rest.length && mg.pts - Math.max(...rest) >= DOM_LEAD) out.push({ user, kind: 'dom', ref: d.key, day: d.key, data: { ...data, lead: mg.pts - Math.max(...rest) } });
     }
   });
+  const today = dayKey(now);
+  for (const l of LIMITED) {
+    let i = -1;
+    if (l.key) i = timeline.days.findIndex(d => d.key === l.key);
+    else if (today >= l.after) timeline.days.forEach((d, k) => { if (d.key <= l.last) i = k; });
+    const mg = i >= 0 && over(i) ? recaps[i].manager : null;
+    if (!mg || !(mg.pts > 0)) continue;
+    for (const user of mg.users) out.push({ user, kind: l.kind, ref: timeline.days[i].key, day: timeline.days[i].key, data: { ...managerData(i, user, mg.pts), n: mg.users.length } });
+  }
   for (const [id, s] of Object.entries(timeline.series)) {
     const i = timeline.days.findIndex((d, k) => over(k) && s.active[k] && s.rank[k] === 1 && s.cum[k] > 0);
     if (i < 0) continue;

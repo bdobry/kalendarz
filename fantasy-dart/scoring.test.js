@@ -659,5 +659,51 @@ describe('special cards', () => {
     const pm = buildMatches(data, part), pt = cardsTimeline({ users, versionsByUser, matches: pm, updatedAtById: upd });
     expect(specialCards({ matches: pm, timeline: pt, playersById, now }).filter(c => c.kind === 'round').map(c => c.ref)).toEqual(['r1']);
     expect(computeBadges({ users, versionsByUser, matches: pm, timeline: pt, playersById })[2].find(x => x.id === 'less').n).toBe(0);
+  });  it('Klub 100, Szara eminencja and the battle winners for a match side', () => {
+    const first = data.r1[0];
+    const matches = buildMatches(data, { [matchId(1, 0)]: res(3, 0, { avg: 104, t180: 6, co100: 2 }, { avg: 99 }) });
+    const users = [1, 2, 3, 4].map(id => ({ id, name: String(id) }));
+    const v = (pick, role) => [{ savedAt: '2026-01-01T00:00:00Z', picks: [pick], captain: role === 'c' ? pick : 'x', vice: role === 'v' ? pick : 'y' }];
+    const versionsByUser = { 1: v(first.p1, 'v'), 2: v(first.p1), 3: v(first.p2), 4: v(first.p2) };
+    const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: { [matchId(1, 0)]: '2026-12-11T21:00:00Z' } });
+    const cards = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') });
+    const of = kind => cards.filter(c => c.kind === kind);
+    expect(of('ton').map(c => `${c.user}:${c.ref}`)).toEqual(['1:101:p1', '2:101:p1']);   // 99 is not in the club
+    expect(of('ton')[0].data).toMatchObject({ avg: 104, t180: 6, role: 'v' });
+    expect(of('vice').map(c => `${c.user}:${c.data.pts}`)).toEqual(['1:28.5']);           // (3 + 3 + 6 + 4 + 3) x 1.5
+    // the whole league in one match: a total war, the winners' camp gets the card
+    expect(of('battle').map(c => `${c.user}:${c.ref}`)).toEqual(['1:101:p1', '2:101:p1']);
+    expect(of('battle')[0].data).toMatchObject({ n: 4, tier: 4, win: [1, 2], lose: [3, 4] });
+    // one manager per side is not a battle
+    const two = cardsTimeline({ users, versionsByUser: { 1: versionsByUser[1], 3: versionsByUser[3] }, matches, updatedAtById: { [matchId(1, 0)]: '2026-12-11T21:00:00Z' } });
+    expect(specialCards({ matches, timeline: two, playersById, now: Date.parse('2026-12-11T23:00:00Z') }).some(c => c.kind === 'battle')).toBe(false);
+  });
+  it('Kopciuszek: an underdog reaching the last 16, the quarter- and the semi-finals, one card per stage', () => {
+    const all = { ...sweep([1, 2, 3, 4, 5]), [matchId(2, 0)]: res(0, 3) };   // Kuivenhoven (outsider) knocks out Littler, then wins on
+    const matches = buildMatches(data, all);
+    const upd = Object.fromEntries(Object.keys(all).map(id => [id, '2026-12-11T20:00:00.000Z']));
+    const users = [{ id: 1, name: 'A' }];
+    const versionsByUser = { 1: [{ savedAt: '2026-01-01T00:00:00Z', picks: ['maik-kuivenhoven'], captain: 'x', vice: 'y' }] };
+    const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: upd });
+    const cin = specialCards({ matches, timeline, playersById, now: Date.parse('2027-01-05T12:00:00Z') }).filter(c => c.kind === 'cinder');
+    expect(cin.map(c => `${c.ref}:${c.data.round}:${c.data.wins}`)).toEqual(['maik-kuivenhoven:1:3:3', 'maik-kuivenhoven:2:4:4', 'maik-kuivenhoven:3:5:5']);
+    const pts = timeline.contribs.filter(c => c.round <= 5).reduce((t, c) => t + c.pts, 0);
+    expect(cin[2].data.pts).toBe(pts);
+  });
+  it('the limited cards go to the managers of the last day before Christmas, of 2026 and of New Year\'s Day', () => {
+    const first = data.r1[0];
+    const all = { [matchId(1, 0)]: res(3, 0), [matchId(1, 1)]: res(3, 0) };
+    const matches = buildMatches(data, all);
+    const users = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    const versionsByUser = { 1: [{ savedAt: '2026-01-01T00:00:00Z', picks: [first.p1], captain: 'x', vice: 'y' }], 2: [{ savedAt: '2026-01-01T00:00:00Z', picks: [data.r1[1].p1], captain: 'x', vice: 'y' }] };
+    const upd = { [matchId(1, 0)]: '2026-12-23T20:00:00Z', [matchId(1, 1)]: '2027-01-01T20:00:00Z' };
+    const timeline = cardsTimeline({ users, versionsByUser, matches, updatedAtById: upd });
+    const lim = now => specialCards({ matches, timeline, playersById, now: Date.parse(now) }).filter(c => ['xmas', 'nye', 'ny'].includes(c.kind)).map(c => `${c.user}:${c.kind}:${c.ref}`).sort();
+    expect(lim('2026-12-24T05:00:00Z')).toEqual([]);                       // before the break is sure
+    expect(lim('2026-12-24T12:00:00Z')).toEqual(['1:xmas:2026-12-23']);
+    expect(lim('2027-01-01T12:00:00Z')).toEqual(['1:nye:2026-12-23', '1:xmas:2026-12-23']);
+    expect(lim('2027-01-02T12:00:00Z')).toEqual(['1:nye:2026-12-23', '1:xmas:2026-12-23', '2:ny:2027-01-01']);
+    const ny = specialCards({ matches, timeline, playersById, now: Date.parse('2027-01-02T12:00:00Z') }).find(c => c.kind === 'ny');
+    expect(ny.data).toMatchObject({ played: 1, won: 1, n: 1 });
   });
 });

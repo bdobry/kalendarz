@@ -17,7 +17,7 @@ import data from './data.json';
 import {
   CATS, ROUNDS, WINDOWS, POINTS, buildMatches, statsComplete, playerPoints, versionAt, scoreUser, eliminatedSet,
   openWindow, squadStatus, rank, CHAMP_POINTS, championBonus, championEditable, matchOwners, latestDayIds,
-  leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards,
+  leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards, limitedMoments,
 } from './scoring.js';
 
 export const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
@@ -128,7 +128,7 @@ export const timelineOf = league => leagueTimeline({ ...storyOf(league), updated
 export function epoch(league, timeline, now, maxAge = MAX_AGE) {
   const moments = [
     ...league.matches.map(m => m.start), league.lock, ...Object.values(data.roundStart),
-    ...timeline.days.map(d => Date.parse(d.key + 'T06:00:00Z') + 2 * 864e5),
+    ...timeline.days.map(d => Date.parse(d.key + 'T06:00:00Z') + 2 * 864e5), ...limitedMoments(),
   ].map(t => (typeof t === 'number' ? t : Date.parse(t))).filter(Number.isFinite);
   let from = 0, until = now + maxAge;
   for (const t of moments) {
