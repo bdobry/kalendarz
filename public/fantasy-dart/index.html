@@ -1331,6 +1331,7 @@ function render() {
     else nbox.scrollTop = ui.chatPrepended ? nbox.scrollHeight - keep.fromBottom : keep.top;
     ui.chatPrepended = false;
     if (chatMore == null) chatMore = S.comments.filter(c => c.m === 0).length >= S.chatShown;
+    chatRO?.disconnect(); chatRO?.observe(nbox);
   }
   document.body.style.overflow = ui.sheet || ui.player ? 'hidden' : '';
   if (ui.cardIn) { ui.cardIn = false; cardEnter(); } else applyTilt();
@@ -4068,9 +4069,18 @@ async function loadOlderChat() {
 document.addEventListener('scroll', e => {
   if (e.target.id !== 'chat-box') return;
   const b = e.target;
-  chatStick = b.scrollHeight - b.scrollTop - b.clientHeight < 40;
+  chatGap = b.scrollHeight - b.scrollTop - b.clientHeight;
+  chatStick = chatGap < 40;
   if (b.scrollTop < 300) loadOlderChat();
 }, true);
+// When the thread gets shorter or taller (the keyboard slides in or out, the field grows by a line) it stays
+// anchored at its end, like in other chats: the last message read stays right above the field.
+let chatGap = 0;
+const chatRO = window.ResizeObserver && new ResizeObserver(([e]) => {
+  const b = e.target, h = b.clientHeight;
+  if (b._h != null && b._h !== h) b.scrollTop = b.scrollHeight - h - (chatStick ? 0 : chatGap);
+  b._h = h;
+});
 // Emotes and photos load after the messages are drawn: keep the newest one in view while they grow.
 document.addEventListener('load', e => {
   if (e.target.tagName !== 'IMG' || !chatStick) return;
