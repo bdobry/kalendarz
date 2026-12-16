@@ -3,7 +3,7 @@ import data from './src/data.json';
 import { buildMatches, matchId, ROUNDS, CATS } from './src/scoring.js';
 import {
   b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, cardMessage, dailyMessages, windowMessage, warsawClock,
-  battleOf, battleReminder, battleResultMessage,
+  battleOf, battleReminder, battleResultMessage, correctionMessage,
 } from './src/push.js';
 
 describe('aes128gcm (RFC 8291)', () => {
@@ -196,6 +196,8 @@ describe('battles', () => {
     expect(win.body).toMatch(/· Twój obóz górą · karta Zwycięzca bitwy ✨$/);
     expect(lose.title).toMatch(/^💀 Bitwa przegrana: /);
     expect(battleResultMessage(null, m, bt, 5)).toBe(null);
+    expect(correctionMessage(null)).toBe(null);
+    expect(correctionMessage(win)).toEqual({ ...win, title: `✏️ Korekta: ${win.title}` });
     expect(lose.body).not.toContain('karta');
     // three managers: no battle story, but the winners hear about the card; two managers: nothing changes
     const three = setup({ 1: 'p1', 2: 'p2', 3: 'p1' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } }), bt3 = battleOf(three.m, users, three.versions);

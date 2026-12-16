@@ -2,10 +2,10 @@
 // corrections, the cron, and the cards stored along the way.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('./src/push.js', async orig => ({ ...(await orig()), pushLeaderCard: vi.fn(async () => {}), pushSeasonCard: vi.fn(async () => {}) }));
+vi.mock('./src/push.js', async orig => ({ ...(await orig()), pushLeaderCard: vi.fn(async () => {}), pushSeasonCard: vi.fn(async () => {}), pushResult: vi.fn(async () => {}) }));
 
 import worker from './src/worker.js';
-import { pushLeaderCard } from './src/push.js';
+import { pushLeaderCard, pushResult } from './src/push.js';
 import { dropL1, storeCards } from './src/snapshot.js';
 import { loadLeague, timelineOf, MAX_AGE } from './src/league.js';
 import { FakeD1 } from './test/d1.js';
@@ -40,6 +40,7 @@ beforeEach(() => {
   dropL1();
   env = { DB: new FakeD1(), ADMIN_KEY: KEY, CF_VERSION_METADATA: { id: 'v1' } };
   vi.mocked(pushLeaderCard).mockClear();
+  vi.mocked(pushResult).mockClear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -125,6 +126,29 @@ describe('results and corrections', () => {
     const row = env.DB.sqlite.prepare('SELECT entered_at, updated_at FROM results WHERE match_id = ?').get(m.id);
     expect(row.entered_at).toBe('2026-12-22T10:00:00.000Z');
     expect(row.updated_at).toBe('2026-12-24T18:00:00.000Z');
+  });
+
+  it('a result saved again: the same one is not announced twice, another score or other points go out as a correction', async () => {
+    at('2026-12-22T10:00:00Z');
+    f.seed(env.DB, T('2026-12-21T00:00:00Z'));
+    const m = (await state('tok1')).matches.find(x => x.round === 2 && !x.done && x.p1 && x.p2);
+    const how = () => vi.mocked(pushResult).mock.calls.map(c => c[3]);
+    await post(m, 3, 1);
+    await post(m, 3, 1);
+    await post(m, 3, 1, 1);   // the same score, a 170 checkout filled in later
+    await post(m, 1, 3, 1);
+    expect(how()).toEqual([null, 'same', 'fix', 'fix']);
+  });
+
+  it('the poll answers the revision and touches last_seen in one batch', async () => {
+    at('2026-12-22T10:00:00Z');
+    f.seed(env.DB, T('2026-12-21T00:00:00Z'));
+    const anon = await call('/api/rev');
+    expect(anon.data.rev).toBe(rev());
+    const mine = await queries(() => call('/api/rev', { token: 'tok1' }));
+    expect(mine.n).toBeLessThanOrEqual(4);   // the stand-in counts a write in a batch twice
+    expect(mine.out.data).toMatchObject({ rev: rev(), seen: { 1: '2026-12-22T10:00:00.000Z' } });
+    expect(Object.keys(mine.out.data.presence)).toHaveLength(6);
   });
 
   it('a fix made straight in the database shows after POST /api/admin/refresh', async () => {

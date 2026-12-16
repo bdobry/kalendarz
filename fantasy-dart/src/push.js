@@ -329,10 +329,19 @@ export function dailyMessages(standings) {
 /** A transfer window just opened: tell everybody. */
 export const pushWindowOpened = (env, w) => safe(sendTo(env, null, 'window', windowMessage(w, data.roundStart[w.after + 1])));
 
-/** A result was entered: tell the owners of its players (by the squad version that scores it). */
-export const pushResult = (env, league, m) => safe((async () => {
+/** The result message of a match saved again with another score or other points. */
+export const correctionMessage = msg => msg && { ...msg, title: `✏️ Korekta: ${msg.title}` };
+
+/**
+ * A result was entered: tell the owners of its players (by the squad version that scores it). `again`: the match had
+ * a result already and this one is the 'same' (nobody hears twice) or a 'fix' (they hear it as a correction).
+ */
+export const pushResult = (env, league, m, again = null) => safe((async () => {
   const bt = battleOf(m, league.users, league.versions);
-  await sendTo(env, league.users.map(u => u.id), 'mine', uid => battleResultMessage(matchMessage(m, league.versions[uid]), m, bt, uid));
+  if (again !== 'same') await sendTo(env, league.users.map(u => u.id), 'mine', uid => {
+    const msg = battleResultMessage(matchMessage(m, league.versions[uid]), m, bt, uid);
+    return again === 'fix' ? correctionMessage(msg) : msg;
+  });
   // A special card is announced once, also when the result is saved again (stats filled in later, a correction).
   const cards = {};
   for (const u of league.users) {

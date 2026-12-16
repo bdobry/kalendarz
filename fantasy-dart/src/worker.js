@@ -241,7 +241,10 @@ async function handle(req, env, ctx) {
       await bumpRev(env).run();
       await refreshSnapshot(env, now, ctx);   // stores the cards it gave, and has the new state ready for everyone
       const saved = after.matches.find(x => x.id === m.id);
-      ctx.waitUntil(pushResult(env, after, saved));
+      // Saving a result again: the owners hear about it only when the score or the points changed (as a correction).
+      const pts = x => [playerPoints(x, 1).total, playerPoints(x, 2).total].join('/');
+      const again = m.done ? (m.s1 === saved.s1 && m.s2 === saved.s2 && pts(m) === pts(saved) ? 'same' : 'fix') : null;
+      ctx.waitUntil(pushResult(env, after, saved, again));
       return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
     }
 
