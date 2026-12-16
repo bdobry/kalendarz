@@ -276,10 +276,16 @@ export const dayKey = iso => new Date(ts(iso) - 6 * 3600e3).toISOString().slice(
 
 /** A match day is over once no match planned inside its window (06:00–06:00 UTC) is still unplayed. Results are often
  *  entered the next morning, so the window passing is not enough; only a whole day later (a match that never got a
- *  result) it is over anyway. plannedOf(m) = the planned start (ISO) or null. */
+ *  result) it is over anyway. plannedOf(m) = the planned start (ISO) or null. An unplayed match without a planned start
+ *  (later rounds have only the round's start) may be on any day of its round, so once its round has started it keeps
+ *  the day open too (until that day-later limit): a day card comes late rather than too early. */
 export function dayOver(key, matches, plannedOf, now) {
   const end = Date.parse(key + 'T06:00:00Z') + 864e5;
-  return ts(now) >= end + 864e5 || !matches.some(m => { const p = !m.done && plannedOf(m); return p && ts(p) < end; });
+  return ts(now) >= end + 864e5 || !matches.some(m => {
+    if (m.done) return false;
+    const p = plannedOf(m);
+    return p ? ts(p) < end : !!m.start && ts(m.start) < end;
+  });
 }
 
 /** Results grouped into match days, oldest first: [{ key, ids, at }] (`at` = the day's latest entry). A result belongs to
@@ -403,7 +409,7 @@ export function dayRecaps(timeline, matches) {
 // One list of all badges; `goal` = a progress bar towards it. Tiers: gold, silver, bronze, joke (red anti-badge).
 export const CARD_KINDS = ['season', 'nine', 'xmas', 'nye', 'ny', 'cinder', 'killer', 'cap', 'dom', 'leader', 'battle', 'vice', 'round', 'fish', 'day', 'ton', 'mvp'];
 export const CAP_DREAM = 50;   // points from the captain in one match (already doubled) for the "Kapitan marzeń" card
-export const VICE_DREAM = 25;  // points from the vice-captain in one match (already ×1.5) for the "Szara eminencja" card
+export const VICE_DREAM = 30;  // points from the vice-captain in one match (already ×1.5, so 20 base) for the "Szara eminencja" card
 export const TON_AVG = 100;    // a player's average in one match for the "Klub 100" card
 export const BATTLE_MIN = 3;   // managers in one match (both sides together) for the "Zwycięzca bitwy" card
 export const DOM_LEAD = 25;    // the day's manager this far ahead of the next user gets the "Dominator" card
@@ -520,9 +526,11 @@ export function specialCards({ matches, timeline, playersById, now, over = i => 
     for (const user of mg.users) out.push({ user, kind: l.kind, ref: timeline.days[i].key, day: timeline.days[i].key, data: { ...managerData(i, user, mg.pts), n: mg.users.length } });
   }
   for (const [id, s] of Object.entries(timeline.series)) {
-    const i = timeline.days.findIndex((d, k) => over(k) && s.active[k] && s.rank[k] === 1 && s.cum[k] > 0);
+    // the first finished day in the first place alone: a tie for the first place (or a league of one) is no lead yet
+    const restAt = k => Object.entries(timeline.series).filter(([o, t]) => o !== id && t.active[k]).map(([, t]) => t.cum[k]);
+    const i = timeline.days.findIndex((d, k) => over(k) && s.active[k] && s.rank[k] === 1 && s.cum[k] > 0 && restAt(k).length && s.cum[k] > Math.max(...restAt(k)));
     if (i < 0) continue;
-    const rest = Object.entries(timeline.series).filter(([o, t]) => o !== id && t.active[i]).map(([, t]) => t.cum[i]);
+    const rest = restAt(i);
     out.push({ user: Number(id), kind: 'leader', ref: 'leader', day: timeline.days[i].key, data: { pts: s.cum[i], lead: rest.length ? s.cum[i] - Math.max(...rest) : 0, n: i + 1 } });
   }
   for (const row of roundTables(matches, timeline)) {

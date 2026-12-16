@@ -355,6 +355,16 @@ describe('season story', () => {
     expect(over('2026-12-15T06:30:00Z', [ms[0], { id: 2, done: true }])).toBe(true);
     expect(over('2026-12-16T06:00:00Z')).toBe(true);                       // a day later it is over anyway
   });
+  it('an unplayed match without a planned start keeps the days of its started round open, until the day-later limit', () => {
+    const ms = [{ id: 1, done: true, start: '2026-12-20T12:30:00Z' }, { id: 2, done: false, start: '2026-12-20T12:30:00Z' }];
+    const plan = { 1: '2026-12-20T12:35:00Z' };
+    const over = (key, now, list = ms) => dayOver(key, list, m => plan[m.id] || null, now);
+    expect(over('2026-12-20', '2026-12-21T08:00:00Z')).toBe(false);
+    expect(over('2026-12-20', '2026-12-22T06:00:00Z')).toBe(true);
+    expect(over('2026-12-19', '2026-12-20T08:00:00Z')).toBe(true);           // the round starts after that day
+    expect(over('2026-12-20', '2026-12-21T08:00:00Z', [ms[0], { ...ms[1], done: true }])).toBe(true);
+    expect(dayOver('2026-12-20', ms, m => (m.id === 2 ? '2026-12-23T12:35:00Z' : plan[m.id]), '2026-12-21T08:00:00Z')).toBe(true);   // a known time wins
+  });
   it('gives per-match contributions with multipliers', () => {
     expect(matchContribs(versionsByUser[2], matches[0])).toEqual([{ pid: m101.p1, side: 1, role: 'v', base: 8, pts: 12 }]);
   });
@@ -661,7 +671,7 @@ describe('special cards', () => {
     expect(computeBadges({ users, versionsByUser, matches: pm, timeline: pt, playersById })[2].find(x => x.id === 'less').n).toBe(0);
   });  it('Klub 100, Szara eminencja and the battle winners for a match side', () => {
     const first = data.r1[0];
-    const matches = buildMatches(data, { [matchId(1, 0)]: res(3, 0, { avg: 104, t180: 6, co100: 2 }, { avg: 99 }) });
+    const matches = buildMatches(data, { [matchId(1, 0)]: res(3, 0, { avg: 104, t180: 7, co100: 2 }, { avg: 99 }) });
     const users = [1, 2, 3, 4].map(id => ({ id, name: String(id) }));
     const v = (pick, role) => [{ savedAt: '2026-01-01T00:00:00Z', picks: [pick], captain: role === 'c' ? pick : 'x', vice: role === 'v' ? pick : 'y' }];
     const versionsByUser = { 1: v(first.p1, 'v'), 2: v(first.p1), 3: v(first.p2), 4: v(first.p2) };
@@ -669,8 +679,8 @@ describe('special cards', () => {
     const cards = specialCards({ matches, timeline, playersById, now: Date.parse('2026-12-11T23:00:00Z') });
     const of = kind => cards.filter(c => c.kind === kind);
     expect(of('ton').map(c => `${c.user}:${c.ref}`)).toEqual(['1:101:p1', '2:101:p1']);   // 99 is not in the club
-    expect(of('ton')[0].data).toMatchObject({ avg: 104, t180: 6, role: 'v' });
-    expect(of('vice').map(c => `${c.user}:${c.data.pts}`)).toEqual(['1:28.5']);           // (3 + 3 + 6 + 4 + 3) x 1.5
+    expect(of('ton')[0].data).toMatchObject({ avg: 104, t180: 7, role: 'v' });
+    expect(of('vice').map(c => `${c.user}:${c.data.pts}`)).toEqual(['1:30']);           // (3 + 3 + 7 + 4 + 3) x 1.5, just at VICE_DREAM
     // the whole league in one match: a total war, the winners' camp gets the card
     expect(of('battle').map(c => `${c.user}:${c.ref}`)).toEqual(['1:101:p1', '2:101:p1']);
     expect(of('battle')[0].data).toMatchObject({ n: 4, tier: 4, win: [1, 2], lose: [3, 4] });

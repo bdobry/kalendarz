@@ -189,4 +189,15 @@ describe('corrections and the past', () => {
     expect(fresh.some(c => c.kind === 'fish' && c.ref === withFish.ref)).toBe(false);
     expect(buildState(fixed, null, t).cards[withFish.user_id].some(c => c.k === 'fish' && c.ref === withFish.ref)).toBe(true);
   });
+
+  it('day cards wait while a match of the started round has no planned start, and come at the day-later limit', () => {
+    // no published times for round 2: every unplayed round-2 match may still be played on its first day
+    const dayCards = at => {
+      const r = f.rowsAt(at);
+      const league = deriveLeague({ ...r, schedule: r.schedule.filter(s => Math.floor(s.match_id / 100) !== 2) });
+      return cardChanges(league, timelineOf(league), at).fresh.filter(c => c.day === '2026-12-20' && c.kind === 'day');
+    };
+    expect(dayCards(T('2026-12-21T08:00:00Z'))).toEqual([]);
+    expect(dayCards(T('2026-12-22T06:00:00Z')).length).toBeGreaterThan(0);
+  });
 });

@@ -6,7 +6,7 @@ vi.mock('./src/push.js', async orig => ({ ...(await orig()), pushLeaderCard: vi.
 
 import worker from './src/worker.js';
 import { pushLeaderCard, pushResult } from './src/push.js';
-import { dropL1, storeCards } from './src/snapshot.js';
+import { dropL1, storeCards, refreshSnapshot } from './src/snapshot.js';
 import { loadLeague, timelineOf, MAX_AGE } from './src/league.js';
 import { FakeD1 } from './test/d1.js';
 import { tournament } from './test/fixture.js';
@@ -220,8 +220,38 @@ describe('cron and cards of the day', () => {
     expect(await storeCards(env, league, tl, Date.now())).toBe(true);
     const calls = vi.mocked(pushLeaderCard).mock.calls.length;
     expect(calls).toBe(1);
-    expect(await storeCards(env, league, tl, Date.now())).toBe(true);   // same stale league: tries again, stores nothing
+    const r = rev();
+    expect(await storeCards(env, league, tl, Date.now())).toBe(false);   // same stale league: tries again, stores nothing
+    expect(rev()).toBe(r);   // nothing stored: rev stays
     expect(vi.mocked(pushLeaderCard).mock.calls.length).toBe(calls);
+  });
+
+  it('requests of one instance arriving during a rebuild wait for it instead of rebuilding too', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const cold = () => { dropL1(); env.DB.sqlite.exec('DELETE FROM snapshot'); };
+    const one = await queries(() => state());
+    const warm = await queries(() => state());
+    cold();
+    const many = await queries(() => Promise.all([state(), state(), state(), state()]));
+    expect(many.n).toBeLessThanOrEqual(one.n + 3 * warm.n);   // one rebuild, the others only their live reads
+    expect(many.out[3]).toEqual(many.out[0]);
+  });
+
+  it('the stored snapshot: a rebuild of an earlier moment saved late does not replace it; other code always does', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const row = () => env.DB.sqlite.prepare('SELECT ver, rev, valid_until FROM snapshot').get();
+    const t1 = Date.now(), t2 = (await refreshSnapshot(env, t1)).until;   // the next moment that matters
+    env.DB.sqlite.exec('DELETE FROM snapshot');
+    const late = await refreshSnapshot(env, t2);
+    const early = await refreshSnapshot(env, t1);   // computed earlier, saved later
+    expect(early.rev).toBe(late.rev);
+    expect(early.until).toBeLessThan(late.until);
+    expect(row()).toEqual({ ver: 'v1', rev: late.rev, valid_until: late.until });
+    env.CF_VERSION_METADATA = { id: 'v0' };   // an old row never holds back a deploy (nor the other way round)
+    await refreshSnapshot(env, t1);
+    expect(row()).toEqual({ ver: 'v0', rev: early.rev, valid_until: early.until });
   });
 });
 
