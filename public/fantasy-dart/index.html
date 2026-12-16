@@ -5036,7 +5036,10 @@ function keepFieldVisible() {
   if (!el) return;
   syncKeyboard();
   const v = window.visualViewport, box = (el.closest('form') || el).getBoundingClientRect();
-  const over = box.bottom + 10 - (v ? v.offsetTop + v.height : window.innerHeight);
+  // The tab bar sits right above the keyboard when the page itself is resized (Android): the field goes above it.
+  const nav = document.querySelector('nav.tabs')?.getBoundingClientRect();
+  const floor = Math.min(v ? v.offsetTop + v.height : window.innerHeight, nav && nav.height ? nav.top : Infinity);
+  const over = box.bottom + 10 - floor;
   // Right after the focus the field is put just above the keyboard, also from higher up (the browser itself leaves it
   // in the middle of the screen); later, while typing, it is only kept from slipping below.
   // Only with the keyboard really up (the window or the visible part got clearly lower), so not on a computer.
