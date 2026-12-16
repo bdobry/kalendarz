@@ -5,7 +5,7 @@
 //          VAPID_PRIVATE = base64url of the raw private scalar d (32 bytes), VAPID_SUBJECT = mailto: or https: URL.
 // `node gen-vapid.mjs` prints a fresh pair.
 import data from './data.json';
-import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM, VICE_DREAM, BATTLE_MIN } from './scoring.js';
+import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM, VICE_DREAM } from './scoring.js';
 
 // ---------- bytes ----------
 const enc = new TextEncoder();
@@ -190,12 +190,11 @@ export function matchMessage(m, versions) {
   return { title: `${surname(m.p1)} ${m.s1}:${m.s2} ${surname(m.p2)}`, body, url: URLS.start, tag: `match-${m.id}` };
 }
 
-const CARD_KINDS = ['nine', 'cinder', 'killer', 'cap', 'vice', 'fish'];
-const CARD_NAMES = { nine: '9-darter', cinder: 'Kopciuszek', killer: 'Pogromca', cap: 'Kapitan marzeń', vice: 'Szara eminencja', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
+const CARD_KINDS = ['nine', 'killer', 'cap', 'vice', 'fish'];
+const CARD_NAMES = { nine: '9-darter', killer: 'Pogromca', cap: 'Kapitan marzeń', vice: 'Szara eminencja', fish: 'Big Fish', leader: 'Lider', season: 'Karta sezonu' };
 /**
  * The special card a finished match gives a user (the rarest one if both his players earned one), by the same rules
- * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed or reaching
- * the last 16, the quarter- or the semi-finals (Kopciuszek). Null without one.
+ * as the page: a nine-darter, a 170 checkout, an outsider / long shot / debutant knocking out a top-8 seed. Null without one.
  */
 export function cardMessage(m, versions) {
   const v = versionAt(versions || [], m.start);
@@ -205,17 +204,15 @@ export function cardMessage(m, versions) {
     const pid = side === 1 ? m.p1 : m.p2, opp = side === 1 ? m.p2 : m.p1;
     if (!v.picks.includes(pid)) continue;
     const st = m.stats?.[`p${side}`] || {}, seed = playersById[opp]?.seed;
-    const dog = ['out', 'long', 'deb'].includes(playersById[pid]?.cat);
     const kind = st.nine > 0 ? 'nine'
-      : m.winner === pid && dog && m.round >= 3 && m.round <= 5 ? 'cinder'
-      : m.winner === pid && dog && seed && seed <= 8 ? 'killer'
+      : m.winner === pid && ['out', 'long', 'deb'].includes(playersById[pid]?.cat) && seed && seed <= 8 ? 'killer'
       : v.captain === pid && playerPoints(m, side).total * CAPTAIN_MULT >= CAP_DREAM ? 'cap'
       : v.vice === pid && playerPoints(m, side).total * VICE_MULT >= VICE_DREAM ? 'vice'
       : st.co170 > 0 ? 'fish' : null;
-    if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp, round: m.round };
+    if (kind && (!best || CARD_KINDS.indexOf(kind) < CARD_KINDS.indexOf(best.kind))) best = { kind, pid, opp };
   }
   if (!best) return null;
-  const what = { cinder: `${surname(best.pid)} awansował do ${{ 3: '1/8 finału', 4: 'ćwierćfinału', 5: 'półfinału' }[best.round]}`, nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt`, vice: `Twój wicekapitan ${surname(best.pid)} dał ${VICE_DREAM}+ pkt` }[best.kind];
+  const what = { nine: `${surname(best.pid)} rzucił 9 lotek`, fish: `${surname(best.pid)} zamknął 170`, killer: `${surname(best.pid)} wyrzucił ${surname(best.opp)}`, cap: `Twój kapitan ${surname(best.pid)} dał ${CAP_DREAM}+ pkt`, vice: `Twój wicekapitan ${surname(best.pid)} dał ${VICE_DREAM}+ pkt` }[best.kind];
   return { kind: best.kind, title: `Karta specjalna: ${CARD_NAMES[best.kind]} ✨`, body: `${what}. Karta zostaje w Twojej kolekcji.`, url: URLS.start, tag: `card-${m.id}`, ttl: 12 * 3600 };
 }
 
@@ -293,40 +290,27 @@ export function battleReminder(m, users, versions, now) {
   }
   return out;
 }
-/**
- * The result message of a battle of 4+ managers says whose camp won and opens its summary; whoever counted the winner in
- * a battle of BATTLE_MIN+ managers also hears about his "Zwycięzca bitwy" card. Otherwise as it was.
- */
+/** The result message of a battle of 4+ managers says whose camp won and opens its summary; otherwise as it was. */
 export function battleResultMessage(msg, m, bt, uid) {
-  if (!msg || !bt || !m.done) return msg;
+  if (!msg || !bt || bt.n < BATTLE_STORY || !m.done) return msg;
   const w = m.s1 > m.s2 ? 'p1' : 'p2', l = w === 'p1' ? 'p2' : 'p1';
   const inW = bt[w].some(o => o.id === uid), inL = bt[l].some(o => o.id === uid);
-  const card = inW && bt.n >= BATTLE_MIN ? ' · karta Zwycięzca bitwy ✨' : '';
-  if (bt.n < BATTLE_STORY) return card ? { ...msg, body: msg.body + card } : msg;
-  if (inW === inL) return { ...msg, body: msg.body + card, url: battleUrl(m.id) };
-  return inW ? { ...msg, title: `🏆 Bitwa wygrana! ${msg.title}`, body: `${msg.body} · Twój obóz górą${card}`, url: battleUrl(m.id) }
+  if (inW === inL) return { ...msg, url: battleUrl(m.id) };
+  return inW ? { ...msg, title: `🏆 Bitwa wygrana! ${msg.title}`, body: `${msg.body} · Twój obóz górą`, url: battleUrl(m.id) }
     : { ...msg, title: `💀 Bitwa przegrana: ${msg.title}`, body: `${msg.body} · Twój obóz poległ`, url: battleUrl(m.id) };
 }
 
-/**
- * Per-user summary after a match day, from the standings (rank, prevRank, gain as in /api/state). One closing line at
- * most: a day without points, the last place (in a league of 3+), a fall or a climb of 2+ places.
- */
+/** Per-user summary after a match day, from the standings (rank, prevRank, gain as in /api/state). */
 export function dailyMessages(standings) {
   if (!standings.length) return {};
   const gainOf = s => (s.gain ?? s.total);
   const best = [...standings].sort((a, b) => gainOf(b) - gainOf(a))[0];
-  const out = {}, last = Math.max(...standings.map(s => s.rank));
+  const out = {};
   for (const s of standings) {
-    const jump = s.prevRank == null ? 0 : s.prevRank - s.rank;
-    const closer = gainOf(s) === 0 && gainOf(best) > 0 ? ' Zero punktów — Twoi zawodnicy mieli dziś wolne 🛋️'
-      : standings.length >= 3 && s.rank === last && last > 1 ? ' Czerwona latarnia 🏮 świeci u Ciebie.'
-      : jump <= -2 ? ' Ktoś tu zjeżdża na sankach 🛷'
-      : jump >= 2 ? ' Winda w górę 🚀' : '';
     const move = s.prevRank == null ? '' : s.prevRank > s.rank ? ` (▲${s.prevRank - s.rank})` : s.prevRank < s.rank ? ` (▼${s.rank - s.prevRank})` : ' (=)';
     out[s.id] = {
       title: 'Po dniu',
-      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Manager dnia ✨' : ''}${closer && `.${closer}`}`,
+      body: `Jesteś ${s.rank}.${move}, ${signed(gainOf(s))} pkt. Manager dnia: ${best.id === s.id ? 'Ty' : best.name} ${signed(gainOf(best))}${best.id === s.id && gainOf(best) > 0 ? ' — masz kartę specjalną Manager dnia ✨' : ''}`,
       url: URLS.rank, tag: 'daily', ttl: 10 * 3600,
     };
   }
