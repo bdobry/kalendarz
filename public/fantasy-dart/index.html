@@ -288,12 +288,36 @@
   .place-rank { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
   .place-rank small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
   .spark { display: block; }
-  .nm-row { display: grid; gap: 2px; }
-  .past-toggle { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--line); background: var(--surface); color: var(--muted); font-size: 13.5px; font-weight: 600; }
-  .nm-day { padding: 6px 14px 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface2); }
-  .card.list > .nm-day + .nm-row { border-top: 0; }
-  .cpill { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px; font-size: 10px; font-weight: 800; background: var(--gold); color: #2a1f00; vertical-align: 1px; margin-left: 4px; }
-  .cpill.v { background: var(--silver); color: #10161d; }
+  /* Mecze: the strip of the round's days, session heads, head-to-head cards */
+  .days { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .days button { position: relative; flex: 0 0 calc((100% - 16px) / 5); padding: 6px 0 7px; border-radius: 10px; text-align: center; display: grid; gap: 1px; color: var(--muted); }
+  .days button b { font-size: 15px; color: var(--text); font-weight: 600; }
+  .days button span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .days button i { display: flex; justify-content: center; gap: 3px; margin-top: 3px; height: 4px; }
+  .days button u { width: 4px; height: 4px; border-radius: 50%; background: #3a414d; }
+  .days button u.d { background: var(--muted); } .days button u.on { background: var(--text); }
+  .days button .mine { position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .days button[aria-pressed=true] { background: var(--surface2); box-shadow: inset 0 0 0 1px #3a414d; }
+  .days button[aria-pressed=true] span { color: var(--text); font-weight: 700; }
+  .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
+  .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .shead .st.on, .match .when.now { color: var(--accent); font-weight: 600; }
+  .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; animation: live 1.6s infinite; }
+  @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } }
+  .h2h { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+  .h2-side { display: grid; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
+  .h2-side .face { width: 46px; height: 46px; }
+  .h2-side .face.gone { filter: none; opacity: 1; }
+  .h2-side.lost .face { filter: grayscale(1); opacity: .6; }
+  .h2-nm { font-size: 14px; max-width: 100%; }
+  .h2-side.lost .h2-nm { color: var(--muted); }
+  .h2-meta { display: flex; align-items: center; gap: 4px; min-height: 21px; font-size: 12.5px; } .h2-meta:empty { display: none; }
+  .h2-meta .owners { padding-left: 5px; }
+  .h2-mid { display: grid; justify-items: center; min-width: 64px; }
+  .h2-sc { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+  .h2-mid .when { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .h2-sum { justify-content: center; }
   .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; scroll-snap-type: x proximity; }
   .strip::-webkit-scrollbar { display: none; }
   .rtile { flex: none; width: 132px; scroll-snap-align: start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; align-content: start; }
@@ -840,6 +864,13 @@ const dayLabel = iso => {
 /** When a single match is planned: an estimate ("ok.") unless the published time is known. */
 const plannedLabel = (m, withDay) => (m.planned ? `${withDay ? dayLabel(m.planned) + ', ' : ''}${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : '');
 const P = id => S.players.find(p => p.id === id);
+/** A local calendar day as YYYY-MM-DD. */
+const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** The day and session of a match in the list: round 1 by its session start, later rounds by the planned time (afternoon or evening). */
+const sessionOf = m => {
+  const t = m.round === 1 ? m.start : m.planned;
+  return t ? { day: ymd(t), key: m.round === 1 ? m.start : ymd(t) + (new Date(t).getHours() < 17 ? '|pm' : '|ev') } : null;
+};
 const catOf = id => S.cats.find(c => c.id === id);
 
 async function api(path, body, extraHeaders = {}) {
@@ -927,7 +958,7 @@ function applyRoute(hash) {
   if (tab) seg.shift();
   ui.tab = tab || 'home'; ui.sheet = null; ui.player = null; ui.adminMatch = null;
   if (ui.tab === 'rank') ui.rankRound = null;
-  if (ui.tab === 'matches') { ui.openMatch = null; ui.round = currentRound(); }
+  if (ui.tab === 'matches') { ui.openMatch = null; ui.round = currentRound(); ui.day = null; }
   const num = s => Number(s.split('-').pop());
   for (const s of seg) {
     const sh = ui.sheet;
@@ -972,7 +1003,7 @@ function navBack(undo) {
   if ((history.state?.d || 0) > 0) { undo(); history.back(); }
   else { undo(); navReplace(); }
 }
-function goTab(id) { if (ui.tab === id && !ui.sheet && !ui.player) return; if (id !== 'chat') ui.chatNewFrom = null; ui.tab = id; ui.sheet = null; ui.player = null; ui.adminMatch = null; navPush(); }
+function goTab(id) { if (ui.tab === id && !ui.sheet && !ui.player) return; if (id !== 'chat') ui.chatNewFrom = null; if (id === 'matches') ui.day = null; ui.tab = id; ui.sheet = null; ui.player = null; ui.adminMatch = null; navPush(); }
 function openPlayer(pid, uid) { ui.player = { pid, uid: uid || null }; ui.playerIn = true; navPush(); }
 function closePlayer() { if (!ui.player) return; navBack(() => { ui.player = null; }); }
 function openSheet(sheet) { ui.sheet = sheet; ui.adminMatch = null; navPush(); }
@@ -1271,7 +1302,9 @@ function render() {
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
   // the chosen round stays in view in the ranking's strip of chips (it shares the row with the sort and view switches)
-  const rchip = $('.tools .chips .chip[aria-pressed=true]');
+  const dbtn = $('.days button[aria-pressed=true]');
+  if (dbtn) dbtn.parentNode.scrollLeft = dbtn.offsetLeft - dbtn.parentNode.offsetLeft - (dbtn.parentNode.clientWidth - dbtn.clientWidth) / 2;
+  const rchip = $('.tools .chips .chip[aria-pressed=true]') || (ui.tab === 'matches' && !ui.sheet ? $('.chips .chip[aria-pressed=true]') : null);
   if (rchip) rchip.parentNode.scrollLeft = rchip.offsetLeft - rchip.parentNode.offsetLeft - (rchip.parentNode.clientWidth - rchip.clientWidth) / 2;
   const deckEl = $('#sheet .deck');
   if (deckEl && ui.deck) deckEl.scrollLeft = ui.deck.idx * DECK_STEP;
@@ -1522,7 +1555,6 @@ const uname = id => (id === S.me.id ? 'Ty' : userById(id)?.name || '?');
 const unames = ids => ids.map(uname).join(', ');
 const seriesOf = id => S.timeline.series[id] || { pts: [], cum: [], rank: [] };
 const roleWord = r => (r === 'c' ? 'kapitan ' : r === 'v' ? 'wice ' : '');
-const rolePill = r => (r ? `<i class="cpill ${r}">${r.toUpperCase()}</i>` : '');
 /** "3 h 12 min" until a moment. */
 function timeLeft(iso) {
   const min = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000));
@@ -1579,33 +1611,6 @@ function homeBanners() {
       <button class="btn sm" style="flex:none" data-act="tab" data-id="squad">Do składu ›</button></div>`);
   }
   return out.join('');
-}
-
-/** Upcoming matches of my players with their planned times, the captain, and who else has the player or his opponent. */
-function myMatchesCard(limit = 4, link = true) {
-  const sq = S.me.squad;
-  if (!sq) return '';
-  const up = S.matches.filter(m => !m.done && (sq.picks.includes(m.p1) || sq.picks.includes(m.p2)))
-    .sort((a, b) => Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id).slice(0, limit);
-  if (!up.length) return '';
-  const todayOnly = up[0].planned && dayLabel(up[0].planned) === 'dziś';
-  // A small day heading between groups when the list spans more than one day.
-  const dayOf = m => (m.planned ? dayLabel(m.planned) : S.rounds[m.round].name);
-  const split = new Set(up.map(dayOf)).size > 1;
-  const rows = up.map((m, k) => {
-    const head = split && (k === 0 || dayOf(up[k - 1]) !== dayOf(m)) ? `<div class="nm-day">${esc(dayOf(m))}</div>` : '';
-    const side = sq.picks.includes(m.p1) ? 'p1' : 'p2', oside = side === 'p1' ? 'p2' : 'p1';
-    const pid = m[side], opp = m[oside];
-    const role = sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null;
-    const others = list => (list || []).filter(o => o.id !== S.me.id).map(o => esc(uname(o.id)));
-    const also = others(m.owners?.[side]), rival = others(m.owners?.[oside]);
-    const both = opp && sq.picks.includes(opp);
-    const when = m.planned ? (Date.parse(m.planned) <= Date.now() ? 'trwa albo zaraz' : plannedLabel(m, !split)) : S.rounds[m.round].name;
-    const social = [also.length ? `też ma: ${also.join(', ')}` : '', rival.length ? `vs ${rival.join(', ')}` : '', both ? 'oba Twoje' : ''].filter(Boolean).join(' · ');
-    return `${head}<button class="item nm-row" data-act="goto-match" data-id="${m.id}"><span class="ellipsis">${flag(P(pid))}<b style="color:var(--accent)">${esc(shortName(pid))}</b>${rolePill(role)} <span class="muted">vs</span> ${opp ? esc(shortName(opp)) : '<span class="muted">do ustalenia</span>'}</span>
-      <span class="small ellipsis"><span style="color:var(--gold)">${when}</span>${social ? ` <span class="muted">· ${social}</span>` : ''}</span></button>`;
-  }).join('');
-  return `<section><div class="row sec-head"><span class="tiny grow">${todayOnly && !split ? 'Dziś grają Twoi' : 'Najbliżej grają Twoi'}</span>${link ? '<button class="more-link" data-act="tab" data-id="matches">wszystkie mecze ›</button>' : ''}</div><div class="card list">${rows}</div></section>`;
 }
 
 /** The highlights of one match day as [icon, title, name, detail, tone]. */
@@ -2559,38 +2564,82 @@ function viewMatches() {
   const freshRounds = new Set(S.comments.filter(c => c.m !== 0 && isNew(c)).map(c => Math.floor(c.m / 100)));
   const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}${freshRounds.has(Number(r)) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : ''}</button>`).join('');
   const list = S.matches.filter(m => m.round == ui.round).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id);
-  const groups = new Map();
-  // Round 1 is split into sessions; later rounds into days by the planned start (when it is known).
-  const localDay = iso => { const d = new Date(iso); return `d:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  for (const m of list) { const k = ui.round == 1 ? m.start : m.planned ? localDay(m.planned) : 'all'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+  // The round's days, one at a time from the strip; a match without a planned time goes to "bez daty".
+  const days = new Map(), undated = [];
+  for (const m of list) { const s = sessionOf(m); if (s) { if (!days.has(s.day)) days.set(s.day, []); days.get(s.day).push(m); } else undated.push(m); }
+  const keys = [...days.keys()];
+  if (undated.length && keys.length) keys.push('later');
+  const today = ymd(new Date()), now = Date.now();
+  // An opened match shows its day; otherwise the day picked in the strip, today, the next match day, or the last one.
+  const open = ui.openMatch && list.find(m => m.id === ui.openMatch);
+  const picked = ui.day && ui.day.r == ui.round && keys.includes(ui.day.k) ? ui.day.k : null;
+  const day = (open && (sessionOf(open)?.day || 'later')) || picked || (keys.includes(today) ? today : keys.find(k => k !== 'later' && k > today) || keys.filter(k => k !== 'later').pop() || null);
+  const shown = !keys.length ? list : day === 'later' ? undated : days.get(day);
+  const mineIn = m => ['p1', 'p2'].some(s => m[s] && ((m.owners?.[s] || []).some(o => o.id === S.me.id) || (!m.done && mine.has(m[s]))));
+  const sessions = ms => { const g = new Map(); for (const m of ms) { const k = sessionOf(m)?.key || ''; if (!g.has(k)) g.set(k, []); g.get(k).push(m); } return [...g.values()]; };
+  const sessionStart = ms => Math.min(...ms.map(m => Date.parse(m.round === 1 ? m.start : m.planned || '')).filter(Number.isFinite));
+  // A session that has started and still lacks results; its first unfinished match is the one being played (today only).
+  const playing = ms => { const t = sessionStart(ms); return t <= now && ymd(new Date(t)) === today && ms.some(m => !m.done); };
+  const liveId = new Set(sessions(shown).filter(playing).map(ms => ms.find(m => !m.done && (!m.planned || Date.parse(m.planned) <= now))?.id).filter(Boolean));
+
   const name = (pid, m) => pid ? `${flag(P(pid))}<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
+  const whenOf = m => (liveId.has(m.id) ? '<span class="live"></span> trwa' : !m.done && m.planned ? plannedLabel(m, false) : '');
+  // Head to head with photos: on a day of at most four matches, and in a match whose both players are in somebody's squad.
+  const wide = shown.length <= 4;
+  const h2h = m => wide || (m.p1 && m.p2 && m.owners?.p1?.length && m.owners?.p2?.length);
   const card = m => {
-    // An unplayed match shows its planned start where the score will be.
-    const when = !m.done && m.planned ? `<span class="when">${plannedLabel(m, ui.round != 1)}</span>` : '';
-    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span>${when && side === 'p1' ? when : `<span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span>`}</div>`; };
     const open = ui.openMatch === m.id;
     const detail = open ? (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
     const by = reactionsOf('m' + m.id);
     const nC = S.comments.filter(c => c.m === m.id).length, fresh = unseen(m.id);
     const rx = S.reactionEmoji.filter(e => by[e]).map(e => `${emo(e)} ${by[e].length}`).join('  ');
     const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? `<span class="${fresh ? 'new' : ''}">💬 ${nC}${fresh ? ` · ${newLabel(fresh)}` : ''}</span>` : ''}</div>` : '';
-    return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : ''}${sum}</button>${detail}`;
+    const partial = m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : '';
+    const when = whenOf(m), live = liveId.has(m.id) ? 'now' : '';
+    if (h2h(m)) {
+      const w = m.done ? (m.s1 > m.s2 ? 'p1' : 'p2') : null;
+      const side = s => {
+        const pid = m[s];
+        if (!pid) return '<span class="h2-side"><span class="face"></span><span class="h2-nm muted">do ustalenia</span><span class="h2-meta"></span></span>';
+        const pts = m.pts?.[s].total;
+        return `<span class="h2-side ${w && w !== s ? 'lost' : ''}">${face(P(pid))}<span class="h2-nm ellipsis ${w === s ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${flag(P(pid))}${esc(shortName(pid))}</span><span class="h2-meta">${m.done ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}${ownerChips(m.owners?.[s], 3)}</span></span>`;
+      };
+      const mid = m.done
+        ? `<span class="h2-sc num"><span class="${w === 'p1' ? '' : 'muted'}">${m.s1}</span><span class="muted">:</span><span class="${w === 'p2' ? '' : 'muted'}">${m.s2}</span></span>`
+        : `<span class="when ${live}">${when || '–'}</span>`;
+      return `<button class="match" data-act="match" data-id="${m.id}"><span class="h2h">${side('p1')}<span class="h2-mid">${mid}</span>${side('p2')}</span>${partial}${sum.replace('class="msum"', 'class="msum h2-sum"')}</button>${detail}`;
+    }
+    // An unplayed match shows its planned start where the score will be.
+    const whenEl = when ? `<span class="when ${live}">${when}</span>` : '';
+    const line = (side, sets) => { const pts = m.pts?.[side].total; return `<div class="line"><span class="row" style="gap:0;min-width:0">${name(m[side], m)}${ownerChips(m.owners?.[side])}</span>${whenEl && side === 'p1' ? whenEl : `<span class="sets num">${m.done ? sets : ''}</span><span class="fp num ${m.done ? cls(pts) : ''}">${m.done ? signed(pts) : ''}</span>`}</div>`; };
+    return `<button class="match" data-act="match" data-id="${m.id}">${line('p1', m.s1)}${line('p2', m.s2)}${partial}${sum}</button>${detail}`;
   };
-  // Finished sessions from earlier days fold away; the latest finished one always stays (and so does an opened match).
-  const groupDate = k => (k === 'all' ? null : k.startsWith('d:') ? new Date(k.slice(2) + 'T12:00:00') : new Date(k));
-  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-  const entries = [...groups.entries()];
-  const past = entries.filter(([k, ms]) => { const d = groupDate(k); return d && d < todayStart && ms.every(m => m.done); });
-  const hidden = new Set(ui.showPast ? [] : past.slice(0, -1).filter(([, ms]) => !ms.some(m => m.id === ui.openMatch)).map(([k]) => k));
-  const nPast = past.length - 1;
-  const label = k => (k.startsWith('d:') ? groupDate(k).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' }) : fmtTime(k));
-  const toggle = nPast > 0 ? `<button class="past-toggle" data-act="past-toggle">${ui.showPast ? 'Zwiń wcześniejsze sesje' : `Pokaż wcześniejsze sesje (${nPast})`} <span aria-hidden="true">${ui.showPast ? '▴' : '▾'}</span></button>` : '';
-  const sections = toggle + entries.filter(([k]) => !hidden.has(k)).map(([k, ms]) => `<section>${k !== 'all' ? `<div class="tiny" style="margin:0 2px 6px">${label(k)}</div>` : ''}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
+
+  // The strip: weekday and date, a dot per session (grey: over, white: being played), green corner dot: my player plays.
+  const dayBtn = k => {
+    if (k === 'later') return `<button data-act="mday" data-id="later" aria-pressed="${day === 'later'}"><span>termin</span><b>?</b><i></i></button>`;
+    const ms = days.get(k), d = new Date(k + 'T12:00:00'), n = ms.filter(mineIn).length;
+    const dots = sessions(ms).map(s => `<u class="${s.every(m => m.done) ? 'd' : playing(s) ? 'on' : ''}"></u>`).join('');
+    const wd = k === today ? 'dziś' : d.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
+    return `<button data-act="mday" data-id="${k}" aria-pressed="${k === day}" aria-label="${esc(d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? `, grają Twoi: ${n}` : ''}"><span>${wd}</span><b>${d.getDate()}</b><i>${dots}</i>${n ? '<em class="mine"></em>' : ''}</button>`;
+  };
+  const strip = keys.length > 1 ? `<div class="days">${keys.map(dayBtn).join('')}</div>` : '';
+  const head = ms => {
+    const t = sessionStart(ms);
+    if (!Number.isFinite(t)) return '';
+    const done = ms.filter(m => m.done).length;
+    let st = '';
+    if (playing(ms)) st = `<span class="st on"><span class="live"></span> trwa · ${done} z ${ms.length}</span>`;
+    else if (t <= now && done < ms.length) st = `<span class="st">wyniki: ${done} z ${ms.length}</span>`;
+    else if (t > now && ymd(new Date(t)) === today) { const min = Math.round((t - now) / 6e4); st = `<span class="st">za ${min < 60 ? min + ' min' : Math.round(min / 60) + ' h'}</span>`; }
+    return `<div class="shead"><span class="tiny">${new Date(t).getHours() < 17 ? 'Popołudnie' : 'Wieczór'} · ${fmtHM(new Date(t).toISOString())}</span>${st}</div>`;
+  };
+  const sections = sessions(shown).map(ms => `<section>${day === 'later' || !keys.length ? '' : head(ms)}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
-    <div class="stack">${myMatchesCard(3, false)}<div class="chips">${chips}</div>
-    ${ui.round != 1 ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${sections}
-    <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik. Liczba po prawej to punkty fantasy za mecz. Dotknij meczu, żeby zareagować albo skomentować.</p></div>`;
+    <div class="stack"><div class="chips">${chips}</div>
+    ${ui.round != 1 && !keys.length ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${strip}${sections}
+    <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik, zielona kropka przy dniu = grają Twoi. Liczba przy zawodniku to punkty fantasy za mecz. Dotknij meczu, żeby zareagować albo skomentować.</p></div>`;
 }
 
 function matchDetail(m) {
@@ -3658,7 +3707,7 @@ const actions = {
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
-  'past-toggle': () => { ui.showPast = !ui.showPast; render(); },
+  mday: id => { ui.day = { r: ui.round, k: id }; ui.openMatch = null; navReplace(); render(); },
   'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
   me: id => { const fresh = meAlerts().cards; markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; ui.deck = null; openSheet({ type: 'user', id: S.me.id, tab: id === 'more' ? 'more' : 'squad' }); render(); if (fresh.length) { reveal = { list: fresh, i: 0, open: false }; renderReveal(); } },
   'reveal-tap': () => {
