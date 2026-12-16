@@ -112,6 +112,18 @@ describe('messages', () => {
     expect(cardMessage(upset, own(upset, upset.p2))?.kind ?? null).toBe(['out', 'long', 'deb'].includes(byId[upset.p2].cat) ? 'killer' : null);
     expect(cardMessage(upset, own(upset, upset.p1))).toBe(null);
   });
+  it('special card Kopciuszek for an underdog winning in rounds 3 to 5, not for a favourite or another round', () => {
+    const dog = data.players.find(p => ['out', 'long', 'deb'].includes(p.cat)), fav = data.players.find(p => p.seed === 1);
+    const at = '2026-01-01T00:00:00Z', own = pid => [{ savedAt: at, picks: [pid], captain: 'x', vice: 'y' }];
+    const m = round => ({ id: 300, round, p1: dog.id, p2: fav.id, start: '2026-12-27T12:00:00Z', s1: 4, s2: 1, done: true, winner: dog.id, stats: null });
+    expect(cardMessage(m(3), own(dog.id))).toMatchObject({ kind: 'cinder', title: 'Karta specjalna: Kopciuszek ✨' });
+    expect(cardMessage(m(3), own(dog.id)).body).toContain('awansował do 1/8 finału');
+    expect(cardMessage(m(5), own(dog.id)).body).toContain('półfinału');
+    expect(cardMessage(m(2), own(dog.id)).kind).toBe('killer');
+    expect(cardMessage(m(6), own(dog.id)).kind).toBe('killer');
+    expect(cardMessage(m(4), own(fav.id))).toBe(null);
+    expect(cardMessage({ ...m(4), p1: fav.id, p2: dog.id, winner: fav.id }, own(fav.id))).toBe(null);
+  });
   it('match result for an owner, with the captain multiplier', () => {
     const full = { t180: 2, co100: 1, co170: 0, coPct: 50, avg: 101, nine: 0 };
     const matches = buildMatches(data, { [matchId(1, 0)]: { s1: 3, s2: 0, stats: { p1: full, p2: { ...full, avg: 90 } } } });
@@ -181,10 +193,18 @@ describe('battles', () => {
     const bt = battleOf(m, users, versions);
     const win = battleResultMessage(matchMessage(m, versions[1]), m, bt, 1), lose = battleResultMessage(matchMessage(m, versions[2]), m, bt, 2);
     expect(win.title).toMatch(/^🏆 Bitwa wygrana! /);
-    expect(win.body).toMatch(/· Twój obóz górą$/);
+    expect(win.body).toMatch(/· Twój obóz górą · karta Zwycięzca bitwy ✨$/);
     expect(lose.title).toMatch(/^💀 Bitwa przegrana: /);
     expect(battleResultMessage(null, m, bt, 5)).toBe(null);
     expect(correctionMessage(null)).toBe(null);
     expect(correctionMessage(win)).toEqual({ ...win, title: `✏️ Korekta: ${win.title}` });
+    expect(lose.body).not.toContain('karta');
+    // three managers: no battle story, but the winners hear about the card; two managers: nothing changes
+    const three = setup({ 1: 'p1', 2: 'p2', 3: 'p1' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } }), bt3 = battleOf(three.m, users, three.versions);
+    const w3 = matchMessage(three.m, three.versions[1]), l3 = matchMessage(three.m, three.versions[2]);
+    expect(battleResultMessage(w3, three.m, bt3, 1)).toEqual({ ...w3, body: `${w3.body} · karta Zwycięzca bitwy ✨` });
+    expect(battleResultMessage(l3, three.m, bt3, 2)).toBe(l3);
+    const two = setup({ 1: 'p1', 2: 'p2' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } }), w2 = matchMessage(two.m, two.versions[1]);
+    expect(battleResultMessage(w2, two.m, battleOf(two.m, users, two.versions), 1)).toBe(w2);
   });
 });
