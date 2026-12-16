@@ -295,11 +295,15 @@
   .days button b { font-size: 15px; color: var(--text); font-weight: 600; }
   .days button span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
   .days button i { display: flex; justify-content: center; gap: 3px; margin-top: 3px; height: 4px; }
-  .days button u { width: 4px; height: 4px; border-radius: 50%; background: #3a414d; }
-  .days button u.d { background: var(--muted); } .days button u.on { background: var(--text); }
+  .days button u { width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
+  .days button u.d { background: #3a414d; } .days button u.on { background: var(--text); }
   .days button .mine { position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
   .days button[aria-pressed=true] { background: var(--surface2); box-shadow: inset 0 0 0 1px #3a414d; }
   .days button[aria-pressed=true] span { color: var(--text); font-weight: 700; }
+  .days button.today span, .days button.today[aria-pressed=true] span { color: var(--accent); font-weight: 700; }
+  .mdays.in-l { animation: day-in-l .2s ease-out; } .mdays.in-r { animation: day-in-r .2s ease-out; }
+  @keyframes day-in-l { from { opacity: .3; transform: translateX(28px); } } @keyframes day-in-r { from { opacity: .3; transform: translateX(-28px); } }
+  @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r { animation: none; } }
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .shead .st.on, .match .when.now { color: var(--accent); font-weight: 600; }
@@ -845,6 +849,8 @@ let S = null;                 // league state from the API
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
 // The ranking's legend (rankHelp) is open until its reader closes it; the choice is kept on the device.
+/** The days of the round on screen in the match list, for the swipe. */
+let matchDays = { keys: [], day: null };
 const ui = { rankHelp: localStorage.getItem('fd.rankHelp') !== '0', tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, rankSort: 'pts', auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
@@ -2621,7 +2627,7 @@ function viewMatches() {
     const ms = days.get(k), d = new Date(k + 'T12:00:00'), n = ms.filter(mineIn).length;
     const dots = sessions(ms).map(s => `<u class="${s.every(m => m.done) ? 'd' : playing(s) ? 'on' : ''}"></u>`).join('');
     const wd = k === today ? 'dziś' : d.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
-    return `<button data-act="mday" data-id="${k}" aria-pressed="${k === day}" aria-label="${esc(d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? `, grają Twoi: ${n}` : ''}"><span>${wd}</span><b>${d.getDate()}</b><i>${dots}</i>${n ? '<em class="mine"></em>' : ''}</button>`;
+    return `<button data-act="mday" data-id="${k}" class="${k === today ? 'today' : ''}" aria-pressed="${k === day}" aria-label="${esc(d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? `, grają Twoi: ${n}` : ''}"><span>${wd}</span><b>${d.getDate()}</b><i>${dots}</i>${n ? '<em class="mine"></em>' : ''}</button>`;
   };
   const strip = keys.length > 1 ? `<div class="days">${keys.map(dayBtn).join('')}</div>` : '';
   const head = ms => {
@@ -2634,13 +2640,39 @@ function viewMatches() {
     else if (t > now && ymd(new Date(t)) === today) { const min = Math.round((t - now) / 6e4); st = `<span class="st">za ${min < 60 ? min + ' min' : Math.round(min / 60) + ' h'}</span>`; }
     return `<div class="shead"><span class="tiny">${new Date(t).getHours() < 17 ? 'Popołudnie' : 'Wieczór'} · ${fmtHM(new Date(t).toISOString())}</span>${st}</div>`;
   };
+  matchDays = { keys, day };
+  const anim = ui.dayAnim ? ` in-${ui.dayAnim}` : ''; ui.dayAnim = null;
   const sections = sessions(shown).map(ms => `<section>${day === 'later' || !keys.length ? '' : head(ms)}<div class="card list">${ms.map(card).join('')}</div></section>`).join('');
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
     <div class="stack"><div class="chips">${chips}</div>
-    ${ui.round != 1 && !keys.length ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${strip}${sections}
+    ${ui.round != 1 && !keys.length ? `<p class="small muted">Start etapu: ${fmtTime(S.roundStart[ui.round])}</p>` : ''}${strip}<div class="mdays stack${anim}">${sections}</div>
     <p class="small muted">Avatary przy zawodniku = kto ma go w składzie (złota obwódka: kapitan, srebrna: wice). <span style="color:var(--accent)">Zielone nazwisko</span> = Twój zawodnik, zielona kropka przy dniu = grają Twoi. Liczba przy zawodniku to punkty fantasy za mecz. Dotknij meczu, żeby zareagować albo skomentować.</p></div>`;
 }
+
+/** Shows another day of the strip; the list slides in from the side it comes from. */
+function goDay(k) {
+  const from = matchDays.keys.indexOf(matchDays.day), to = matchDays.keys.indexOf(k);
+  ui.dayAnim = from < 0 || to === from ? null : to > from ? 'l' : 'r';
+  ui.day = { r: ui.round, k }; ui.openMatch = null; navReplace(); render();
+  const strip = $('.days'), top = strip && strip.getBoundingClientRect().top;
+  if (top < 0) window.scrollTo({ top: scrollY + top - 10 });
+}
+// Swiping the match list sideways moves to the next / previous day (the strips of rounds and days scroll themselves).
+let daySwipe = null;
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  daySwipe = e.touches.length === 1 && ui.tab === 'matches' && !ui.sheet && !ui.player && matchDays.keys.length > 1
+    && e.target.closest('.mdays') && !e.target.closest('input, textarea, .rxs, .rxpop') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  const s = daySwipe; daySwipe = null;
+  if (!s) return;
+  const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - s.at > 700) return;
+  const k = matchDays.keys[matchDays.keys.indexOf(matchDays.day) + (dx < 0 ? 1 : -1)];
+  if (k) goDay(k);
+});
 
 function matchDetail(m) {
   const col = side => {
@@ -3707,7 +3739,7 @@ const actions = {
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
-  mday: id => { ui.day = { r: ui.round, k: id }; ui.openMatch = null; navReplace(); render(); },
+  mday: id => goDay(id),
   'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
   me: id => { const fresh = meAlerts().cards; markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; ui.deck = null; openSheet({ type: 'user', id: S.me.id, tab: id === 'more' ? 'more' : 'squad' }); render(); if (fresh.length) { reveal = { list: fresh, i: 0, open: false }; renderReveal(); } },
   'reveal-tap': () => {
