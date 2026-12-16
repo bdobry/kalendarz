@@ -668,6 +668,24 @@
   .deck-it { flex: none; scroll-snap-align: center; transform: scale(.9); opacity: .45; transition: transform .2s, opacity .2s; }
   .deck-it.on { transform: none; opacity: 1; }
   .deck .fcard { touch-action: auto; transform: none; }
+  /* Cards of one kind lie in one pile: the chosen one on top, at most two plain tiles of the same colours under it.
+     Swiping up (or the 1/3 button) puts the top card at the bottom, swiping down brings the last one back. */
+  .deck-pile { position: relative; isolation: isolate; }
+  .deck-it.on .deck-pile[data-n] { touch-action: pan-x; }
+  .pile-ly { position: absolute; inset: 0; clip-path: var(--shape); background: var(--frame); transition: transform .25s cubic-bezier(.2, .9, .25, 1.1); }
+  .pile-ly::after { content: ''; position: absolute; inset: 2.5px; clip-path: var(--shape); background: radial-gradient(95% 60% at 85% 0, var(--a1), transparent 70%), var(--base); }
+  .pile-ly.b1 { transform: translate(9px, -9px) rotate(4deg); filter: brightness(.6); }
+  .pile-ly.b2 { transform: translate(17px, -16px) rotate(8deg); filter: brightness(.4); }
+  .deck-it.on .pile-ly.b1 { transform: translate(12px, -10px) rotate(5deg); }
+  .deck-it.on .pile-ly.b2 { transform: translate(23px, -18px) rotate(10deg); }
+  .deck-pile .fcard { z-index: 1; }
+  .pile-n { position: absolute; z-index: 2; right: -8px; top: -12px; min-width: 32px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: #0b0d10; font: 800 15px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; box-shadow: 0 3px 10px rgba(0,0,0,.5); pointer-events: none; }
+  .pile-flip { position: absolute; z-index: 2; left: 50%; bottom: -15px; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px; border-radius: 14px; background: #fff; color: #0b0d10; font: 800 14px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .04em; box-shadow: 0 3px 10px rgba(0,0,0,.5); white-space: nowrap; }
+  .deck-it:not(.on) .pile-flip { visibility: hidden; }
+  .deck .fcard.pile-in { animation: pile-in .32s cubic-bezier(.2, .9, .25, 1.1) backwards; }
+  @keyframes pile-in { from { transform: translate(14px, -14px) rotate(6deg) scale(.97); filter: brightness(.6); } }
+  .deck.piles { padding-top: 22px; }
+  .deck.piles + .deck-dots { margin-top: 8px; }
   .deck-dots { display: flex; justify-content: center; gap: 6px; } .deck-dots i { width: 7px; height: 7px; border-radius: 4px; background: #3a404a; transition: width .2s; } .deck-dots i.on { width: 18px; background: var(--text); }
   .fc-hero.flat { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
   /* A new special card, opened like a pack: it is dealt face down and floats; a tap charges it (it shakes harder and harder, light breaks
@@ -1581,7 +1599,7 @@ function render() {
   const rchip = $('.tools .chips .chip[aria-pressed=true]');
   if (rchip) rchip.parentNode.scrollLeft = rchip.offsetLeft - rchip.parentNode.offsetLeft - (rchip.parentNode.clientWidth - rchip.clientWidth) / 2;
   const deckEl = $('#sheet .deck');
-  if (deckEl && ui.deck) deckEl.scrollLeft = ui.deck.idx * DECK_STEP;
+  if (deckEl && ui.deck) { const u = userById(ui.deck.uid); deckEl.scrollLeft = (u ? pileOf(deckPiles(deckList(u)), ui.deck.idx) : 0) * DECK_STEP; }
   for (const n of document.querySelectorAll('#sheet .deck .fc-name')) if (n.scrollWidth > n.clientWidth + 1) n.style.fontSize = Math.max(14, Math.floor(30 * n.clientWidth / n.scrollWidth)) + 'px';
   const fcName = $('#sheet .fc-name');
   if (fcName && fcName.scrollWidth > fcName.clientWidth + 1) fcName.style.fontSize = Math.max(14, Math.floor(30 * fcName.clientWidth / fcName.scrollWidth)) + 'px'; // a long name gets smaller letters
@@ -3700,8 +3718,17 @@ const finalDone = () => S.matches.some(m => m.round === 7 && m.done);
 /** Every special card a user has earned (stored by the API), the newest first. */
 const cardCollection = uid => [...(S.cards?.[uid] || [])].sort((a, b) => b.day.localeCompare(a.day) || SPECIAL_ORDER.indexOf(a.k) - SPECIAL_ORDER.indexOf(b.k));
 const sameEv = (a, b) => !!a && !!b && a.k === b.k && a.ref === b.ref;
-/** A user's cards in the order of the carousel: the usual one (null), then the special ones. */
-const deckList = u => [null, ...cardCollection(u.id)];
+/** A user's cards in the order of the carousel: the usual one (null), then the special ones kind by kind (the rarest
+ * kind first), the newest first within a kind. */
+const deckList = u => [null, ...cardCollection(u.id).sort((a, b) => SPECIAL_ORDER.indexOf(a.k) - SPECIAL_ORDER.indexOf(b.k))];
+/** The piles of the carousel: the positions in deckList, one pile for each kind (the usual card alone). */
+const deckPiles = list => list.reduce((ps, e, i) => { const last = ps[ps.length - 1]; if (i && list[last[0]] && list[last[0]].k === e.k) last.push(i); else ps.push([i]); return ps; }, []);
+const pileOf = (piles, i) => Math.max(0, piles.findIndex(p => p.includes(i)));
+/** The card on top of a pile in the open carousel: the one flipped to, else the chosen one, else the newest. */
+function pileTop(piles, pi) {
+  const p = piles[pi], t = ui.deck.top?.[pi];
+  return p.includes(t) ? t : p.includes(ui.deck.idx) ? ui.deck.idx : p[0];
+}
 /** Which of them lies on top: the usual card, until another one is picked in the carousel. */
 function topIdx(u) {
   const list = deckList(u);
@@ -3847,11 +3874,15 @@ function miniCard(M) {
     <span class="fc-av">${av(M.avatar)}</span><span class="fk-bot"><span class="fc-name" style="font-size:${size}px">${esc(M.name)}</span></span></span>`;
 }
 /** One line about a card of the carousel: what it is. */
-function cardCaption(u, ev) {
+function cardCaption(u, ev, of = '') {
   if (!ev) return '<b>Karta gracza</b><span class="muted">miejsce i liczby na dziś</span>';
   const rar = `${RARITY_NAMES[cardRarity(ev)]}${cardUnique(ev) ? ' · unikat' : ''} · `;
   const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'round' ? `${S.rounds[ev.round].name} · ${fmtPts(ev.pts)} pkt` : ev.k === 'season' ? `${ev.rank}. miejsce z ${ev.of} · ${fmtPts(ev.pts)} pkt${ev.top ? ` · najlepszy: ${shortName(ev.top)}` : ''}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
-  return `<b>${SPECIALS[ev.k]}</b><span class="muted">${esc(what)}</span>`;
+  return `<b>${SPECIALS[ev.k]}${of}</b><span class="muted">${esc(what)}</span>`;
+}
+/** The caption of a pile in the carousel: the card on top and, in a pile, which one of how many it is. */
+function pileCaption(u, list, p, top) {
+  return cardCaption(u, list[top], p.length > 1 ? ` · ${p.indexOf(top) + 1} z ${p.length}` : '');
 }
 /** Under the single card: what lies on top and the way into the carousel. */
 function cardLine(u, ev) {
@@ -3859,24 +3890,82 @@ function cardLine(u, ev) {
 }
 /** The carousel: every card of the user side by side, the one in the middle is the chosen one. */
 function cardDeck(u) {
-  const list = deckList(u), idx = Math.min(ui.deck.idx, list.length - 1);
-  return `<div class="deck" data-uid="${u.id}">${list.map((e, i) => `<div class="deck-it${i === idx ? ' on' : ''}">${fifaCard(u, e, `data-act="deck-pick" data-id="${i}"`)}</div>`).join('')}</div>
-    <div class="deck-dots">${list.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="fk-line"><span class="fk-cap" id="deck-cap">${cardCaption(u, list[idx])}</span><button class="more-link" data-act="deck-close">gotowe ›</button></div>`;
+  const list = deckList(u), piles = deckPiles(list);
+  ui.deck.idx = Math.min(ui.deck.idx, list.length - 1);
+  const at = pileOf(piles, ui.deck.idx), stacked = piles.some(p => p.length > 1);
+  const pile = (p, pi) => {
+    const top = pileTop(piles, pi), n = p.length, ev = list[top];
+    const card = fifaCard(u, ev, `data-act="deck-pick" data-id="${top}"`).replace('class="fcard ', `class="fcard${ui.deck.flipped === pi ? ' pile-in' : ''} `);
+    if (n < 2) return card;
+    const under = Array.from({ length: Math.min(2, n - 1) }, (_, j) => `<i class="pile-ly b${j + 1}" style="${tierVars(ev.k)};--shape:${shapeCss('plate')}"></i>`).reverse().join('');
+    return `<div class="deck-pile" data-n="${n}" data-pile="${pi}">${under}${card}<span class="pile-n">×${n}</span><button class="pile-flip" data-act="deck-flip" data-id="${pi}" aria-label="Następna karta: ${SPECIALS[ev.k]}">${p.indexOf(top) + 1}/${n} ↻</button></div>`;
+  };
+  ui.deck.flipped = null;
+  return `<div class="deck${stacked ? ' piles' : ''}" data-uid="${u.id}">${piles.map((p, pi) => `<div class="deck-it${pi === at ? ' on' : ''}">${pile(p, pi)}</div>`).join('')}</div>
+    <div class="deck-dots">${piles.map((_, pi) => `<i class="${pi === at ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="fk-line"><span class="fk-cap" id="deck-cap">${pileCaption(u, list, piles[at], ui.deck.idx)}</span><button class="more-link" data-act="deck-close">gotowe ›</button></div>`;
 }
 const DECK_STEP = 210;      // card width + gap
 /** Scrolling the carousel: the card nearest the middle becomes the chosen one. */
 document.addEventListener('scroll', e => {
   const el = e.target;
   if (!el.classList || !el.classList.contains('deck') || !ui.deck) return;
-  const idx = Math.max(0, Math.min(el.children.length - 1, Math.round(el.scrollLeft / DECK_STEP)));
-  if (idx === ui.deck.idx) return;
-  ui.deck.idx = idx;
-  [...el.children].forEach((c, i) => c.classList.toggle('on', i === idx));
-  [...el.parentNode.querySelectorAll('.deck-dots i')].forEach((d, i) => d.classList.toggle('on', i === idx));
-  const u = userById(Number(el.dataset.uid)), cap = $('#deck-cap');
-  if (u && cap) cap.innerHTML = cardCaption(u, deckList(u)[idx]);
+  const u = userById(Number(el.dataset.uid));
+  if (!u) return;
+  const list = deckList(u), piles = deckPiles(list);
+  const pi = Math.max(0, Math.min(el.children.length - 1, Math.round(el.scrollLeft / DECK_STEP)));
+  if (pi === pileOf(piles, ui.deck.idx)) return;
+  ui.deck.top = { ...ui.deck.top, [pileOf(piles, ui.deck.idx)]: ui.deck.idx };   // a pile keeps the card it was flipped to
+  ui.deck.idx = pileTop(piles, pi);
+  [...el.children].forEach((c, i) => c.classList.toggle('on', i === pi));
+  [...el.parentNode.querySelectorAll('.deck-dots i')].forEach((d, i) => d.classList.toggle('on', i === pi));
+  const cap = $('#deck-cap');
+  if (cap) cap.innerHTML = pileCaption(u, list, piles[pi], ui.deck.idx);
 }, true);
+/** Flipping through a pile: step 1 puts the top card at the bottom, -1 brings the bottom one to the top. */
+function deckFlip(pi, step) {
+  const u = ui.deck && userById(ui.deck.uid);
+  if (!u) return;
+  const list = deckList(u), piles = deckPiles(list), p = piles[pi];
+  if (!p || p.length < 2) return;
+  const next = p[(p.indexOf(pileTop(piles, pi)) + step + p.length) % p.length];
+  ui.deck.top = { ...ui.deck.top, [pi]: next };
+  if (pileOf(piles, ui.deck.idx) === pi) ui.deck.idx = next;
+  ui.deck.flipped = calm() ? null : pi;
+  render();
+}
+// A vertical swipe on the pile in the middle: the top card follows the finger, far or fast enough flips the pile.
+let pileDrag = null, pileSwiped = 0;
+document.addEventListener('pointerdown', e => {
+  const pile = e.isPrimary && e.target.closest?.('.deck-it.on .deck-pile[data-n]');
+  pileDrag = pile && !e.target.closest('.pile-flip') ? { pile, card: pile.querySelector('.fcard'), id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, v: 0, t: e.timeStamp, on: false } : null;
+});
+document.addEventListener('pointermove', e => {
+  const s = pileDrag;
+  if (!s || e.pointerId !== s.id) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (!s.on) {
+    if (Math.hypot(dx, dy) < 8) return;
+    if (Math.abs(dx) > Math.abs(dy)) { pileDrag = null; return; }   // sideways: the carousel scrolls
+    s.on = true; s.card.style.transition = 'none';
+  }
+  s.v = (dy - s.dy) / Math.max(1, e.timeStamp - s.t); s.dy = dy; s.t = e.timeStamp;
+  s.card.style.transform = dy < 0 ? `translateY(${dy}px) rotate(${(dy * -0.04).toFixed(2)}deg)` : `translateY(${(dy * 0.45).toFixed(1)}px)`;
+});
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
+  const s = pileDrag;
+  if (!s || e.pointerId !== s.id) return;
+  pileDrag = null;
+  if (!s.on) return;
+  pileSwiped = Date.now();
+  const step = t === 'pointercancel' ? 0 : s.dy < -60 || (s.dy < -20 && s.v < -0.4) ? 1 : s.dy > 60 || (s.dy > 20 && s.v > 0.4) ? -1 : 0;
+  s.card.style.transition = '';
+  if (!step) { s.card.style.transform = ''; return; }
+  const pi = Number(s.pile.dataset.pile);
+  if (calm()) { deckFlip(pi, step); return; }
+  s.card.animate([{ transform: s.card.style.transform, opacity: 1 }, { transform: `translateY(${step > 0 ? -150 : 70}px) rotate(${step > 0 ? 8 : 0}deg)`, opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+  setTimeout(() => deckFlip(pi, step), 150);   // not on the animation's end: a hidden page may never finish it
+}));
 
 // ---------- the card as a JPG: drawn on a canvas with the same numbers as the CSS above ----------
 const FONT_BC = "'Barlow Condensed','Arial Narrow',system-ui,sans-serif", FONT_UI = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
@@ -4254,8 +4343,9 @@ const plPl = (n, one, few, many) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 1
 /** Under the card: what the user has collected, special cards (a tap opens one in the carousel) and badges, only the earned ones. */
 function collectionRow(u) {
   const col = cardCollection(u.id), list = deckList(u), got = earnedBadges(u.id);
-  const cards = col.slice(0, 7).map(c => { const T = TIERS[c.k]; return `<button class="fc-slot got" data-act="card-deck" data-id="${list.findIndex(e => sameEv(e, c))}" style="--tone1:${T.base[0]};--tone2:${T.base[1]}" title="${SPECIALS[c.k]}" aria-label="Karta specjalna: ${SPECIALS[c.k]}"><i>${SLOT_GLYPH[c.k]}</i></button>`; }).join('');
-  const badges = got.slice(0, col.length > 4 ? 3 : 5).map(b => `<span title="${esc(b.def.name)}${b.n > 1 ? ` ×${b.n}` : ''}">${badgeSvg(b.def, { size: 30 })}</span>`).join('');
+  const kinds = deckPiles(list).slice(1).slice(0, 7);   // one slot for each kind, with how many of it
+  const cards = kinds.map(p => { const k = list[p[0]].k, T = TIERS[k]; return `<button class="fc-slot got" data-act="card-deck" data-id="${p[0]}" style="--tone1:${T.base[0]};--tone2:${T.base[1]}" title="${SPECIALS[k]}${p.length > 1 ? ` ×${p.length}` : ''}" aria-label="Karta specjalna: ${SPECIALS[k]}${p.length > 1 ? `, ${p.length} karty` : ''}"><i>${SLOT_GLYPH[k]}${p.length > 1 ? `<em>${p.length}</em>` : ''}</i></button>`; }).join('');
+  const badges = got.slice(0, kinds.length > 4 ? 3 : 5).map(b => `<span title="${esc(b.def.name)}${b.n > 1 ? ` ×${b.n}` : ''}">${badgeSvg(b.def, { size: 30 })}</span>`).join('');
   const head = col.length || got.length ? [col.length ? plPl(col.length, 'karta', 'karty', 'kart') : '', got.length ? plPl(got.length, 'odznaka', 'odznaki', 'odznak') : ''].filter(Boolean).join(', ') : 'jeszcze pusta';
   return `<div class="brow"><span class="tiny">Kolekcja · ${head}</span>${cards || badges ? `<div class="col-l">${cards}${badges ? `<button class="col-b" data-act="user-tab" data-id="more" aria-label="Odznaki: ${got.length} z ${S.badgeDefs.length}">${badges}</button>` : ''}</div>` : ''}</div>`;
 }
@@ -4613,13 +4703,14 @@ const sh_adminOk = () => !!adminKey;
 
 // ---------- actions ----------
 const actions = {
-  'card-deck': id => { const u = userById(ui.sheet.id); if (deckList(u).length < 2) return; ui.deck = { uid: u.id, idx: Number(id) > 0 ? Number(id) : topIdx(u) }; render(); },
+  'card-deck': id => { const u = userById(ui.sheet.id); if (deckList(u).length < 2) return; ui.deck = { uid: u.id, idx: Number(id) > 0 ? Number(id) : topIdx(u), top: {} }; render(); },
   'deck-pick': id => {
     const i = Number(id), el = $('#sheet .deck');
-    if (!ui.deck) return;
-    if (i !== ui.deck.idx && el) { el.scrollTo({ left: i * DECK_STEP, behavior: calm() ? 'auto' : 'smooth' }); return; }
+    if (!ui.deck || Date.now() - pileSwiped < 400) return;
+    if (i !== ui.deck.idx && el) { const u = userById(ui.deck.uid); el.scrollTo({ left: pileOf(deckPiles(deckList(u)), i) * DECK_STEP, behavior: calm() ? 'auto' : 'smooth' }); return; }
     ui.cardEv = { uid: ui.deck.uid, i }; ui.deck = null; ui.cardIn = true; render();
   },
+  'deck-flip': id => deckFlip(Number(id), 1),
   'deck-close': () => { if (!ui.deck) return; ui.cardEv = { uid: ui.deck.uid, i: ui.deck.idx }; ui.deck = null; ui.cardIn = true; render(); },
   'card-share': () => { const u = userById(ui.sheet.id); share = { uid: u.id, ev: sheetEv(u), fmt: 'story', url: null, file: null }; renderShare(); buildShare(); },
   'share-fmt': id => { if (!share || share.fmt === id) return; share.fmt = id; share.file = null; renderShare(); buildShare(); },
