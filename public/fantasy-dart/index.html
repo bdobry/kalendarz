@@ -300,7 +300,10 @@
   .days button .mine { position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
   .days button[aria-pressed=true] { background: var(--surface2); box-shadow: inset 0 0 0 1px #3a414d; }
   .days button[aria-pressed=true] span { color: var(--text); font-weight: 700; }
-  .days button.today span, .days button.today[aria-pressed=true] span { color: var(--accent); font-weight: 700; }
+  /* today looks like the chosen round chip, whichever day is picked */
+  .days button.today { background: var(--text); box-shadow: none; }
+  .days button.today span, .days button.today b { color: var(--bg); font-weight: 700; }
+  .days button.today u { background: #6b7280; } .days button.today u.d { background: #b4bac3; } .days button.today u.on { background: var(--bg); }
   .mdays.in-l { animation: day-in-l .2s ease-out; } .mdays.in-r { animation: day-in-r .2s ease-out; }
   @keyframes day-in-l { from { opacity: .3; transform: translateX(28px); } } @keyframes day-in-r { from { opacity: .3; transform: translateX(-28px); } }
   @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r { animation: none; } }
