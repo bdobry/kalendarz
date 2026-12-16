@@ -304,8 +304,11 @@
   .days button.today { background: var(--text); box-shadow: none; }
   .days button.today span, .days button.today b { color: var(--bg); font-weight: 700; }
   .days button.today u { background: #6b7280; } .days button.today u.d { background: #b4bac3; } .days button.today u.on { background: var(--bg); }
-  .mdays.in-l { animation: day-in-l .2s ease-out; } .mdays.in-r { animation: day-in-r .2s ease-out; }
-  @keyframes day-in-l { from { opacity: .3; transform: translateX(28px); } } @keyframes day-in-r { from { opacity: .3; transform: translateX(-28px); } }
+  .mdays { touch-action: pan-y; }
+  #app { overflow-x: clip; }   /* the dragged day list must not widen the page */
+  .mdays.in-l { animation: day-in-l .24s ease-out; } .mdays.in-r { animation: day-in-r .24s ease-out; }
+  @keyframes day-in-l { from { opacity: 0; transform: translateX(32%); } } @keyframes day-in-r { from { opacity: 0; transform: translateX(-32%); } }
+  .days button.peek:not([aria-pressed=true]) { box-shadow: inset 0 0 0 1px var(--muted); }
   @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r { animation: none; } }
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -2660,21 +2663,54 @@ function goDay(k) {
   const strip = $('.days'), top = strip && strip.getBoundingClientRect().top;
   if (top < 0) window.scrollTo({ top: scrollY + top - 10 });
 }
-// Swiping the match list sideways moves to the next / previous day (the strips of rounds and days scroll themselves).
+// Swiping the match list sideways moves to the next / previous day: the list follows the finger (and only gives a
+// little where the round has no more days), the day it would go to lights up in the strip, and on release it slides
+// away and the new day slides in from the other side. The strips of rounds and days scroll themselves.
 let daySwipe = null;
+const swipeTarget = dx => matchDays.keys[matchDays.keys.indexOf(matchDays.day) + (dx < 0 ? 1 : -1)] || null;
+const swipeCommits = s => Math.abs(s.dx) > innerWidth * 0.25 || (Math.abs(s.dx) > 40 && Math.abs(s.v) > 0.45 && Math.sign(s.v) === Math.sign(s.dx));
+const peekDay = k => document.querySelectorAll('.days button').forEach(b => b.classList.toggle('peek', b.dataset.id === k));
 document.addEventListener('touchstart', e => {
   const t = e.touches[0];
-  daySwipe = e.touches.length === 1 && ui.tab === 'matches' && !ui.sheet && !ui.player && matchDays.keys.length > 1
-    && e.target.closest('.mdays') && !e.target.closest('input, textarea, .rxs, .rxpop') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+  const el = e.touches.length === 1 && ui.tab === 'matches' && !ui.sheet && !ui.player && matchDays.keys.length > 1
+    && !e.target.closest('input, textarea, .rxs, .rxpop') && e.target.closest('.mdays');
+  daySwipe = el ? { el, x: t.clientX, y: t.clientY, dir: null, dx: 0, v: 0, pt: e.timeStamp, pdx: 0 } : null;
 }, { passive: true });
-document.addEventListener('touchend', e => {
-  const s = daySwipe; daySwipe = null;
+document.addEventListener('touchmove', e => {
+  const s = daySwipe;
   if (!s) return;
-  const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
-  if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - s.at > 700) return;
-  const k = matchDays.keys[matchDays.keys.indexOf(matchDays.day) + (dx < 0 ? 1 : -1)];
-  if (k) goDay(k);
-});
+  const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, now = e.timeStamp;
+  if (!s.dir) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    s.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (s.dir === 'y') { daySwipe = null; return; }
+    s.el.style.transition = 'none';
+  }
+  const k = swipeTarget(dx);
+  s.dx = k ? dx : dx * 0.25;
+  if (now - s.pt >= 8) { s.v = (s.dx - s.pdx) / (now - s.pt); s.pt = now; s.pdx = s.dx; }
+  s.el.style.transform = `translateX(${s.dx}px)`;
+  s.el.style.opacity = String(1 - Math.min(Math.abs(s.dx) / innerWidth, 1) * 0.6);
+  peekDay(k && Math.abs(s.dx) > innerWidth * 0.25 ? k : null);
+}, { passive: true });
+const endDaySwipe = () => {
+  const s = daySwipe; daySwipe = null;
+  if (!s || s.dir !== 'x') return;
+  peekDay(null);
+  const k = swipeTarget(s.dx);
+  if (k && swipeCommits(s)) {
+    s.el.style.transition = 'transform .14s ease-in, opacity .14s ease-in';
+    s.el.style.transform = `translateX(${Math.sign(s.dx) * innerWidth * 0.6}px)`;
+    s.el.style.opacity = '0';
+    setTimeout(() => goDay(k), 120);
+  } else {
+    s.el.style.transition = 'transform .22s cubic-bezier(.3, 1.4, .5, 1), opacity .22s ease-out';
+    s.el.style.transform = '';
+    s.el.style.opacity = '';
+  }
+};
+document.addEventListener('touchend', endDaySwipe);
+document.addEventListener('touchcancel', endDaySwipe);
 
 function matchDetail(m) {
   const col = side => {
