@@ -310,7 +310,7 @@
   .mdays.in-l { animation: day-in-l .24s ease-out; } .mdays.in-r { animation: day-in-r .24s ease-out; }
   @keyframes day-in-l { from { opacity: 0; transform: translateX(32%); } } @keyframes day-in-r { from { opacity: 0; transform: translateX(-32%); } }
   .days button.peek:not([aria-pressed=true]) { box-shadow: inset 0 0 0 1px var(--muted); }
-  .days .rsep { flex: 0 0 1px; align-self: stretch; height: auto; margin: 10px 2px; border: 0; background: #3a414d; }
+  .days .rsep { flex: 0 0 1px; align-self: stretch; height: auto; margin: 10px 2px; border: 0; background: var(--text); }
   @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r { animation: none; } }
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
