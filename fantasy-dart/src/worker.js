@@ -77,11 +77,12 @@ async function handle(req, env, ctx) {
   if (route === 'GET /api/rev') {
     // The poll doubles as the "I am here" signal for the online dots.
     const token = bearer(req);
-    if (token) await touch(env, token, now).run();
-    const [rev, seen] = await env.DB.batch([
+    // One round trip to D1: the touch goes first in the same batch, so the answer already has it.
+    const [rev, seen] = (await env.DB.batch([
+      ...(token ? [touch(env, token, now)] : []),
       env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'"),
       env.DB.prepare('SELECT id, last_seen FROM users'),
-    ]);
+    ])).slice(-2);
     return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])), seen: Object.fromEntries(seen.results.map(u => [u.id, u.last_seen || null])) });
   }
 

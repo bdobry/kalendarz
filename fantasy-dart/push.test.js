@@ -193,8 +193,16 @@ describe('battles', () => {
     const bt = battleOf(m, users, versions);
     const win = battleResultMessage(matchMessage(m, versions[1]), m, bt, 1), lose = battleResultMessage(matchMessage(m, versions[2]), m, bt, 2);
     expect(win.title).toMatch(/^🏆 Bitwa wygrana! /);
-    expect(win.body).toMatch(/· Twój obóz górą$/);
+    expect(win.body).toMatch(/· Twój obóz górą · karta Zwycięzca bitwy ✨$/);
     expect(lose.title).toMatch(/^💀 Bitwa przegrana: /);
     expect(battleResultMessage(null, m, bt, 5)).toBe(null);
+    expect(lose.body).not.toContain('karta');
+    // three managers: no battle story, but the winners hear about the card; two managers: nothing changes
+    const three = setup({ 1: 'p1', 2: 'p2', 3: 'p1' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } }), bt3 = battleOf(three.m, users, three.versions);
+    const w3 = matchMessage(three.m, three.versions[1]), l3 = matchMessage(three.m, three.versions[2]);
+    expect(battleResultMessage(w3, three.m, bt3, 1)).toEqual({ ...w3, body: `${w3.body} · karta Zwycięzca bitwy ✨` });
+    expect(battleResultMessage(l3, three.m, bt3, 2)).toBe(l3);
+    const two = setup({ 1: 'p1', 2: 'p2' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } }), w2 = matchMessage(two.m, two.versions[1]);
+    expect(battleResultMessage(w2, two.m, battleOf(two.m, users, two.versions), 1)).toBe(w2);
   });
 });

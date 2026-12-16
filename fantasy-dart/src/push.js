@@ -5,7 +5,7 @@
 //          VAPID_PRIVATE = base64url of the raw private scalar d (32 bytes), VAPID_SUBJECT = mailto: or https: URL.
 // `node gen-vapid.mjs` prints a fresh pair.
 import data from './data.json';
-import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM, VICE_DREAM } from './scoring.js';
+import { WINDOWS, openWindow, squadStatus, versionAt, playerPoints, matchOwners, CAPTAIN_MULT, VICE_MULT, CAP_DREAM, VICE_DREAM, BATTLE_MIN } from './scoring.js';
 
 // ---------- bytes ----------
 const enc = new TextEncoder();
@@ -293,13 +293,18 @@ export function battleReminder(m, users, versions, now) {
   }
   return out;
 }
-/** The result message of a battle of 4+ managers says whose camp won and opens its summary; otherwise as it was. */
+/**
+ * The result message of a battle of 4+ managers says whose camp won and opens its summary; whoever counted the winner in
+ * a battle of BATTLE_MIN+ managers also hears about his "Zwycięzca bitwy" card. Otherwise as it was.
+ */
 export function battleResultMessage(msg, m, bt, uid) {
-  if (!msg || !bt || bt.n < BATTLE_STORY || !m.done) return msg;
+  if (!msg || !bt || !m.done) return msg;
   const w = m.s1 > m.s2 ? 'p1' : 'p2', l = w === 'p1' ? 'p2' : 'p1';
   const inW = bt[w].some(o => o.id === uid), inL = bt[l].some(o => o.id === uid);
-  if (inW === inL) return { ...msg, url: battleUrl(m.id) };
-  return inW ? { ...msg, title: `🏆 Bitwa wygrana! ${msg.title}`, body: `${msg.body} · Twój obóz górą`, url: battleUrl(m.id) }
+  const card = inW && bt.n >= BATTLE_MIN ? ' · karta Zwycięzca bitwy ✨' : '';
+  if (bt.n < BATTLE_STORY) return card ? { ...msg, body: msg.body + card } : msg;
+  if (inW === inL) return { ...msg, body: msg.body + card, url: battleUrl(m.id) };
+  return inW ? { ...msg, title: `🏆 Bitwa wygrana! ${msg.title}`, body: `${msg.body} · Twój obóz górą${card}`, url: battleUrl(m.id) }
     : { ...msg, title: `💀 Bitwa przegrana: ${msg.title}`, body: `${msg.body} · Twój obóz poległ`, url: battleUrl(m.id) };
 }
 
