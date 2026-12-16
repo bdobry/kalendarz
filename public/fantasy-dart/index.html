@@ -2593,9 +2593,8 @@ function viewMatches() {
 
   const name = (pid, m) => pid ? `${flag(P(pid))}<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : '<span class="muted">do ustalenia</span>';
   const whenOf = m => (liveId.has(m.id) ? '<span class="live"></span> trwa' : !m.done && m.planned ? plannedLabel(m, false) : '');
-  // Head to head with photos: on a day of at most four matches, and in a match whose both players are in somebody's squad.
+  // Head to head with photos on a day of at most four matches (the later rounds).
   const wide = shown.length <= 4;
-  const h2h = m => wide || (m.p1 && m.p2 && m.owners?.p1?.length && m.owners?.p2?.length);
   const card = m => {
     const open = ui.openMatch === m.id;
     const detail = open ? (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
@@ -2605,7 +2604,7 @@ function viewMatches() {
     const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? `<span class="${fresh ? 'new' : ''}">💬 ${nC}${fresh ? ` · ${newLabel(fresh)}` : ''}</span>` : ''}</div>` : '';
     const partial = m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : '';
     const when = whenOf(m), live = liveId.has(m.id) ? 'now' : '';
-    if (h2h(m)) {
+    if (wide) {
       const w = m.done ? (m.s1 > m.s2 ? 'p1' : 'p2') : null;
       const side = s => {
         const pid = m[s];
