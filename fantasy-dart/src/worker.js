@@ -55,7 +55,8 @@ async function handle(req, env, ctx) {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, '');
   const now = Date.now();
-  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const sent = req.method === 'POST' ? await req.json().catch(() => null) : null;
+  const body = sent && typeof sent === 'object' && !Array.isArray(sent) ? sent : {};   // "null" or a bare value is no body
   const route = `${req.method} ${path}`;
 
   if (path.startsWith('/api/push/')) return pushRoute(route, body, await auth(req, env), env, json, fail);

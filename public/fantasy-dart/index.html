@@ -1119,6 +1119,7 @@ const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://loc
 const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen', chatFilter: 'fd.chatFilter', rankHelp: 'fd.rankHelp' };
 
 let S = null;                 // league state from the API
+let loadedAt = 0;             // when S was loaded, on this device's clock (see clockMoved)
 let token = localStorage.getItem(LS.token);
 let adminKey = localStorage.getItem(LS.admin);
 // The ranking's legend (rankHelp) is open until its reader closes it; the choice is kept on the device.
@@ -1188,6 +1189,7 @@ async function load() {
     if (token && !state.me) { token = null; localStorage.removeItem(LS.token); }
     const untouched = !!(S && S.me && ui.draft && !draftDirty());
     S = state;
+    loadedAt = Date.now();
     syncChat();
     if (S.me && (!ui.draft || untouched)) initDraft();
     if (ui.round == null) ui.round = currentRound();
@@ -5083,8 +5085,17 @@ document.addEventListener('error', e => {
 // online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
 const quiet = () => !document.hidden && S && (!ui.sheet || ['recap', 'wrap'].includes(ui.sheet.type)) && !ui.player && !ui.editProfile && !ui.newCode && !ui.loading
   && !(document.activeElement && document.activeElement.matches('input, textarea'));
+// The moments at which the league changes by the clock alone (a match starting, the lock, a round starting): the rev
+// stays the same then, so the poll also reloads once one of them has passed since the last load. Measured on the
+// server's clock (S.now) plus the time gone by here, so a wrong clock on the phone does not matter.
+const clockMoved = () => {
+  const from = Date.parse(S.now), to = from + (Date.now() - loadedAt);
+  return [S.lock, ...Object.values(S.roundStart || {}), ...S.matches.map(m => m.start)]
+    .some(t => { t = Date.parse(t); return t > from && t <= to; });
+};
 setInterval(async () => {
   if (document.hidden || !S || !S.me) return;
+  if (clockMoved() && quiet()) { load(); return; }
   try {
     const r = await api('/api/rev');
     if (r.rev !== S.rev) { if (quiet()) load(); return; }
