@@ -1856,7 +1856,7 @@ function roundStrip(now, dots) {
     <div class="rstrip-leg"><span><i style="background:var(--accent)"></i>${w} wygrało</span><span><i style="background:var(--bad)"></i>${l} odpadło</span><span><i style="background:#3a414d"></i>${n} przed grą</span></div></div>`;
 }
 /** The ranking's legend: every mark drawn as it is in the table, with a few words next to it. */
-function rankLegend(r, withMove) {
+function rankLegend(r, withMove, byAvg) {
   const pip = (k, c) => `<i class="pip ${k}${c ? ' c' : ''}"></i>`;
   const pres = k => `<span class="lg-av"><i class="pres ${k}"></i></span>`;
   const rows = [
@@ -1867,7 +1867,7 @@ function rankLegend(r, withMove) {
     [`<span class="pips">${pip('w')}${pip('l')}${pip('')}</span>`, `skład w ${r ? 'tej' : 'trwającej'} rundzie: wygrał, odpadł, jeszcze nie grał`],
     [`<span class="pips">${pip('x')}</span>`, 'nie gra w tej rundzie'],
     ['<span><b>7</b>/10</span>', 'ilu już zagrało'],
-    ['<span>śr. <b>10</b></span>', 'punkty na rozegrany mecz (bez typu na mistrza)'],
+    byAvg ? ['<span>śr. <b>10</b></span>', 'punkty na rozegrany mecz (bez typu na mistrza)'] : !r && ['<span class="pos">+12</span>', 'punkty z ostatniego dnia meczowego'],
     [`<span class="row" style="gap:5px">${pres('on')}${pres('day')}${pres('off')}</span>`, 'online · w ciągu doby · dawniej'],
   ].filter(Boolean);
   return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}<button class="btn ghost sm" data-act="rank-help" style="position:absolute;top:8px;right:8px">Zamknij</button></div>`;
@@ -1904,7 +1904,7 @@ function viewRank() {
   const right = s => {
     const a = avg(s);
     if (byAvg) return `<span class="tr-pts">${a == null ? '–' : fmtPts(a)}</span><span class="tr-avg"><b>${fmtPts(pts(s))}</b> pkt</span>`;
-    return `<span class="tr-pts">${fmtPts(pts(s))}</span>${a == null ? '' : `<span class="tr-avg">śr. <b>${fmtPts(a)}</b></span>`}`;
+    return `<span class="tr-pts">${fmtPts(pts(s))}</span>${!r && s.gain ? `<span class="tr-gap ${cls(s.gain)}">${signed(s.gain)}</span>` : ''}`;
   };
   // Each row is a strip of the manager's card: its metal for the podium, the place day by day, the points of the last match day.
   const move = s => {
@@ -1926,7 +1926,7 @@ function viewRank() {
       <div class="tools">${chips || '<span class="grow"></span>'}${ui.rankChart ? '' : sortSeg}${seg}</div>
       ${now && now.live && (!r || r === now.r) ? roundStrip(now, roundDots(now.r)) : ''}
       ${ui.rankChart && S.timeline.days.length ? chartSheet(ui.rankChart, r) : `<div class="trows">${list}</div>
-      ${ui.rankHelp ? rankLegend(r, hasMove && !r && !byAvg) : ''}`}
+      ${ui.rankHelp ? rankLegend(r, hasMove && !r && !byAvg, byAvg) : ''}`}
       ${dartersTop(r)}
       ${lastRecap() >= 0 ? recapCardHtml(lastRecap()) : ''}
       ${leagueCards()}
