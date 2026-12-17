@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="robots" content="noindex, nofollow" />
+<!-- video.twimg.com refuses videos asked for with a foreign Referer: X posts in comments play only without one -->
+<meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#0b0d10" />
 <link rel="manifest" href="/fantasy-dart/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/fantasy-dart/icons/apple-touch-icon.png?v=2" />
@@ -221,6 +223,23 @@
   .yt-play { position: absolute; left: 50%; top: 50%; width: 48px; height: 34px; margin: -17px 0 0 -24px; border-radius: 9px; background: rgba(255, 0, 0, .9); }
   .yt-play::after { content: ''; position: absolute; left: 19px; top: 10px; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent #fff; }
   .yt:hover .yt-play { background: #f00; }
+  .xpost { display: block; width: min(340px, 100%); margin: 6px 0 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden; font-size: 13.5px; line-height: 1.4; text-align: left; -webkit-user-select: text; user-select: text; }
+  .xpost.wait { height: 64px; background: linear-gradient(90deg, var(--bg), var(--surface2), var(--bg)) 0 0 / 200% 100%; animation: xwait 1.2s linear infinite; }
+  @keyframes xwait { to { background-position: -200% 0; } }
+  .xp-head { display: flex; align-items: center; gap: 7px; padding: 8px 10px 0; min-width: 0; color: inherit; text-decoration: none; }
+  .xp-head img { width: 22px; height: 22px; border-radius: 50%; flex: none; }
+  .xp-head b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xp-head span { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xp-head i { margin-left: auto; font-style: normal; font-weight: 700; color: var(--muted); }
+  .xp-text { margin: 4px 10px 8px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+  .xp-media { display: grid; gap: 2px; background: #000; }
+  .xp-media.n2, .xp-media.n3, .xp-media.n4 { grid-template-columns: 1fr 1fr; }
+  .xp-media.n3 > :first-child { grid-row: span 2; }
+  .xp-media img, .xp-media video { display: block; width: 100%; height: 100%; max-height: 420px; object-fit: cover; background: #000; }
+  .xp-media video { object-fit: contain; }
+  .xp-media.n2 img, .xp-media.n3 img, .xp-media.n4 img { aspect-ratio: 1; }
+  .xp-foot { display: block; padding: 6px 10px 8px; font-size: 12px; color: var(--muted); text-decoration: none; }
+  .xp-foot:hover { color: var(--text); text-decoration: underline; }
   .cmt-x { width: 18px; height: 24px; color: var(--muted); font-size: 16px; line-height: 1; opacity: .5; }
   .cmt.cont { margin-top: -8px; }
   .cmt.cont > .avatar { visibility: hidden; height: 0; }
@@ -1427,7 +1446,51 @@ function richText(t, links) {
     if (id && !yt.some(v => v.id === id)) yt.push({ id, url: m[0] });
   }
   out += emoText(t.slice(last));
-  return out + yt.map(v => `<a class="yt" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" aria-label="Otwórz film na YouTube"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="yt-play"></span></a>`).join('');
+  const xs = [...new Set([...t.matchAll(URL_RE)].map(m => xId(m[0])).filter(Boolean))];
+  return out + xs.map(xCard).join('') + yt.map(v => `<a class="yt" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" aria-label="Otwórz film na YouTube"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="yt-play"></span></a>`).join('');
+}
+// ---------- X (Twitter) posts in comments ----------
+// A link to a post gets a card below it: author, text, photos and a playable video. The post is read through the
+// public FixTweet API (api.fxtwitter.com, CORS open) and kept for the visit, so later redraws show it at once.
+/** The id of an X / Twitter post link (x.com, twitter.com and their fx/vx mirrors), else null. */
+function xId(u) {
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^(www|mobile)\./, '');
+    if (!/^(x|twitter|fxtwitter|vxtwitter|fixupx|fixvx)\.com$/.test(h)) return null;
+    const m = x.pathname.match(/^\/(?:\w+|i(?:\/web)?)\/status(?:es)?\/(\d{5,25})/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+const xPosts = new Map();   // id -> post | 'err' | a promise while it loads
+function xLoad(id) {
+  if (xPosts.has(id)) return;
+  xPosts.set(id, fetch('https://api.fxtwitter.com/status/' + id).then(r => r.json()).then(j => {
+    const t = j && j.tweet;
+    xPosts.set(id, t || 'err');
+    // fill the cards waiting for it; a thread that sat at its newest message stays there
+    const b = $('#chat-box'), stick = b && chatStick;
+    document.querySelectorAll(`.xpost[data-x="${id}"]`).forEach(el => { el.outerHTML = xCard(id); });
+    if (stick && b.isConnected) b.scrollTop = b.scrollHeight;
+  }).catch(() => xPosts.set(id, 'err')));
+}
+/** The best mp4 of a video for a phone: the sharpest one up to ~2.5 Mbit/s (720p). */
+function xMp4(v) {
+  const mp4 = (v.formats || []).filter(f => f.container === 'mp4' && f.url).sort((a, b) => (a.bitrate || 0) - (b.bitrate || 0));
+  return (mp4.filter(f => (f.bitrate || 0) <= 2.6e6).pop() || mp4[0] || v).url;
+}
+function xCard(id) {
+  const t = xPosts.get(id);
+  if (t === undefined) xLoad(id);
+  if (!t || t instanceof Promise) return `<div class="xpost wait" data-x="${id}" aria-label="Wczytuję wpis z X"></div>`;
+  const url = `https://x.com/${encodeURIComponent(t.author?.screen_name || 'i')}/status/${id}`;
+  if (t === 'err') return '';   // the link above it still works
+  const media = (t.media?.all?.length ? t.media.all : t.quote?.media?.all || []).slice(0, 4);
+  const ar = m => (m.width && m.height ? `aspect-ratio:${m.width}/${m.height}` : '');
+  const items = media.map((m, i) => m.type === 'photo'
+    ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(m.url)}" alt="" loading="lazy" style="${media.length === 1 ? ar(m) : ''}"></a>`
+    : `<video class="xv" data-k="${id}|${i}" src="${esc(xMp4(m))}" poster="${esc(m.thumbnail_url || '')}" playsinline preload="none" style="${ar(m)}" ${m.type === 'gif' ? 'autoplay muted loop' : 'controls'}></video>`).join('');
+  const text = (t.text || '').trim();
+  return `<div class="xpost" data-x="${id}"><a class="xp-head" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t.author?.avatar_url ? `<img src="${esc(t.author.avatar_url)}" alt="" loading="lazy">` : ''}<b>${esc(t.author?.name || '')}</b><span>@${esc(t.author?.screen_name || '')}</span><i>𝕏</i></a>${text ? `<div class="xp-text">${esc(text)}</div>` : '<div style="height:8px"></div>'}${items ? `<div class="xp-media n${media.length}">${items}</div>` : ''}<a class="xp-foot" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Otwórz na X ↗</a></div>`;
 }
 /** emoji -> ids of the players who reacted, for a match ("m101") or a comment ("c5") */
 function reactionsOf(target) {
@@ -1592,6 +1655,7 @@ function render() {
   const app = $('#app');
   const box = $('#chat-box');
   const keep = box && { top: box.scrollTop, fromBottom: box.scrollHeight - box.scrollTop };
+  const videos = [...document.querySelectorAll('video.xv')].filter(v => v.currentTime > 0);   // started ones live on
   if (ui.newCode) app.innerHTML = viewCode();
   else if (!S.me) app.innerHTML = viewAuth();
   else {
@@ -1608,6 +1672,8 @@ function render() {
   if (sameSheet && skOld && $('#sheet .sheet')) $('#sheet .sheet').scrollTop = skOld;
   if (same && pk && $('#sheet .psheet')) $('#sheet .psheet').scrollTop = pk;
   ui.playerIn = false;
+  // put each started video back in place of its fresh copy, in the same task, so it does not stop or restart
+  for (const v of videos) { const n = document.querySelector(`video.xv[data-k="${v.dataset.k}"]`); if (n && n !== v) n.replaceWith(v); }
   wrapPaint();
   btPaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
@@ -5295,7 +5361,7 @@ document.addEventListener('pointerdown', e => {
   cancelPress(); pressed = false; hideRxTip();
   if (!e.target.closest('.rxpop, [data-act="react-more"]')) hideRxPop();
   // holding a chat message opens its menu: the reactions and, for my own, deleting
-  const msg = !e.target.closest('a') && e.target.closest('.chat-box .cmt-line > .cmt-text');
+  const msg = !e.target.closest('a, .xpost') && e.target.closest('.chat-box .cmt-line > .cmt-text');
   if (msg) {
     pressAt = [e.clientX, e.clientY];
     pressTimer = setTimeout(() => { if (msg.isConnected) { showRxPop('c' + msg.closest('.cmt').dataset.cid, msg); pressed = true; } }, 450);
@@ -5313,7 +5379,7 @@ document.addEventListener('scroll', () => { cancelPress(); hideRxTip(); hideRxPo
 window.addEventListener('popstate', hideRxPop);
 // Android opens a context menu on a long press: show the names instead.
 document.addEventListener('contextmenu', e => {
-  const msg = !e.target.closest('a') && e.target.closest('.chat-box .cmt-line > .cmt-text');
+  const msg = !e.target.closest('a, .xpost') && e.target.closest('.chat-box .cmt-line > .cmt-text');
   if (msg) { e.preventDefault(); cancelPress(); showRxPop('c' + msg.closest('.cmt').dataset.cid, msg); return; }
   const el = e.target.closest('.rx[data-act="react"]');
   if (!el) return;
@@ -5466,7 +5532,7 @@ document.addEventListener('error', e => {
 
 // While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
 // online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
-const quiet = () => !document.hidden && S && (!ui.sheet || ['recap', 'wrap'].includes(ui.sheet.type)) && !ui.player && !ui.editProfile && !ui.newCode && !ui.loading
+const quiet = () => !document.hidden && S && !document.fullscreenElement && !document.webkitFullscreenElement && (!ui.sheet || ['recap', 'wrap'].includes(ui.sheet.type)) && !ui.player && !ui.editProfile && !ui.newCode && !ui.loading
   && !(document.activeElement && document.activeElement.matches('input, textarea'));
 // The moments at which the league changes by the clock alone (a match starting, the lock, a round starting): the rev
 // stays the same then, so the poll also reloads once one of them has passed since the last load. Measured on the
