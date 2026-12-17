@@ -325,7 +325,10 @@
   .mrounds:not(.pilled) .clens { display: none; }
   .mrounds .clens .chip { background: none; border-color: transparent; color: var(--bg); } .mrounds .clens .chip.on { font-weight: 600; }
   .mrounds.pilled .chip[aria-pressed=true] { background: var(--surface); border-color: var(--line); color: var(--muted); }
-  @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r { animation: none; } }
+  .chat-box.in-l { animation: day-in-l .24s cubic-bezier(.2, .8, .2, 1); } .chat-box.in-r { animation: day-in-r .24s cubic-bezier(.2, .8, .2, 1); }
+  .chat-view .seg button.near:not([aria-pressed=true]) { color: var(--text); }
+  .rdays.in-l { animation: day-in-l .28s cubic-bezier(.2, .8, .2, 1); } .rdays.in-r { animation: day-in-r .28s cubic-bezier(.2, .8, .2, 1); }
+  @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r, .rdays.in-l, .rdays.in-r, .chat-box.in-l, .chat-box.in-r { animation: none; } }
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .shead .st.on, .match .when.now { color: var(--accent); font-weight: 600; }
@@ -450,12 +453,18 @@
   .dstrip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .dstrip::-webkit-scrollbar { display: none; }
   .dchip { flex: 1 0 56px; padding: 7px 0 6px; border-radius: 11px; display: grid; justify-items: center; line-height: 1.15; background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
   .dchip span { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; } .dchip b { font-size: 16px; } .dchip[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .dchip.near:not([aria-pressed=true]) { color: var(--text); border-color: var(--text); }
   .podium { display: flex; align-items: flex-end; gap: 8px; padding: 14px 14px 0; }
   .pod { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; --tone: var(--silver); } .pod.p1 { --tone: var(--gold); } .pod.p3 { --tone: #c9814a; }
   .pod .avatar { width: 46px; height: 46px; font-size: 25px; border: 1.5px solid var(--tone); } .pod.p1 .avatar { width: 56px; height: 56px; font-size: 30px; }
   .pod-n { font-size: 12.5px; font-weight: 700; max-width: 100%; }
   .pod-b { width: 100%; height: 62px; border-radius: 10px 10px 0 0; border: 1px solid color-mix(in srgb, var(--tone) 33%, transparent); border-bottom: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 20%, transparent), color-mix(in srgb, var(--tone) 5%, transparent)); display: grid; align-content: start; justify-items: center; padding-top: 7px; line-height: 1.1; }
   .pod.p1 .pod-b { height: 86px; } .pod.p3 .pod-b { height: 48px; } .pod-b b { font-size: 19px; font-weight: 900; color: var(--tone); font-variant-numeric: tabular-nums; } .pod.p1 .pod-b b { font-size: 24px; } .pod-b span { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .dshr { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
+  .sec-head .dshr { margin: -6px 0 -4px 8px; }
+  .news-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; background: #f2ebdc; color: #1b1813; border-color: #d8ccb4; }
+  .news-cta b { display: block; font: 900 19px Georgia,'Times New Roman','Noto Serif',serif; } .news-cta .grow > span { display: block; font-size: 12.5px; color: #5a5244; }
+  .news-ico { font-size: 26px; }
   .aw2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .aw2 { display: flex; align-items: center; gap: 13px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; text-align: left; }
   .aw2 .rcap-ph { width: 40px; height: 40px; margin: 0; flex: none; } .aw2 .rcap-ph > .face { font-size: 12px; }
@@ -1593,6 +1602,7 @@ function render() {
   const same = scrollKey === render.scrollKey, [sk, pk] = same ? ['.sheet', '.psheet'].map(q => $('#sheet ' + q)?.scrollTop || 0) : [0, 0];
   const sameSheet = scrollKey.split('#')[0] === (render.scrollKey || '').split('#')[0];
   const skOld = !same && sameSheet ? $('#sheet .sheet')?.scrollTop || 0 : sk;
+  const dsOld = $('#sheet .dstrip')?.scrollLeft;
   render.scrollKey = scrollKey;
   $('#sheet').innerHTML = S.me && !ui.newCode ? (ui.sheet ? renderSheet() : '') + (ui.player ? playerSheet() : '') : '';
   if (sameSheet && skOld && $('#sheet .sheet')) $('#sheet .sheet').scrollTop = skOld;
@@ -1601,7 +1611,12 @@ function render() {
   wrapPaint();
   btPaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
-  if (dchip) dchip.parentNode.scrollLeft = dchip.offsetLeft - dchip.parentNode.offsetLeft - (dchip.parentNode.clientWidth - dchip.clientWidth) / 2;
+  if (dchip) {
+    // the chosen day in the middle of the strip; another day of the same sheet glides there from where the strip was
+    const box = dchip.parentNode, to = dchip.offsetLeft - box.offsetLeft - (box.clientWidth - dchip.clientWidth) / 2;
+    if (sameSheet && dsOld != null && Math.abs(dsOld - to) > 1 && !reduceMotion.matches) { box.scrollLeft = dsOld; box.scrollTo({ left: to, behavior: 'smooth' }); }
+    else box.scrollLeft = to;
+  }
   // the chosen round stays in view in the ranking's strip of chips (it shares the row with the sort and view switches)
   placePills();   // the match list's strips of days and rounds (in the middle of a glide too)
   const rchip = $('.tools .chips .chip[aria-pressed=true]');
@@ -1611,18 +1626,20 @@ function render() {
   for (const n of document.querySelectorAll('#sheet .deck .fc-name')) if (n.scrollWidth > n.clientWidth + 1) n.style.fontSize = Math.max(14, Math.floor(30 * n.clientWidth / n.scrollWidth)) + 'px';
   const fcName = $('#sheet .fc-name');
   if (fcName && fcName.scrollWidth > fcName.clientWidth + 1) fcName.style.fontSize = Math.max(14, Math.floor(30 * fcName.clientWidth / fcName.scrollWidth)) + 'px'; // a long name gets smaller letters
+  // the tab bar comes back (or goes) before the thread is put at its end, so the end is measured with the final layout:
+  // after a sent message the field is gone, the tab bar is back and the thread is lower by its height
+  syncTyping();
   const nbox = $('#chat-box');
   if (nbox) {
     // Messenger-like: stay at the newest message unless the reader scrolled up; after older ones were added
     // on top, keep the same message in view.
-    if (!keep || chatStick) nbox.scrollTop = nbox.scrollHeight;
+    if (!keep || chatStick || chatPinned()) nbox.scrollTop = nbox.scrollHeight;
     else nbox.scrollTop = ui.chatPrepended ? nbox.scrollHeight - keep.fromBottom : keep.top;
     ui.chatPrepended = false;
     if (chatMore == null) chatMore = S.comments.filter(c => c.m === 0).length >= S.chatShown;
     chatRO?.disconnect(); chatRO?.observe(nbox);
   }
   document.body.style.overflow = ui.sheet || ui.player ? 'hidden' : '';
-  syncTyping();
   if (ui.cardIn) { ui.cardIn = false; cardEnter(); } else applyTilt();
   document.querySelectorAll('[data-input="comment"]').forEach(el => { if (el.value) growField(el); });
 }
@@ -2458,17 +2475,21 @@ function raceCard(me) {
 }
 
 /** The awards of a match day as tiles with the player's photo (the manager stands on the podium). */
-function recapTiles(rc) {
+/** The awards of a match day: { k, tone, label, pid, name, sub, pts } (pts only for those counted in points). */
+function recapAwards(rc) {
   const out = [];
-  const ph = pid => face(P(pid));
   const role = r => (r === 'c' ? ' · kapitan ×2' : r === 'v' ? ' · wice ×1,5' : '');
-  if (rc.mvp) out.push(['mint', ICO.mvp, 'MVP dnia', ph(rc.mvp.pid), shortName(rc.mvp.pid), rc.mvp.users.length ? `ma go ${rc.mvp.users.length} z ${S.standings.length}` : 'nikt go nie miał', rc.mvp.pts, rc.mvp.pid]);
-  if (rc.gem) out.push(['cyan', ICO.gem, 'Perełka', ph(rc.gem.pid), shortName(rc.gem.pid), `tylko ${uname(rc.gem.user)}`, rc.gem.pts, rc.gem.pid]);
-  if (rc.flop) out.push(['red', ICO.flop, 'Wtopa dnia', ph(rc.flop.pid), shortName(rc.flop.pid), `${uname(rc.flop.user)}${role(rc.flop.role)}`, rc.flop.pts, rc.flop.pid]);
-  if (rc.t180) out.push(['orange', ICO.t180, 'Najwięcej 180', ph(rc.t180.pid), shortName(rc.t180.pid), `${rc.t180.n} × 180 · ${ownersText([rc.t180])}`, undefined, rc.t180.pid]);
-  if (rc.co170.length) out.push(['blue', ICO.co170, 'Checkout 170', ph(rc.co170[0].pid), rc.co170.map(c => shortName(c.pid)).join(', '), ownersText(rc.co170), undefined, rc.co170[0].pid]);
-  if (rc.nine.length) out.push(['violet', ICO.nine, '9-darter', ph(rc.nine[0].pid), rc.nine.map(c => shortName(c.pid)).join(', '), ownersText(rc.nine), undefined, rc.nine[0].pid]);
-  return out.map(([tone, ico, label, photo, name, sub, pts, pid]) => `<button class="aw2 aw-${tone}" data-act="player" data-id="${pid}"><span class="rcap-ph">${photo}<span class="aw-ico">${ico}</span></span>
+  const a = (k, tone, label, pid, name, sub, pts) => out.push({ k, tone, label, pid, name, sub, pts });
+  if (rc.mvp) a('mvp', 'mint', 'MVP dnia', rc.mvp.pid, shortName(rc.mvp.pid), rc.mvp.users.length ? `ma go ${rc.mvp.users.length} z ${S.standings.length}` : 'nikt go nie miał', rc.mvp.pts);
+  if (rc.gem) a('gem', 'cyan', 'Perełka', rc.gem.pid, shortName(rc.gem.pid), `tylko ${uname(rc.gem.user)}`, rc.gem.pts);
+  if (rc.flop) a('flop', 'red', 'Wtopa dnia', rc.flop.pid, shortName(rc.flop.pid), `${uname(rc.flop.user)}${role(rc.flop.role)}`, rc.flop.pts);
+  if (rc.t180) a('t180', 'orange', 'Najwięcej 180', rc.t180.pid, shortName(rc.t180.pid), `${rc.t180.n} × 180 · ${ownersText([rc.t180])}`);
+  if (rc.co170.length) a('co170', 'blue', 'Checkout 170', rc.co170[0].pid, rc.co170.map(c => shortName(c.pid)).join(', '), ownersText(rc.co170));
+  if (rc.nine.length) a('nine', 'violet', '9-darter', rc.nine[0].pid, rc.nine.map(c => shortName(c.pid)).join(', '), ownersText(rc.nine));
+  return out;
+}
+function recapTiles(rc) {
+  return recapAwards(rc).map(({ k, tone, label, pid, name, sub, pts }) => [tone, ICO[k], label, face(P(pid)), name, sub, pts, pid]).map(([tone, ico, label, photo, name, sub, pts, pid]) => `<button class="aw2 aw-${tone}" data-act="player" data-id="${pid}"><span class="rcap-ph">${photo}<span class="aw-ico">${ico}</span></span>
     <span class="aw2-t"><span class="aw2-l">${label}${pts === undefined ? '' : `<b class="${cls(pts)}">${pts ? signed(pts) : '0'}</b>`}</span><b class="ellipsis" style="font-size:14px">${esc(name)}</b><span class="ellipsis muted" style="font-size:11.5px">${esc(sub)}</span></span></button>`).join('');
 }
 function recapSheet(sh) {
@@ -2482,22 +2503,25 @@ function recapSheet(sh) {
   const pod = (x, place) => x ? `<button class="pod p${place}" data-act="user" data-id="${x.s.id}"><span class="avatar">${av(x.s.avatar)}</span><span class="pod-n ellipsis">${who(x.s)}</span><span class="pod-b"><b>${x.p ? signed(x.p) : '0'}</b><span>${place}.${place === 1 ? ' · manager dnia' : ''}</span></span></button>` : '';
   const row = (x, k) => `<button class="item row" data-act="user" data-id="${x.s.id}" style="gap:8px"><span class="small muted center" style="width:16px">${k + 1}</span><span class="avatar" style="width:26px;height:26px;font-size:14px">${av(x.s.avatar)}</span><span class="grow ellipsis">${who(x.s)}</span><span class="small ${x.move > 0 ? 'pos' : x.move < 0 ? 'neg' : 'muted'}">${x.move > 0 ? `▲${x.move}` : x.move < 0 ? `▼${-x.move}` : '–'} · po dniu ${x.r}.</span><b class="num ${cls(x.p)}" style="min-width:44px;text-align:right">${x.p ? signed(x.p) : '0'}</b></button>`;
   const withPodium = day.length >= 3 && day[0].p > 0;
-  const table = `<div class="card" style="overflow:hidden"><div class="tiny" style="padding:12px 14px 0">Punkty tego dnia${recapOver(i) ? '' : ' · dzień trwa'}</div>${withPodium ? `<div class="podium">${pod(day[1], 2)}${pod(day[0], 1)}${pod(day[2], 3)}</div>` : ''}<div class="list" style="${withPodium ? 'border-top:1px solid var(--line)' : 'margin-top:8px;border-top:1px solid var(--line)'}">${day.slice(withPodium ? 3 : 0).map((x, k) => row(x, k + (withPodium ? 3 : 0))).join('')}</div></div>`;
+  const over = recapOver(i), shr = (what, label) => over ? `<button class="dshr" data-act="day-share" data-id="${what}" aria-label="${label}" title="${label}">${SHARE_SVG}</button>` : '';
+  const table = `<div class="card" style="overflow:hidden"><div class="row" style="padding:${over ? '7px 8px 0 14px' : '12px 14px 0'}"><span class="tiny grow">Punkty tego dnia${over ? '' : ' · dzień trwa'}</span>${shr('pts', 'Udostępnij punkty dnia')}</div>${withPodium ? `<div class="podium">${pod(day[1], 2)}${pod(day[0], 1)}${pod(day[2], 3)}</div>` : ''}<div class="list" style="${withPodium ? 'border-top:1px solid var(--line)' : 'margin-top:8px;border-top:1px solid var(--line)'}">${day.slice(withPodium ? 3 : 0).map((x, k) => row(x, k + (withPodium ? 3 : 0))).join('')}</div></div>`;
   const tiles = recapTiles(rc);
   // my players that day and the day's matches need the match ids of the day from the API
   const mine = dayPlayers(i, S.me.id);
   const myPts = seriesOf(S.me.id).pts[i] || 0;
   const myHeads = (mine || []).map(x => { const st = x.m.stats?.[x.side]; return `<button class="hd" data-act="player" data-id="${x.pid}|${S.me.id}"><span class="hd-ph">${face(P(x.pid))}${pchip(x.pts)}${arm(x.role)}${P(x.pid).out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span><span class="hd-n">${esc(shortName(x.pid))}</span><span class="hd-r">${esc(resultLine(x.pid, x.m).text)}${x.role ? ` · ×${x.role === 'c' ? '2' : '1,5'}` : ''}</span>${st ? `<span class="hd-ev">${evPills(st)}</span>` : ''}</button>`; }).join('');
-  const myDay = mine && S.me.squad ? `<section><div class="row sec-head"><span class="tiny grow">Twój dzień</span><span class="small muted"><b class="${cls(myPts)}">${myPts ? signed(myPts) : '0'}</b>${mine.length ? ` · grało ${mine.length}` : ''}</span></div>${mine.length ? `<div class="lineup"><div class="lu-row" style="flex-wrap:wrap;row-gap:14px">${myHeads}</div></div>` : '<div class="banner small">Tego dnia nie grał nikt z Twojego składu.</div>'}</section>` : '';
+  const myDay = mine && S.me.squad ? `<section><div class="row sec-head"><span class="tiny grow">Twój dzień</span><span class="small muted"><b class="${cls(myPts)}">${myPts ? signed(myPts) : '0'}</b>${mine.length ? ` · grało ${mine.length}` : ''}</span>${shr('me', 'Udostępnij swój dzień')}</div>${mine.length ? `<div class="lineup"><div class="lu-row" style="flex-wrap:wrap;row-gap:14px">${myHeads}</div></div>` : '<div class="banner small">Tego dnia nie grał nikt z Twojego składu.</div>'}</section>` : '';
   const ids = S.timeline.days[i]?.ids;
   const ms = (ids || []).map(id => S.matches.find(m => m.id === id)).filter(m => m && m.done).sort((a, b) => Math.max(b.pts.p1.total, b.pts.p2.total) - Math.max(a.pts.p1.total, a.pts.p2.total));
   const mrow = m => { const w = winnerOf(m) === m.p1 ? 'p1' : 'p2', l = w === 'p1' ? 'p2' : 'p1'; const line = (side, win) => `<span class="row" style="gap:8px"><span class="ellipsis ${win ? '' : 'muted'}" style="${win ? 'font-weight:700' : ''}">${esc(P(m[side]).name)}</span>${ownerChips(m.owners?.[side], 4)}<span class="grow"></span><b class="num ${win ? '' : 'muted'}">${side === 'p1' ? m.s1 : m.s2}</b>${pchip(m.pts[side].total)}</span>`; return `<button class="item" style="display:grid;gap:4px;width:100%;text-align:left" data-act="goto-match" data-id="${m.id}">${line(w, true)}${line(l, false)}</button>`; };
   const matches = ms.length ? `<section><div class="tiny sec-head">Mecze dnia · ${ms.length}</div><div class="card list">${ms.map(mrow).join('')}</div></section>` : '';
-  return `<div class="stack"><div class="dstrip">${days}</div>
+  const anim = ui.recapAnim ? ` in-${ui.recapAnim}` : ''; ui.recapAnim = null;
+  return `<div class="stack"><div class="dstrip">${days}</div><div class="rdays stack${anim}">
     ${table}
-    ${tiles ? `<section><div class="tiny sec-head">Wyróżnienia</div><div class="aw2-grid">${tiles}</div></section>` : ''}
+    ${tiles ? `<section><div class="row sec-head"><span class="tiny grow">Wyróżnienia</span>${shr('aw', 'Udostępnij wyróżnienia')}</div><div class="aw2-grid">${tiles}</div></section>` : ''}
+    ${over ? `<button class="card news-cta" data-act="day-share" data-id="news"><span class="news-ico">📰</span><span class="grow"><b>Kurier Dartowy</b><span>pierwsza strona tego dnia: nagłówek, MVP, wtopa i tabela</span></span><span style="font-size:18px">›</span></button>` : ''}
     ${myDay}${matches}
-    <p class="small muted">Dzień meczowy to mecze zaplanowane od 7:00 do 7:00 następnego dnia; podsumowanie pojawia się, gdy wszystkie mają wyniki. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice. Liczby przy meczach to punkty bazowe zawodników.</p></div>`;
+    <p class="small muted">Dzień meczowy to mecze zaplanowane od 7:00 do 7:00 następnego dnia; podsumowanie pojawia się, gdy wszystkie mają wyniki. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice. Liczby przy meczach to punkty bazowe zawodników.</p></div></div>`;
 }
 
 // ---------- badges: metallic SVG emblems (gold rosette, silver shield, bronze hexagon, red joke octagon) ----------
@@ -2661,12 +2685,14 @@ function chartSheet(sh, r) {
 }
 
 // ---------- chat tab ----------
+const CHAT_FILTERS = [['all', 'Wszystko'], ['chat', 'Tylko czat'], ['match', 'Pod meczami']];
 function viewChat() {
   const f = ui.chatFilter || 'all';
-  const seg = [['all', 'Wszystko'], ['chat', 'Tylko czat'], ['match', 'Pod meczami']].map(([id, l]) => `<button data-act="chat-filter" data-id="${id}" aria-pressed="${f === id}">${l}</button>`).join('');
+  ui.chatAnim = null;
+  const seg = CHAT_FILTERS.map(([id, l]) => `<button data-act="chat-filter" data-id="${id}" aria-pressed="${f === id}">${l}</button>`).join('');
   return `<div class="chat-view"><header class="top"><h1>Tematy zamykane</h1><span class="muted small">czat ligi · ${S.standings.length} graczy</span></header>
     <div class="seg">${seg}</div>
-    <div class="chat-box" id="chat-box">${chatFeed(f)}</div>
+    <div class="chat-box${ui.chatAnim ? ' in-' + ui.chatAnim : ''}" id="chat-box">${chatFeed(f)}</div>
     ${f === 'match' ? '<p class="small muted center">Komentarz do meczu piszesz pod meczem — dotknij karty, żeby do niego przejść.</p>' : `<div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`}</div>`;
 }
 /** The day on a divider of the feed. */
@@ -2830,7 +2856,7 @@ function wrapList(D) {
 
 // Pictures the canvas needs (avatars, players' photos), loaded once per state; the slides are redrawn when they arrive.
 let wrapAssets = null;       // { key, D, pics: { src: Image | null }, cv: { slide id: canvas }, ready }
-const wrapPic = src => (src && wrapAssets?.pics[src]) || null;
+const wrapPic = src => (src && (wrapAssets?.pics[src] || dayPicCache[src])) || null;   // the pictures of a shared match day too
 function wrapLoad() {
   const key = `${S.rev}|${S.me.id}|${S.wrap.ready}|${S.standings.length}`;
   if (wrapAssets && wrapAssets.key === key) return wrapAssets;
@@ -3523,6 +3549,110 @@ const endDaySwipe = () => {
 document.addEventListener('touchend', endDaySwipe);
 document.addEventListener('touchcancel', endDaySwipe);
 
+// ---------- the chat: the same sideways swipe between its three views (all, the chat only, under the matches) ----------
+let chatSwipe = null;
+const chatTarget = dx => { const i = CHAT_FILTERS.findIndex(([k]) => k === (ui.chatFilter || 'all')) + (dx < 0 ? 1 : -1); return CHAT_FILTERS[i]?.[0] || null; };
+const armChat = k => document.querySelectorAll('.chat-view .seg button').forEach(b => b.classList.toggle('near', b.dataset.id === k));
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  const el = e.touches.length === 1 && ui.tab === 'chat' && !ui.sheet && !ui.player && !share
+    && e.target.closest('#chat-box') && !e.target.closest('input, textarea, .rxs, .rxpop') && $('#chat-box');
+  chatSwipe = el ? { el, x: t.clientX, y: t.clientY, dir: null, dx: 0, v: 0, pt: e.timeStamp, pdx: 0 } : null;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  const s = chatSwipe;
+  if (!s) return;
+  const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, now = e.timeStamp;
+  if (!s.dir) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    s.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (s.dir === 'y') { chatSwipe = null; return; }
+    s.el.style.transition = 'none';
+  }
+  const k = chatTarget(dx);
+  s.dx = k ? dx : dx * 0.25;
+  if (now - s.pt >= 8) { s.v = (s.dx - s.pdx) / (now - s.pt); s.pt = now; s.pdx = s.dx; }
+  s.el.style.transform = `translateX(${s.dx}px)`;
+  s.el.style.opacity = String(1 - Math.min(Math.abs(s.dx) / innerWidth, 1) * 0.6);
+  const armed = k && Math.abs(s.dx) > innerWidth * 0.25 ? k : null;
+  if (armed !== s.armed) { s.armed = armed; armChat(armed); if (armed) buzz(8); }
+}, { passive: true });
+const endChatSwipe = () => {
+  const s = chatSwipe; chatSwipe = null;
+  if (!s || s.dir !== 'x') return;
+  armChat(null);
+  const k = chatTarget(s.dx);
+  if (k && swipeCommits(s)) {
+    s.el.style.transition = 'transform .14s ease-in, opacity .14s ease-in';
+    s.el.style.transform = `translateX(${Math.sign(s.dx) * innerWidth * 0.6}px)`;
+    s.el.style.opacity = '0';
+    setTimeout(() => actions['chat-filter'](k), 120);
+  } else {
+    s.el.style.transition = 'transform .22s cubic-bezier(.3, 1.4, .5, 1), opacity .22s ease-out';
+    s.el.style.transform = '';
+    s.el.style.opacity = '';
+  }
+};
+document.addEventListener('touchend', endChatSwipe);
+document.addEventListener('touchcancel', endChatSwipe);
+
+// ---------- the match day sheet: the same sideways swipe between days ----------
+const recapAt = () => Math.max(0, Math.min(S.recaps.length - 1, ui.sheet.day ?? lastRecap()));
+/** Shows another match day in the sheet; the content slides in from the side it comes from, the day strip glides along. */
+function goRecap(k) {
+  if (ui.sheet?.type !== 'recap' || k < 0 || k >= S.recaps.length) return;
+  const from = recapAt();
+  ui.recapAnim = k === from ? null : k > from ? 'l' : 'r';
+  ui.sheet.day = k; navReplace(); render();
+  const sh = $('#sheet .sheet'), strip = $('#sheet .dstrip');
+  if (sh && strip) { const top = strip.getBoundingClientRect().top - sh.getBoundingClientRect().top - 60; if (top < 0) sh.scrollTop += top; }
+}
+let recapSwipe = null;
+const recapTarget = dx => { const k = recapAt() + (dx < 0 ? 1 : -1); return k >= 0 && k < S.recaps.length ? k : null; };
+const armRecap = k => document.querySelectorAll('#sheet .dchip').forEach(b => b.classList.toggle('near', Number(b.dataset.id) === k));
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  const el = e.touches.length === 1 && ui.sheet?.type === 'recap' && !ui.player && !share && S.recaps.length > 1
+    && e.target.closest('#sheet .sheet') && !e.target.closest('input, textarea, .dstrip, .sheet-head') && $('#sheet .rdays');
+  recapSwipe = el ? { el, x: t.clientX, y: t.clientY, dir: null, dx: 0, v: 0, pt: e.timeStamp, pdx: 0 } : null;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  const s = recapSwipe;
+  if (!s) return;
+  const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, now = e.timeStamp;
+  if (!s.dir) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    s.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (s.dir === 'y') { recapSwipe = null; return; }
+    s.el.style.transition = 'none';
+  }
+  const k = recapTarget(dx);
+  s.dx = k != null ? dx : dx * 0.25;
+  if (now - s.pt >= 8) { s.v = (s.dx - s.pdx) / (now - s.pt); s.pt = now; s.pdx = s.dx; }
+  s.el.style.transform = `translateX(${s.dx}px)`;
+  s.el.style.opacity = String(1 - Math.min(Math.abs(s.dx) / innerWidth, 1) * 0.6);
+  const armed = k != null && Math.abs(s.dx) > innerWidth * 0.25 ? k : null;
+  if (armed !== s.armed) { s.armed = armed; armRecap(armed); if (armed != null) buzz(8); }
+}, { passive: true });
+const endRecapSwipe = () => {
+  const s = recapSwipe; recapSwipe = null;
+  if (!s || s.dir !== 'x') return;
+  armRecap(null);
+  const k = recapTarget(s.dx);
+  if (k != null && swipeCommits(s)) {
+    s.el.style.transition = 'transform .14s ease-in, opacity .14s ease-in';
+    s.el.style.transform = `translateX(${Math.sign(s.dx) * innerWidth * 0.6}px)`;
+    s.el.style.opacity = '0';
+    setTimeout(() => goRecap(k), 120);
+  } else {
+    s.el.style.transition = 'transform .22s cubic-bezier(.3, 1.4, .5, 1), opacity .22s ease-out';
+    s.el.style.transform = '';
+    s.el.style.opacity = '';
+  }
+};
+document.addEventListener('touchend', endRecapSwipe);
+document.addEventListener('touchcancel', endRecapSwipe);
+
 function matchDetail(m) {
   const col = side => {
     const pts = m.pts[side];
@@ -4209,6 +4339,205 @@ function burstReveal() {
       <span style="--w:.25s"><b>${SPECIALS[ev.k]}</b><br>${cap}</span><button class="btn sm" style="--w:.45s">${more ? 'Następna ›' : 'Super!'}</button>`;
   }, calm ? 0 : 700));
 }
+// ---------- a match day to share: its points, its awards, my day and the front page of the day ----------
+const DAY_SHARE = [['pts', 'Punkty'], ['aw', 'Wyróżnienia'], ['me', 'Twój dzień'], ['news', 'Kurier']];
+const DAY_FILE = { pts: 'punkty', aw: 'wyroznienia', me: 'moj-dzien', news: 'kurier' };
+const AW_TONE = { mint: '#34d399', cyan: '#22d3ee', red: '#f87171', orange: '#fb923c', blue: '#60a5fa', violet: '#a78bfa' };
+const AW_GLYPH = { mvp: '★', gem: '◆', flop: '✕', t180: '180', co170: '170', nine: '9' };
+const FONT_SERIF = "Georgia,'Times New Roman','Noto Serif',serif";
+const dayPicCache = {};
+/** Everything the pictures of a day tell: the day's table, its matches in numbers, its awards and my players. */
+function dayModel(i) {
+  const rc = S.recaps[i];
+  const rows = S.standings.map(s => { const ser = seriesOf(s.id); return { s, p: ser.pts[i] || 0, r: ser.rank[i], prev: i > 0 ? ser.rank[i - 1] : null, cum: ser.cum[i] || 0 }; })
+    .map(x => ({ ...x, move: x.prev != null && x.r != null ? x.prev - x.r : 0 })).sort((a, b) => b.p - a.p);
+  const ms = (S.timeline.days[i]?.ids || []).map(id => S.matches.find(m => m.id === id)).filter(m => m && m.done);
+  const sides = ms.flatMap(m => ['p1', 'p2'].map(side => ({ m, side, pid: m[side], st: m.stats?.[side] || {} })));
+  const sum = k => sides.reduce((a, x) => a + (x.st[k] || 0), 0);
+  const avg = sides.filter(x => x.st.avg).sort((a, b) => b.st.avg - a.st.avg)[0] || null;
+  const mine = dayPlayers(i, S.me.id) || [];
+  const myPts = seriesOf(S.me.id).pts[i] || 0;
+  const table = [...rows].filter(x => x.r != null).sort((a, b) => a.r - b.r);
+  return { i, rc, rows, table, ms, n180: sum('t180'), co100: sum('co100'), avg, aw: recapAwards(rc), mine, myPts,
+    myPlace: rows.filter(x => x.p > myPts).length + 1, me: rows.find(x => x.s.id === S.me.id) };
+}
+/** The day's front page: the biggest story of the day as the headline. */
+function dayStory(D) {
+  const rc = D.rc, mgr = rc.manager, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null;
+  const names = ids => ids.map(id => userById(id)?.name || '?').join(' i ');
+  if (rc.nine.length) return { head: `9-DARTER! ${shortName(rc.nine[0].pid)} SIĘGA PERFEKCJI`, deck: `Dziewięć lotek, jeden leg. ${rc.nine[0].users?.length ? `Punkty zgarnia ${names(rc.nine[0].users)}.` : 'Nikt z ligi go nie miał.'}` };
+  if (lead && was && was.s.id !== lead.s.id) return { head: `${lead.s.name} NOWYM LIDEREM LIGI`, deck: `${signed(lead.p)} pkt tego dnia i ${fmtPts(lead.cum)} w sumie. ${was.s.name} spada na ${was.r}. miejsce.` };
+  if (mgr && mgr.users.length) {
+    const second = D.rows.find(x => !mgr.users.includes(x.s.id));
+    return { head: `${names(mgr.users)} ${mgr.users.length > 1 ? 'WYGRYWAJĄ' : 'WYGRYWA'} DZIEŃ`, deck: `${signed(mgr.pts)} pkt to najlepszy wynik dnia${second ? `, drugi ${second.s.name} (${signed(second.p)})` : ''}.${lead ? ` ${mgr.users.includes(lead.s.id) ? 'I do tego prowadzi' : `Na czele tabeli wciąż ${lead.s.name}`} (${fmtPts(lead.cum)} pkt).` : ''}` };
+  }
+  return { head: 'SPOKOJNY DZIEŃ W LIDZE', deck: 'Nikt nie zdobył punktów.' };
+}
+async function dayCanvas(i, what) {
+  const D = dayModel(i), want = new Map();
+  for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
+  for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
+  if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
+  const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
+  await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+  const ctx = cv.getContext('2d'); ctx.scale(3, 3);
+  DAY_DRAW[what](wrapKit(ctx, WRAP_TONES[{ pts: 'gold', aw: 'cover', me: 'day', news: 'plain' }[what]]), D);
+  return cv;
+}
+const dayWhen = D => `Dzień meczowy · ${dayLong(D.rc.key)}`;
+const moveTxt = m => (m > 0 ? `▲${m}` : m < 0 ? `▼${-m}` : '–');
+const moveCol = m => (m > 0 ? '#34d399' : m < 0 ? '#f87171' : 'rgba(255,255,255,.5)');
+const ptsCol = (p, T) => (p > 0 ? T.ink : p < 0 ? '#f87171' : 'rgba(255,255,255,.6)');
+const DAY_DRAW = {
+  pts(g, D) {
+    const { ctx, T } = g;
+    g.bg(300, 120); g.kick(dayWhen(D));
+    g.text('PUNKTY', 22, 140, g.bc(64)); g.text('DNIA', 30 + g.width('PUNKTY', g.bc(64)), 140, g.bc(64), T.ink);
+    const pod = D.rows.length >= 3 && D.rows[0].p > 0;
+    if (pod) {
+      for (const [k, x, w, h, tone] of [[1, 24, 94, 70, '#dfe6ee'], [0, 124, 112, 96, '#ffd772'], [2, 242, 94, 52, '#f0b184']]) {
+        const r = D.rows[k], top = 336 - h, cx = x + w / 2, mine = r.s.id === S.me.id;
+        g.panel(x, top, w, h, mine ? tone : null);
+        g.text(r.p ? signed(r.p) : '0', cx, top + (k ? 30 : 38), g.bc(k ? 26 : 32), tone, 'center');
+        g.text(k ? `${k + 1}. miejsce` : 'manager dnia', cx, top + (k ? 46 : 56), g.ui(10.5), '#b4bcc6', 'center');
+        g.text(g.cut(r.s.name, w + 8, g.ui(13, 700)), cx, top - 8, g.ui(13, 700), mine ? T.ink : '#f5f6f8', 'center');
+        drawAvatar(ctx, r.s.avatar, cx, top - 40, 28);
+        if (!k) { ctx.save(); ctx.translate(cx - 15, top - 82); ctx.scale(.68, .68); ctx.strokeStyle = '#ffd772'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(CROWN)); ctx.restore(); }
+      }
+    }
+    const rest = D.rows.slice(pod ? 3 : 0), y0 = pod ? 352 : 172, rh = Math.min(54, (604 - y0) / Math.max(1, rest.length));
+    rest.forEach((r, k) => {
+      const y = y0 + k * rh, h = rh - 6, mid = y + h / 2, mine = r.s.id === S.me.id, fs = Math.min(13.5, h * .42);
+      g.panel(24, y, 312, h, mine ? T.ink : null);
+      g.text(String(k + (pod ? 4 : 1)), 42, mid + 4.5, g.bc(15, 700), 'rgba(255,255,255,.6)', 'center');
+      drawAvatar(ctx, r.s.avatar, 70, mid, Math.min(22, h * .7));
+      g.text(g.cut(r.s.name, 150, g.ui(fs, 700)), 90, mid + fs * .36, g.ui(fs, 700), mine ? T.ink : '#f5f6f8');
+      g.text(`${moveTxt(r.move)} ${r.r != null ? `· ${r.r}.` : ''}`, 262, mid + 4, g.ui(11, 700), moveCol(r.move), 'right');
+      g.text(r.p ? signed(r.p) : '0', 322, mid + 7, g.bc(Math.min(22, h * .6)), ptsCol(r.p, T), 'right');
+    });
+    if (rest.length) g.text('▲▼ ruch w tabeli · miejsce po dniu', 336, y0 + rest.length * rh + 6, g.ui(9.5), 'rgba(255,255,255,.5)', 'right');
+  },
+  aw(g, D) {
+    const { ctx, T } = g;
+    g.bg(300, 120); g.kick(dayWhen(D));
+    g.text('WYRÓŻNIENIA', 22, 140, g.bc(g.fit('WYRÓŻNIENIA', 316, 62))); g.text('DNIA', 22, 196, g.bc(56), T.ink);
+    const n = D.aw.length, y0 = 220, h = Math.min(96, (604 - y0 - (n - 1) * 8) / Math.max(1, n));
+    D.aw.forEach((a, k) => {
+      const y = y0 + k * (h + 8), tone = AW_TONE[a.tone], r = h * .34, cx = 40 + r, cy = y + h / 2;
+      g.panel(24, y, 312, h, tone + '88');
+      g.face(a.pid, cx, cy, r);
+      ctx.beginPath(); ctx.arc(cx - r * .72, cy + r * .72, r * .42, 0, Math.PI * 2); ctx.fillStyle = '#0b0d10'; ctx.fill(); ctx.strokeStyle = tone; ctx.lineWidth = 1.8; ctx.stroke();
+      const gl = AW_GLYPH[a.k]; ctx.save(); ctx.textBaseline = 'middle'; g.text(gl, cx - r * .72, cy + r * .74, g.bc(gl.length > 1 ? r * .38 : r * .5), tone, 'center'); ctx.restore();
+      const x = cx + r + 16, pw = a.pts === undefined ? 0 : g.width(signed(a.pts), g.bc(30)) + 12;
+      g.label(a.label, x, cy - h * .2, tone);
+      g.text(g.cut(a.name, 322 - x - pw, g.bc(26)), x, cy + 9, g.bc(Math.min(26, h * .34)));
+      g.text(g.cut(a.sub, 322 - x - pw, g.ui(11.5)), x, cy + h * .3, g.ui(11.5), 'rgba(255,255,255,.72)');
+      if (a.pts !== undefined) g.text(a.pts ? signed(a.pts) : '0', 322, cy + 10, g.bc(30), a.pts < 0 ? '#f87171' : tone, 'right');
+    });
+  },
+  me(g, D) {
+    const { ctx, T } = g, me = userById(S.me.id);
+    g.bg(300, 120);
+    drawAvatar(ctx, me.avatar, 35, 84, 20); g.kick(`${g.cut(me.name, 130, g.bc(14, 700))} · ${dayLong(D.rc.key)}`, 89, 54);
+    const big = D.myPts ? signed(D.myPts) : '0', bs = g.fit(big, 230, 120);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6; g.text(big, 20, 214, g.bc(bs), ptsCol(D.myPts, T)); ctx.restore();
+    const x = 32 + g.width(big, g.bc(bs));
+    g.text('PKT', x, 214, g.bc(34), '#fff');
+    g.text(`${D.myPlace}. WYNIK DNIA Z ${D.rows.length}`, x, 172, g.bc(16, 700), '#f5f6f8', 'left', 1.6);
+    const m = D.me;
+    g.text(m && m.r != null ? `Po dniu: ${m.r}. miejsce${m.move ? ` (${moveTxt(m.move)})` : ''} · ${fmtPts(m.cum)} pkt w sumie` : '', 24, 244, g.ui(13.5), 'rgba(255,255,255,.85)');
+    if (!D.mine.length) { g.para('Tego dnia nie grał nikt z mojego składu.', 24, 300, 312, 20, g.ui(15)); return; }
+    g.label(`Moi zawodnicy · ${D.mine.length}`, 24, 276);
+    const n = D.mine.length, y0 = 288, h = Math.min(70, (604 - y0 - (n - 1) * 7) / n);
+    D.mine.forEach((p, k) => {
+      const y = y0 + k * (h + 7), cy = y + h / 2, r = Math.min(22, h * .36), st = p.m.stats?.[p.side] || {};
+      g.panel(24, y, 312, h, p.role === 'c' ? '#ffd772' : p.role === 'v' ? '#dfe6ee' : null);
+      g.face(p.pid, 44 + r, cy, r);
+      const tx = 60 + 2 * r, pts = p.pts ? signed(p.pts) : '0', pw = g.width(pts, g.bc(28)) + 12;
+      const role = p.role === 'c' ? ' · KAPITAN ×2' : p.role === 'v' ? ' · WICE ×1,5' : '';
+      g.text(g.cut(P(p.pid).name, 322 - tx - pw, g.ui(14, 700)), tx, cy - (h > 50 ? 6 : 2), g.ui(Math.min(14, h * .3), 700));
+      const ev = [st.t180 ? `180 ×${st.t180}` : '', st.co170 ? '170' : '', st.avg ? `śr. ${fmtPts(Math.round(st.avg * 10) / 10)}` : ''].filter(Boolean).join(' · ');
+      g.text(g.cut(`${resultLine(p.pid, p.m).text}${role}`, 322 - tx - pw, g.ui(11, 700)), tx, cy + (h > 50 ? 10 : 11), g.ui(11, 700), p.role ? '#ffd772' : 'rgba(255,255,255,.75)');
+      if (h > 50 && ev) g.text(g.cut(ev, 322 - tx - pw, g.ui(10.5)), tx, cy + 24, g.ui(10.5), 'rgba(255,255,255,.6)');
+      g.text(pts, 322, cy + 9, g.bc(28), ptsCol(p.pts, T), 'right');
+    });
+    // with room left: my points day by day up to this one
+    const end = y0 + n * (h + 7), days = seriesOf(S.me.id).pts.slice(0, D.i + 1);
+    if (end > 440 || days.length < 2) return;
+    const top = Math.max(1, ...days.map(Math.abs)), bw = Math.min(28, (284 - (days.length - 1) * 4) / days.length);
+    g.panel(24, 450, 312, 150); g.label('Moje punkty dzień po dniu', 38, 472);
+    days.forEach((v, k) => {
+      const bh = Math.max(2, (Math.abs(v) / top) * 92), x = 38 + (284 - days.length * (bw + 4) + 4) / 2 + k * (bw + 4);
+      g.rrect(x, v < 0 ? 572 : 572 - bh, bw, v < 0 ? Math.min(bh, 20) : bh, 3); ctx.fillStyle = k === D.i ? T.ink : 'rgba(255,255,255,.22)'; ctx.fill();
+      if (k === D.i) g.text(v ? signed(v) : '0', x + bw / 2, 566 - bh, g.bc(14), T.ink, 'center');
+      g.text(String(dayDate(S.recaps[k]?.key || D.rc.key).getUTCDate()), x + bw / 2, 590, g.ui(9, k === D.i ? 700 : 400), k === D.i ? '#fff' : 'rgba(255,255,255,.55)', 'center');
+    });
+  },
+  /** The front page of a newspaper: a masthead, the headline of the day, the MVP's photo and the small news in columns. */
+  news(g, D) {
+    const { ctx } = g, W = 360, ink = '#1b1813', red = '#a8231b', paper = '#f2ebdc';
+    const serif = (size, w = 700, st = '') => `${st} ${w} ${size}px ${FONT_SERIF}`.trim();
+    ctx.fillStyle = paper; ctx.fillRect(0, 0, W, 640);
+    const vg = ctx.createRadialGradient(W / 2, 320, 120, W / 2, 320, 420); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(90,60,20,.22)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, 640);
+    const rule = (y, w = 1) => { ctx.fillStyle = ink; ctx.fillRect(20, y, 320, w); };
+    const date = dayDate(D.rc.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).toUpperCase();
+    g.text(`NR ${D.i + 1}`, 20, 30, g.ui(8.5, 700), ink, 'left', 1); g.text(date, 180, 30, g.ui(g.fit(date, 170, 8.5, z => g.ui(z, 700), 1, 6), 700), ink, 'center', 1); g.text('CENA: 3 LOTKI', 340, 30, g.ui(8.5, 700), ink, 'right', 1);
+    rule(36);
+    g.text('Kurier Dartowy', 180, 78, serif(g.fit('Kurier Dartowy', 320, 46, s => serif(s, 900)), 900), ink, 'center');
+    rule(88, 2.5); rule(92);
+    g.text('DZIENNIK LIGI FANTASY DART · MISTRZOSTWA ŚWIATA 2026/27', 180, 104, g.ui(7.5, 700), ink, 'center', 1.2);
+    rule(110);
+    const st = dayStory(D);
+    // the headline: as big as fits on three lines
+    let hs = 30, lines;
+    const wrapLines = (t, font, maxW) => { const out = []; let line = ''; for (const w of t.split(' ')) { const nx = line ? `${line} ${w}` : w; if (line && g.width(nx, font) > maxW) { out.push(line); line = w; } else line = nx; } if (line) out.push(line); return out; };
+    while (hs > 20 && ((lines = wrapLines(st.head.toUpperCase(), serif(hs, 900), 320)).length > 3 || lines.some(l => g.width(l, serif(hs, 900)) > 320))) hs--;
+    let y = 118 + hs;
+    for (const l of lines) { g.text(l, 20, y, serif(hs, 900), ink); y += hs * 1.02; }
+    y = g.para(st.deck, 20, y - hs * 1.02 + 20, 320, 15, serif(12, 400, 'italic'), '#3a342a') - 4;
+    // the MVP's photo across the page
+    const mvp = D.rc.mvp, p = mvp && P(mvp.pid), pic = p?.img && (dayPicCache[bigPhoto(p.img)] || dayPicCache[p.img]);
+    if (mvp) {
+      const ph = Math.max(80, 340 - y), py = y;
+      ctx.save(); ctx.beginPath(); ctx.rect(20, py, 320, ph); ctx.clip(); ctx.fillStyle = '#d9d0bd'; ctx.fillRect(20, py, 320, ph);
+      if (pic) { ctx.filter = 'grayscale(1) contrast(1.15) sepia(.15)'; const k = Math.max(320 / pic.width, ph / pic.height), w = pic.width * k, h = pic.height * k; ctx.drawImage(pic, 180 - w / 2, py - (h - ph) * .18, w, h); ctx.filter = 'none'; }
+      ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(20, py, 320, ph);
+      ctx.fillStyle = red; ctx.fillRect(20, py + ph - 22, 92, 22); g.text('MVP DNIA', 28, py + ph - 7, g.ui(10, 800), '#fff', 'left', 1.4);
+      const s = D.ms.flatMap(m => ['p1', 'p2'].filter(sd => m[sd] === mvp.pid).map(sd => m.stats?.[sd])).find(Boolean) || {};
+      const facts = [s.t180 ? `${s.t180} × 180` : '', s.avg ? `średnia ${fmtPts(Math.round(s.avg * 100) / 100)}` : ''].filter(Boolean).join(', ');
+      y = g.para(`Na zdjęciu: ${p.name}, ${signed(mvp.pts)} pkt${facts ? ` (${facts})` : ''}. ${mvp.users.length ? `Miał go ${mvp.users.map(uname).join(', ')}.` : 'Nikt z ligi go nie miał.'}`, 20, py + ph + 13, 320, 13, serif(10, 400, 'italic'), '#3a342a');
+    }
+    rule(y + 2);
+    // two columns: the small news on the left, the table on the right
+    const top = y + 18, cw = 152;
+    ctx.fillStyle = ink; ctx.fillRect(179.5, top - 8, .8, 552 - top);
+    let ly = top;
+    const brief = (title, body) => { if (ly > 490) return; g.text(title.toUpperCase(), 20, ly, g.ui(9, 800), red, 'left', 1); ly = g.para(body, 20, ly + 14, cw, 13.5, serif(11.5, 400), ink) + 8; };
+    const rc = D.rc;
+    if (rc.flop) brief('Wtopa dnia', `${P(rc.flop.pid).name} kosztował ${uname(rc.flop.user)} ${signed(rc.flop.pts)} pkt.`);
+    if (rc.gem) brief('Perełka', `${P(rc.gem.pid).name} dał ${signed(rc.gem.pts)} pkt — miał go tylko ${uname(rc.gem.user)}.`);
+    if (rc.t180) brief('Król maksów', `${P(rc.t180.pid).name}: ${rc.t180.n} × 180.`);
+    if (rc.co170.length) brief('Wielka ryba', `Checkout 170: ${rc.co170.map(c => shortName(c.pid)).join(', ')}.`);
+    if (ly === top) brief('Z ligi', 'Dzień bez sensacji. Redakcja czeka na jutro.');
+    let ry = top;
+    g.text('TABELA PO DNIU', 192, ry, g.ui(9, 800), red, 'left', 1); ry += 16;
+    for (const r of D.table.slice(0, Math.floor((552 - ry) / 16))) {
+      g.text(`${r.r}.`, 202, ry, serif(11.5, 700), ink, 'right');
+      g.text(g.cut(r.s.name, 82, serif(11.5, r.s.id === S.me.id ? 700 : 400)), 207, ry, serif(11.5, r.s.id === S.me.id ? 700 : 400), ink);
+      g.text(r.move ? moveTxt(r.move) : '', 306, ry, g.ui(8.5, 800), r.move > 0 ? '#1f7a4a' : red, 'right');
+      g.text(fmtPts(r.cum), 340, ry, serif(11.5, 700), ink, 'right');
+      ry += 16;
+    }
+    // the numbers of the day along the bottom
+    rule(560, 2.5);
+    const nums = [[String(D.ms.length), plural(D.ms.length, 'mecz', 'mecze', 'meczów')], [String(D.n180), 'razy 180'], [String(D.co100), 'checkouty 100+'], [D.avg ? fmtPts(Math.round(D.avg.st.avg * 10) / 10) : '–', D.avg ? `śr. · ${shortName(D.avg.pid)}` : 'najlepsza śr.']];
+    nums.forEach(([v, l], k) => { const cx = 20 + 40 + k * 80; g.text(v, cx, 588, serif(20, 900), ink, 'center'); const fs = g.fit(l.toUpperCase(), 76, 7.5, z => g.ui(z, 700), .6, 6); g.text(l.toUpperCase(), cx, 601, g.ui(fs, 700), '#3a342a', 'center', .6); });
+    rule(610);
+    g.text('nierobie.pl/fantasy-dart', 180, 627, g.ui(9.5), '#5a5244', 'center', .6);
+  },
+};
+
 let share = null;            // the open "share the card" sheet: { uid, ev, fmt, url, file }
 /** A picture for the canvas; one from another site is asked for with CORS (else the canvas could not be saved), null when it does not load. */
 const loadPic = (src, cors) => new Promise(res => { const im = new Image(); if (cors) { im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; } im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -4222,6 +4551,14 @@ async function buildShare() {
     job.url = URL.createObjectURL(blob); job.file = new File([blob], `${name}-${slug}.jpg`, { type: 'image/jpeg' });
     renderShare();
   };
+  if (job.kind === 'day') {
+    const what = job.what;
+    let blob = null;
+    try { const cv = await dayCanvas(job.day, what); blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .92)); } catch (e) { console.error(e); }
+    if (share !== job || job.what !== what) return;
+    if (!blob) toast('Nie udało się narysować obrazka', true);
+    return done(blob, job.fmt, `dzien-${S.recaps[job.day].key.slice(5)}-${DAY_FILE[what]}`);
+  }
   if (job.kind === 'battle') {
     const b = battleOf(S.matches.find(m => m.id === job.id));
     let blob = null;
@@ -4249,11 +4586,11 @@ function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', title = bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
+  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', day = share.kind === 'day', title = day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
-  const segs = bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
+  const segs = day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
     : (share.slide ? seg('share-what', [['slide', 'Ten slajd'], ['poster', 'Plakat sezonu']], share.what) : '') + (share.what === 'poster' ? seg('share-fmt', SHARE_NAMES.slice(0, 2), share.fmt) : '');
-  const size = bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
+  const size = day ? [1080, 1920] : bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
   el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="${title}">
     <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">${title}</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
     ${segs}
@@ -4742,7 +5079,7 @@ const actions = {
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   mday: id => goDay(id),
-  'chat-filter': id => { ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
+  'chat-filter': id => { const ix = f => CHAT_FILTERS.findIndex(([k]) => k === f), a = ix(ui.chatFilter), z = ix(id); ui.chatAnim = a === z ? null : z > a ? 'l' : 'r'; ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
   me: id => { const fresh = meAlerts().cards; markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; ui.deck = null; openSheet({ type: 'user', id: S.me.id, tab: id === 'more' ? 'more' : 'squad' }); render(); if (fresh.length) { reveal = { list: fresh, i: 0, open: false }; renderReveal(); } },
   'reveal-tap': () => {
     if (!reveal) return;
@@ -4764,7 +5101,7 @@ const actions = {
   'chart-mode': id => { ui.rankChart.mode = id; render(); },
   'chart-hl': id => { ui.rankChart.hl = ui.rankChart.hl === Number(id) ? null : Number(id); render(); },
   recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
-  'recap-day': id => { ui.sheet.day = Number(id); navReplace(); render(); },
+  'recap-day': id => goRecap(Number(id)),
   wrap: () => { if (!userById(S.me.id)?.hasSquad) return toast('Podsumowanie jest dla graczy ze składem', true); wrapSheet.shown = -1; openSheet({ type: 'wrap', slide: 0 }); render(); },
   'wrap-nav': id => { const n = wrapList(wrapLoad().D).length, to = Math.max(0, Math.min(n - 1, (ui.sheet.slide || 0) + Number(id))); if (to === ui.sheet.slide) return; ui.sheet.slide = to; navReplace(); render(); },
   'wrap-restart': () => { ui.sheet.slide = 0; navReplace(); render(); },
@@ -4810,6 +5147,7 @@ const actions = {
   },
   user: id => { if (Number(id) === S.me.id) markMeSeen('badges'); ui.cardIn = true; ui.cardEv = null; ui.deck = null; openSheet({ type: 'user', id: Number(id), tab: 'squad' }); render(); },
   battle: id => { openSheet({ type: 'battle', id: Number(id), slide: 0 }); render(); },
+  'day-share': id => { share = { kind: 'day', uid: S.me.id, day: recapAt(), what: id, fmt: 'story', url: null, file: null }; renderShare(); buildShare(); },
   'battle-share': id => { share = { kind: 'battle', uid: S.me.id, id: Number(id), fmt: 'post', url: null, file: null }; renderShare(); buildShare(); },
   'battle-nav': id => {
     if (bst.held) { bst.held = false; return; }
@@ -4883,8 +5221,9 @@ const forms = {
     if (!f.text.value.trim()) return toast('Napisz coś najpierw', true);
     await api('/api/comment', { match: mid, text: f.text.value });
     ui.cdraft[mid] = ''; ui.emoFor = null;
-    if (mid === 0) chatStick = true;
+    if (mid === 0) { chatStick = true; pinChat(); }
     await load();
+    if (mid === 0) pinChat();
   },
   register: async f => {
     ui.nameInput = f.name.value;
@@ -5069,6 +5408,15 @@ window.visualViewport?.addEventListener('resize', kbWatch);
 
 // ---------- full chat: sticking to the bottom and loading older messages ----------
 let chatStick = true, chatLoading = false;
+// Right after sending, the thread is held at its newest message while the keyboard slides away and the tab bar comes
+// back (several resizes in a row, some of them before the new message is drawn).
+let chatPinUntil = 0;
+function chatPinned() { return Date.now() < chatPinUntil; }
+function pinChat() {
+  chatPinUntil = Date.now() + 1500; chatStick = true;
+  const go = () => { const b = $('#chat-box'); if (b && chatPinned()) b.scrollTop = b.scrollHeight; };
+  go(); requestAnimationFrame(go); [120, 300, 600, 1000, 1500].forEach(t => setTimeout(go, t));
+}
 async function loadOlderChat() {
   if (chatLoading || chatMore !== true) return;
   chatLoading = true;
@@ -5086,7 +5434,7 @@ document.addEventListener('scroll', e => {
   if (e.target.id !== 'chat-box') return;
   const b = e.target;
   chatGap = b.scrollHeight - b.scrollTop - b.clientHeight;
-  chatStick = chatGap < 40;
+  chatStick = chatGap < 40 || chatPinned();
   if (b.scrollTop < 300) loadOlderChat();
 }, true);
 // When the thread gets shorter or taller (the keyboard slides in or out, the field grows by a line) it stays
@@ -5094,7 +5442,8 @@ document.addEventListener('scroll', e => {
 let chatGap = 0;
 const chatRO = window.ResizeObserver && new ResizeObserver(([e]) => {
   const b = e.target, h = b.clientHeight;
-  if (b._h != null && b._h !== h) b.scrollTop = b.scrollHeight - h - (chatStick ? 0 : chatGap);
+  if (chatPinned() || (b._h == null && chatStick)) b.scrollTop = b.scrollHeight;
+  else if (b._h != null && b._h !== h) b.scrollTop = b.scrollHeight - h - (chatStick ? 0 : chatGap);
   b._h = h;
 });
 // Emotes and photos load after the messages are drawn: keep the newest one in view while they grow.
