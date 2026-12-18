@@ -12,7 +12,7 @@
 <title>Fantasy Dart</title>
 <link rel="icon" type="image/svg+xml" href="/fantasy-dart/icons/logo.svg?v=2" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800&display=swap" />
 <style>
   :root {
     --bg: #0b0d10; --surface: #14171c; --surface2: #1b1f26; --line: #262b33;
@@ -242,14 +242,14 @@
   .xp-foot:hover { color: var(--text); text-decoration: underline; }
   /* the reaction "+" after a card or a video thumbnail starts its own line: there it lines up with the text */
   .xpost + .cmt-tail, .yt + .cmt-tail, .kc + .cmt-tail { margin-left: 0; margin-top: 2px; }
-  /* Kurier Dartowy in a chat message: a small page and its headline, on newsprint */
-  .kc { display: flex; gap: 11px; width: min(290px, 100%); margin: 6px 0 2px; padding: 9px; border-radius: 12px; background: #f2ebdc; color: #1b1813; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-  .kc-th { flex: none; width: 62px; aspect-ratio: 9 / 16; border: 1px solid rgba(27,24,19,.5); background: #e4dac5; display: block; object-fit: cover; }
+  /* Kurier Dartowy in a chat message: a small page and its headline, in the tabloid's colours */
+  .kc { display: flex; gap: 11px; width: min(290px, 100%); margin: 6px 0 2px; padding: 9px; border-radius: 12px; background: #fff; color: #111; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .kc-th { flex: none; width: 62px; aspect-ratio: 9 / 16; border: 1px solid rgba(17,17,17,.5); background: #eee; display: block; object-fit: cover; }
   .kc-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-  .kc-mast { font: 900 13px/1 Georgia, 'Times New Roman', 'Noto Serif', serif; }
-  .kc-kick { background: #a8231b; color: #fff; font-size: 8.5px; font-weight: 800; line-height: 1; letter-spacing: .12em; padding: 3px 5px; text-transform: uppercase; }
-  .kc-head { font: 900 13.5px/1.12 Georgia, 'Times New Roman', 'Noto Serif', serif; text-transform: uppercase; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
-  .kc-more { margin-top: auto; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: .08em; color: #a8231b; text-transform: uppercase; }
+  .kc-mast { font: 400 14px/1 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; color: #e2001a; }
+  .kc-kick { background: #ffe100; color: #111; font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: .08em; padding: 3px 5px; text-transform: uppercase; }
+  .kc-head { font: 400 15px/1.12 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+  .kc-more { margin-top: auto; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: .08em; color: #e2001a; text-transform: uppercase; }
   .katt { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .katt .kc-th { width: 34px; border-radius: 3px; }
   .katt b { display: block; font-size: 13.5px; }
@@ -4230,6 +4230,7 @@ document.addEventListener('pointermove', e => {
 }));
 
 // ---------- the card as a JPG: drawn on a canvas with the same numbers as the CSS above ----------
+const FONT_AN = "Anton,'Barlow Condensed',Impact,'Arial Narrow',sans-serif";   // the tabloid's shouting face
 const FONT_BC = "'Barlow Condensed','Arial Narrow',system-ui,sans-serif", FONT_UI = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const FONT_EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
 const clear = 'rgba(0,0,0,0)';
@@ -4507,33 +4508,85 @@ function dayUpset(D) {
   const owners = up.m.owners?.[up.l] || [];
   return { ...up, club, owners, caps: owners.filter(o => o.role === 'c').length, members: gone.length + D.ms.length, score: `${up.m[up.l === 'p1' ? 's1' : 's2']}:${up.m[up.l === 'p1' ? 's2' : 's1']}` };
 }
-/** The day's front page: the biggest story of the day as the headline, with the kicker above it. */
+/** One line out of a few that say the same: the day's number picks it, so a page reads the same every time it is drawn. */
+const dayPick = (D, lines, salt = 0) => lines[(D.i * 7 + salt) % lines.length];
+const mgrName = id => userById(id)?.name || '?';   // the page is shared, so it names everyone, me too
+const WEEKDAY_ON = ['w niedzielę', 'w poniedziałek', 'we wtorek', 'w środę', 'w czwartek', 'w piątek', 'w sobotę'];
+/** The Kurier's running joke: the Poles are the stars and the favourites of the tournament, whatever the draw says.
+ *  One of them who played that day, else the next one to play, else mourning after the last of them. */
+function dayPoles(D) {
+  const pol = pid => P(pid)?.country === 'POL', score = (m, s) => (s === 'p1' ? `${m.s1}:${m.s2}` : `${m.s2}:${m.s1}`);
+  const today = D.ms.flatMap(m => ['p1', 'p2'].filter(s => pol(m[s])).map(s => ({ m, s })))[0];
+  if (today) {
+    const { m, s } = today, who = P(m[s]).name, opp = P(m[s === 'p1' ? 'p2' : 'p1'])?.name || 'rywal';
+    return loserSide(m) !== s
+      ? { title: dayPick(D, ['Polska górą!', 'Faworyt nie zawiódł', 'Mazurek w Londynie']), body: `${who} wygrywa ${score(m, s)}. ${dayPick(D, [`${opp} prosi o autograf.`, `${opp} może mówić, że grał z legendą.`, 'Puchar można już grawerować.'], 1)}` }
+      : { title: dayPick(D, ['Żałoba narodowa', 'Świat w szoku', 'Tego nikt nie typował']), body: `${who} odpada (${score(m, s)}). ${dayPick(D, ['Turniej stracił głównego faworyta.', `${opp} przeprasza cały kraj.`, 'Bukmacherzy zwracają pieniądze.'], 1)}` };
+  }
+  const end = Date.parse(D.rc.key + 'T23:59:59Z') + 6 * 3600e3;   // a session after midnight still belongs to the day
+  const next = S.matches.filter(m => pol(m.p1) || pol(m.p2)).map(m => ({ m, t: Date.parse(m.planned || m.start) })).filter(x => x.t > end).sort((a, b) => a.t - b.t)[0];
+  if (next) {
+    const s = pol(next.m.p1) ? 'p1' : 'p2', opp = P(next.m[s === 'p1' ? 'p2' : 'p1']), days = Math.round((next.t - Date.parse(D.rc.key + 'T12:00:00Z')) / 864e5);
+    const when = days <= 1 ? 'jutro' : WEEKDAY_ON[new Date(next.t).getUTCDay()];
+    return { title: dayPick(D, ['Cały świat czeka', 'Odliczanie trwa', 'Faworyt wkracza do gry']), body: `${P(next.m[s]).name} gra ${when}. ${opp ? dayPick(D, [`${opp.name} podobno już się pakuje.`, `${opp.name} dzwonił, czy można oddać walkowerem.`, `${opp.name} śpi przy zapalonym świetle.`], 1) : 'Rywale losują, kto musi wyjść.'}` };
+  }
+  const before = new Set(S.timeline.days.slice(0, D.i + 1).flatMap(d => d.ids));
+  const gone = S.matches.filter(m => m.done && before.has(m.id) && pol(m[loserSide(m)])).map(m => m[loserSide(m)]);
+  if (!gone.length) return null;
+  return { title: dayPick(D, ['Turniej bez gwiazd', 'Pusto bez naszych']), body: `Po odpadnięciu ${gone.slice(-2).map(id => genitive(shortName(id))).join(' i ')} gra się dalej, choć nikt nie wie po co.` };
+}
+/** The day's front page, the way a tabloid tells it: the biggest story of the day as the headline (`hi` is its end, set in
+ *  yellow), with the shout above it and the lead below. */
 function dayStory(D) {
-  const rc = D.rc, mgr = rc.manager, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null;
-  const names = ids => ids.map(id => userById(id)?.name || '?').join(' i ');
-  if (rc.nine.length) return { kick: '9-darter', head: `9-DARTER! ${shortName(rc.nine[0].pid)} SIĘGA PERFEKCJI`, deck: `Dziewięć lotek, jeden leg. ${rc.nine[0].users?.length ? `Punkty zgarnia ${names(rc.nine[0].users)}.` : 'Nikt z ligi go nie miał.'}` };
+  const rc = D.rc, mgr = rc.manager, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null, N = S.standings.length;
+  const names = ids => ids.map(mgrName).join(' i ');
+  if (rc.nine.length) {
+    const hi = 'w dziewięciu lotkach';
+    return { kick: 'Dziewięć lotek!', pid: rc.nine[0].pid, head: `${shortName(rc.nine[0].pid)} zrobił to ${hi}`, hi,
+      deck: `Leg, którego nie da się zagrać lepiej. ${rc.nine[0].users?.length ? `Punkty zgarnia ${names(rc.nine[0].users)}.` : 'Nie miał go nikt, redakcja też nie.'}` };
+  }
+  // a Pole going out is the story of the day, whoever else went out with him
+  const pol = pid => P(pid)?.country === 'POL', scoreOf = (m, s) => (s === 'p1' ? `${m.s1}:${m.s2}` : `${m.s2}:${m.s1}`);
+  const fallen = D.ms.filter(m => pol(m[loserSide(m)])).map(m => { const l = loserSide(m); return { m, l, pid: m[l], by: m[l === 'p1' ? 'p2' : 'p1'], score: scoreOf(m, l), owners: m.owners?.[l] || [] }; });
+  if (fallen.length) {
+    const many = fallen.length > 1, hi = dayPick(D, ['Turniej stracił sens', 'Świat w żałobie', 'Po co grać dalej?']), n = new Set(fallen.flatMap(x => x.owners.map(o => o.id))).size;
+    return { kick: 'Żałoba narodowa!', fallen, pid: fallen[0].pid, hi, head: `${fallen.map(x => shortName(x.pid)).join(' i ')} ${many ? 'odpadają' : 'odpada'}. ${hi}`,
+      deck: `${many ? 'Główni faworyci żegnają się' : 'Główny faworyt żegna się'} z turniejem (${fallen.map(x => x.score).join(' i ')}). Ally Pally w ciszy, organizatorzy rozważają odwołanie imprezy.${n ? ` W żałobie ${n} z ${N} managerów.` : ''}` };
+  }
   const up = dayUpset(D);
   if (up) {
-    const who = shortName(up.pid), n = up.owners.length;
-    const had = n > 1 ? `Miało go ${n} z ${S.standings.length} graczy ligi${up.caps ? `, ${up.caps} jako kapitana` : ''}.` : n ? `Miał go tylko ${uname(up.owners[0].id)}${up.caps ? ', i to jako kapitana' : ''}.` : 'Nikt z ligi go nie miał, redakcja oddycha z ulgą.';
-    return { kick: 'Sensacja', up,
-      head: up.club.length ? `${who} sensacyjnie dołącza do wyeliminowanych już ${up.club.map(id => genitive(shortName(id))).join(' i ')}` : `${who} sensacyjnie odpada`,
-      deck: `Nr ${P(up.pid).seed} turnieju przegrywa ${up.score}, lepszy był ${P(up.by).name}. ${had} Klub wyeliminowanych liczy już ${up.members} ${plural(up.members, 'członka', 'członków', 'członków')}.` };
+    const who = shortName(up.pid), n = up.owners.length, hi = up.club.length ? up.club.map(id => genitive(shortName(id))).join(' i ') : 'za burtą';
+    const had = n > 1 ? `${n} z ${N} managerów w żałobie${up.caps ? `, ${up.caps} ${plural(up.caps, 'pochował', 'pochowało', 'pochowało')} kapitana` : ''}.`
+      : n ? `W żałobie tylko ${mgrName(up.owners[0].id)}${up.caps ? ', i to po kapitanie' : ''}.` : 'Nie miał go nikt, więc redakcja może się śmiać.';
+    return { kick: 'Szok w Ally Pally!', up, pid: up.pid, hi, head: up.club.length ? `${who} sensacyjnie dołącza do ${hi}` : `${who} sensacyjnie ${hi}`,
+      deck: `${up.club.length ? `Najpierw ${up.club.map(shortName).join(', potem ')}, teraz on: nr` : 'Nr'} ${P(up.pid).seed} turnieju przegrywa ${up.score}. ${had}` };
   }
-  if (lead && was && was.s.id !== lead.s.id) return { kick: 'Zmiana lidera', head: `${lead.s.name} NOWYM LIDEREM LIGI`, deck: `${signed(lead.p)} pkt tego dnia i ${fmtPts(lead.cum)} w sumie. ${was.s.name} spada na ${was.r}. miejsce.` };
+  // and a Pole going through is the next biggest thing that can happen
+  const hero = D.ms.filter(m => pol(m[loserSide(m) === 'p1' ? 'p2' : 'p1'])).map(m => { const w = loserSide(m) === 'p1' ? 'p2' : 'p1'; return { pid: m[w], by: m[loserSide(m)], score: scoreOf(m, w) }; })[0];
+  if (hero) {
+    const hi = dayPick(D, ['idzie po tytuł', 'nie do zatrzymania', 'rozbija turniej']);
+    return { kick: 'Polska górą!', polWin: true, pid: hero.pid, hi, head: `${shortName(hero.pid)} ${hi}`,
+      deck: `${P(hero.pid).name} wygrywa ${hero.score}. ${P(hero.by)?.name || 'Rywal'} może mówić, że grał z legendą. Puchar można już grawerować.` };
+  }
+  if (lead && was && was.s.id !== lead.s.id) {
+    const hi = 'nowym liderem';
+    return { kick: 'Przewrót w tabeli!', head: `${lead.s.name} ${hi}`, hi, deck: `${was.s.name} spada na ${was.r}. miejsce i nie odbiera telefonu. Nowy szef ma ${fmtPts(lead.cum)} pkt (${signed(lead.p)} tego dnia).` };
+  }
   if (mgr && mgr.users.length) {
-    const second = D.rows.find(x => !mgr.users.includes(x.s.id));
-    return { kick: 'Manager dnia', head: `${names(mgr.users)} ${mgr.users.length > 1 ? 'WYGRYWAJĄ' : 'WYGRYWA'} DZIEŃ`, deck: `${signed(mgr.pts)} pkt to najlepszy wynik dnia${second ? `, drugi ${second.s.name} (${signed(second.p)})` : ''}.${lead ? ` ${mgr.users.includes(lead.s.id) ? 'I do tego prowadzi' : `Na czele tabeli wciąż ${lead.s.name}`} (${fmtPts(lead.cum)} pkt).` : ''}` };
+    const second = D.rows.find(x => !mgr.users.includes(x.s.id)), many = mgr.users.length > 1, hi = 'cały dzień';
+    return { kick: many ? 'Rozbili bank!' : 'Rozbił bank!', head: `${names(mgr.users)} ${many ? 'zgarniają' : 'zgarnia'} ${hi}`, hi,
+      deck: `${signed(mgr.pts)} pkt i ani grama skromności.${second ? ` Drugi ${second.s.name} (${signed(second.p)}) mówi, że miał pecha.` : ''}${lead ? ` ${mgr.users.includes(lead.s.id) ? 'Do tego prowadzi w tabeli' : `Liderem wciąż ${lead.s.name}`} (${fmtPts(lead.cum)} pkt).` : ''}` };
   }
-  return { kick: 'Z ligi', head: 'SPOKOJNY DZIEŃ W LIDZE', deck: 'Nikt nie zdobył punktów.' };
+  const hi = 'nie ugrał';
+  return { kick: 'Nuda!', head: `Nikt nic ${hi}`, hi, deck: 'Zero punktów w całej lidze. Redakcja żąda zwrotu za prąd.' };
 }
 async function dayCanvas(i, what, scale = 3) {
   const D = dayModel(i), want = new Map();
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
   if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
-  if (what === 'news') { const up = dayUpset(D); for (const pid of up ? [up.pid, ...up.club] : []) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
-  const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
+  if (what === 'news') { const up = dayUpset(D); for (const pid of [...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
+  const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`, ...(what === 'news' ? ['400 40px Anton', `500 12px 'Barlow Condensed'`, `600 12px 'Barlow Condensed'`] : [])].map(f => document.fonts.load(f, 'AaĄąŁłŻż').catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
   const cv = document.createElement('canvas'); cv.width = 360 * scale; cv.height = 640 * scale;
   const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
@@ -4629,96 +4682,157 @@ const DAY_DRAW = {
       g.text(String(dayDate(S.recaps[k]?.key || D.rc.key).getUTCDate()), x + bw / 2, 590, g.ui(9, k === D.i ? 700 : 400), k === D.i ? '#fff' : 'rgba(255,255,255,.55)', 'center');
     });
   },
-  /** The front page of a newspaper: a masthead, the headline of the day, the MVP's photo and the small news in columns. */
+  /** The front page of a tabloid: a red masthead, the shout of the day over a photo (or the club of the eliminated in a row
+   *  of mug shots), the managers it hit, the small news with the Poles' corner, the table and the numbers of the day. */
   news(g, D) {
-    const { ctx } = g, W = 360, ink = '#1b1813', red = '#a8231b', paper = '#f2ebdc';
-    const serif = (size, w = 700, st = '') => `${st} ${w} ${size}px ${FONT_SERIF}`.trim();
-    ctx.fillStyle = paper; ctx.fillRect(0, 0, W, 640);
-    const vg = ctx.createRadialGradient(W / 2, 320, 120, W / 2, 320, 420); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(90,60,20,.22)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, 640);
-    const rule = (y, w = 1) => { ctx.fillStyle = ink; ctx.fillRect(20, y, 320, w); };
-    const date = dayDate(D.rc.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).toUpperCase();
-    g.text(`NR ${D.i + 1}`, 20, 30, g.ui(8.5, 700), ink, 'left', 1); g.text(date, 180, 30, g.ui(g.fit(date, 170, 8.5, z => g.ui(z, 700), 1, 6), 700), ink, 'center', 1); g.text('CENA: 3 LOTKI', 340, 30, g.ui(8.5, 700), ink, 'right', 1);
-    rule(36);
-    g.text('Kurier Dartowy', 180, 78, serif(g.fit('Kurier Dartowy', 320, 46, s => serif(s, 900)), 900), ink, 'center');
-    rule(88, 2.5); rule(92);
-    g.text('DZIENNIK LIGI FANTASY DART · MISTRZOSTWA ŚWIATA 2026/27', 180, 104, g.ui(7.5, 700), ink, 'center', 1.2);
-    rule(110);
-    const nm = id => userById(id)?.name || '?';   // a picture to share names everyone, me too
-    const st = dayStory(D), up = st.up;
-    const wrapLines = (t, font, maxW) => { const out = []; let line = ''; for (const w of t.split(' ')) { const nx = line ? `${line} ${w}` : w; if (line && g.width(nx, font) > maxW) { out.push(line); line = w; } else line = nx; } if (line) out.push(line); return out; };
-    const photo = (pid, x, y, w, h, top = .3) => {
-      const p = P(pid), pic = p?.img && (dayPicCache[bigPhoto(p.img)] || dayPicCache[p.img]);
-      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = '#d9d0bd'; ctx.fillRect(x, y, w, h);
-      if (pic) { ctx.filter = 'grayscale(1) contrast(1.15) sepia(.15)'; const k = Math.max(w / pic.width, h / pic.height), pw = pic.width * k, ph = pic.height * k; ctx.drawImage(pic, x + w / 2 - pw / 2, y - (ph - h) * top, pw, ph); ctx.filter = 'none'; }
-      else if (p) g.text(initials(p.name), x + w / 2, y + h / 2 + 10, serif(28, 900), '#8a7f6a', 'center');
-      ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+    const { ctx } = g, W = 360, ink = '#111111', red = '#e2001a', yel = '#ffe100';
+    const an = size => `400 ${size}px ${FONT_AN}`, bc = g.bc, up1 = t => t.toUpperCase();
+    const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const st = dayStory(D), up = st.up, mvp = D.rc.mvp, rc = D.rc;
+    /** Words (each with its own look) broken into lines no wider than maxW. */
+    const flow = (words, font, maxW) => {
+      const lines = [[]], sp = g.width(' ', font); let w = 0;
+      for (const [t, k] of words) { const ww = g.width(t, font), cur = lines[lines.length - 1]; if (cur.length && w + sp + ww > maxW) { lines.push([[t, k, ww]]); w = ww; } else { w += (cur.length ? sp : 0) + ww; cur.push([t, k, ww]); } }
+      return lines;
     };
-    // the kicker in a red tab, then the headline as big as fits on four lines
-    const kick = st.kick.toUpperCase(), kw = g.width(kick, g.ui(9, 800), 1.4) + 14;
-    ctx.fillStyle = red; ctx.fillRect(20, 118, kw, 15); g.text(kick, 27, 129, g.ui(9, 800), '#fff', 'left', 1.4);
-    let hs = 32, lines;
-    while (hs > 18 && ((lines = wrapLines(st.head.toUpperCase(), serif(hs, 900), 320)).length > (up ? 4 : 3) || lines.some(l => g.width(l, serif(hs, 900)) > 320))) hs--;
-    let y = 134 + hs * .96;
-    for (const l of lines) { g.text(l, 20, y, serif(hs, 900), ink); y += hs * 1.02; }
-    y = g.para(st.deck, 20, y - hs * 1.02 + 19, 320, 14.5, serif(11.5, 400, 'italic'), '#3a342a') - 4;
-    const mvp = D.rc.mvp;
-    if (up) {
-      // the club of the eliminated: its older members and the new one, in a row of mug shots
-      const row = [...up.club, up.pid], gap = 10, w = (320 - gap * (row.length - 1)) / row.length, ph = Math.max(60, Math.min(row.length > 1 ? 104 : 150, 372 - y));
-      g.text('KLUB WYELIMINOWANYCH', 20, y + 8, g.ui(8.5, 800), ink, 'left', 1.2);
-      g.text(`${up.members} ${plural(up.members, 'członek', 'członków', 'członków')}`, 340, y + 8, g.ui(8.5, 700), '#5a5244', 'right', 1.2);
-      const py = y + 15;
+    const wide = (line, font) => line.reduce((a, x) => a + x[2], 0) + (line.length - 1) * g.width(' ', font);
+    const put = (line, x, y, font, paint) => { const sp = g.width(' ', font); for (const [t, k, ww] of line) { paint(t, k, x, y, ww); x += ww + sp; } };
+    const marked = (text, hi, on, off) => { const n = hi ? hi.split(' ').length : 0, ws = up1(text).split(' '); return ws.map((t, i) => [t, i >= ws.length - n ? on : off]); };
+    const photo = (pid, x, y, w, h, face) => {   // `face`: a mug shot, cut around the face instead of from the top
+      const p = P(pid), pic = p?.img && (dayPicCache[bigPhoto(p.img)] || dayPicCache[p.img]);
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); box(x, y, w, h, '#33363c');
+      if (pic) { ctx.filter = 'contrast(1.1) saturate(1.15)'; const k = Math.max(w / pic.width, h / pic.height), pw = pic.width * k, ph = pic.height * k; ctx.drawImage(pic, x + w / 2 - pw / 2, y - (face ? Math.max(0, Math.min(ph - h, (pic.height > pic.width * 1.15 ? .3 : .45) * ph - h / 2)) : (ph - h) * .15), pw, ph); ctx.filter = 'none'; }
+      else if (p) g.text(initials(p.name), x + w / 2, y + h / 2 + 12, an(32), '#777', 'center');
+      ctx.restore();
+    };
+    /** A label on a tilted patch, the way a tabloid sticks them on. */
+    const patch = (lines, x, y, ang, fill, align = 'left') => {
+      const w = Math.max(...lines.map(l => g.width(l[0], l[1], l[3] || 0))) + 16, h = lines.reduce((a, l) => a + l[4], 0) + 9;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang); box(align === 'right' ? -w : 0, 0, w, h, fill);
+      let ty = 4; for (const [t, font, col, ls, lh] of lines) { ty += lh; g.text(t, align === 'right' ? -8 : 8, ty - lh * .18, font, col, align, ls || 0); }
+      ctx.restore();
+    };
+    box(0, 0, W, 640, '#fff');
+    // the strip over the masthead: the number, the date and the price
+    box(0, 0, W, 17, ink);
+    const date = up1(dayDate(rc.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
+    const vat = '(W TYM VAT OD MAKSÓW)', vw = g.width(vat, bc(9.5, 700), .8), cena = 'CENA: 3 LOTKI', cnw = g.width(cena, bc(9.5, 700), .8);
+    g.text(vat, 350, 12, bc(9.5, 700), '#fff', 'right', .8); g.text(cena, 346 - vw, 12, bc(9.5, 700), yel, 'right', .8);
+    const left = `NR ${D.i + 1} · ${date}`; g.text(left, 10, 12, bc(g.fit(left, 326 - vw - cnw, 9.5, z => bc(z, 700), .8, 6.5), 700), '#fff', 'left', .8);
+    // the masthead: the title leaning forward, the motto and a star that shouts
+    box(0, 17, W, 62, red);
+    const ls = g.fit('KURIER DARTOWY', 262, 40, an);
+    ctx.save(); ctx.translate(12, 61); ctx.transform(1, 0, -.14, 1, 0, 0);
+    for (const [dx, a] of [[2, 'rgba(0,0,0,.35)'], [0, null]]) { g.text('KURIER', dx, dx, an(ls), a || '#fff'); g.text('DARTOWY', dx + g.width('KURIER ', an(ls)), dx, an(ls), a || yel); }
+    ctx.restore();
+    g.text('PISZEMY, JAK BYŁO. MNIEJ WIĘCEJ.', 14, 74, bc(8.5, 700), 'rgba(255,255,255,.92)', 'left', .5);
+    ctx.save(); ctx.translate(320, 45); ctx.rotate(.19); ctx.beginPath();
+    for (let k = 0; k < 28; k++) { const r = k % 2 ? 29 : 37, a = (k / 28) * Math.PI * 2; ctx[k ? 'lineTo' : 'moveTo'](Math.sin(a) * r, -Math.cos(a) * r); }
+    ctx.closePath(); ctx.fillStyle = yel; ctx.fill(); g.text('TYLKO', 0, -1, an(13), ink, 'center'); g.text('U NAS!', 0, 13, an(13), ink, 'center'); ctx.restore();
+    // the hero: the shout and the headline on black
+    box(0, 79, W, 240, ink);
+    const headline = (maxW, top, maxSize, maxLines, maxH) => {
+      const words = marked(st.head, st.hi, yel, '#fff'); let hs = maxSize, lines;
+      while (hs > 16 && ((lines = flow(words, an(hs), maxW)).length > maxLines || lines.length * hs * 1.04 > maxH || lines.some(l => wide(l, an(hs)) > maxW))) hs--;
+      let y = top + hs * .92;
+      for (const l of lines) { put(l, 10, y, an(hs), (t, col, x, yy) => g.text(t, x, yy, an(hs), col)); y += hs * 1.04; }
+      return y - hs * .92;
+    };
+    const polGone = st.fallen ? S.matches.filter(m => m.done && S.timeline.days.slice(0, D.i).some(d => d.ids.includes(m.id)) && P(m[loserSide(m)])?.country === 'POL').map(m => m[loserSide(m)]) : [];
+    const fresh = new Map(st.fallen ? st.fallen.map(x => [x.pid, x]) : up ? [[up.pid, up]] : []);
+    const mugs = st.fallen ? [...polGone.slice(-Math.max(0, 3 - st.fallen.length)), ...st.fallen.map(x => x.pid)] : up && up.club.length ? [...up.club, up.pid] : null;
+    if (mugs) {
+      // the club of the eliminated in a row of mug shots: its older members, every one of them a shock, and the new ones
+      const row = mugs, gap = 8, w = (340 - gap * (row.length - 1)) / row.length, py = headline(340, 124, 40, 3, 84) + 2, ph = 290 - py;
+      const outDay = pid => S.timeline.days.findIndex(d => S.matches.some(m => d.ids.includes(m.id) && m.done && m[loserSide(m)] === pid));
       row.forEach((pid, k) => {
-        const x = 20 + k * (w + gap), fresh = pid === up.pid;
-        photo(pid, x, py, w, ph, row.length > 1 ? .12 : .15);
-        if (fresh) {
-          ctx.strokeStyle = red; ctx.lineWidth = 2.5; ctx.strokeRect(x, py, w, ph);
-          ctx.save(); ctx.translate(x + w - 30, py + 22); ctx.rotate(-.16); ctx.strokeStyle = red; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(242,235,220,.9)';
-          ctx.fillRect(-28, -10, 56, 20); ctx.strokeRect(-28, -10, 56, 20); g.text('NOWY', 0, 5, g.ui(10.5, 900), red, 'center', 1.6); ctx.restore();
-        }
-        const day = S.timeline.days.findIndex(d => S.matches.some(m => d.ids.includes(m.id) && m.done && m[loserSide(m)] === pid));
-        g.text(g.cut(P(pid).name, w, serif(10.5, 700)), x, py + ph + 12, serif(10.5, 700), fresh ? red : ink);
-        g.text(fresh ? `dziś, ${up.score} z ${shortName(up.by)}` : day >= 0 ? `odpadł ${dayDate(S.timeline.days[day].key).getUTCDate()}.${dayDate(S.timeline.days[day].key).getUTCMonth() + 1}` : 'odpadł', x, py + ph + 23, serif(9, 400, 'italic'), '#5a5244');
+        const x = 10 + k * (w + gap), fr = fresh.get(pid), day = outDay(pid), dd = day >= 0 ? dayDate(S.timeline.days[day].key) : null;
+        photo(pid, x, py, w, ph, true);
+        if (fr) { ctx.strokeStyle = yel; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, py + 1.5, w - 3, ph - 3); }
+        box(x, py, g.width(`SZOK NR ${k + 1}`, an(10.5)) + 10, 15, red); g.text(`SZOK NR ${k + 1}`, x + 5, py + 11.5, an(10.5), '#fff');
+        if (fr) patch([['NOWY!', an(13), ink, 0, 14]], x + w - 2, py + ph - 30, -.1, yel, 'right');
+        g.text(g.cut(P(pid).name, w, bc(13)), x, py + ph + 14, bc(13), fr ? yel : '#fff');
+        const sub = fr ? `dziś, ${fr.score} z ${shortName(fr.by)}` : dd ? `odpadł ${dd.getUTCDate()}.${dd.getUTCMonth() + 1}, żałoba trwa` : 'odpadł, żałoba trwa';
+        g.text(g.cut(sub, w, bc(10.5, 600)), x, py + ph + 26, bc(10.5, 600), 'rgba(255,255,255,.72)');
       });
-      y = py + ph + 29;
-    } else if (mvp) {
-      // the MVP's photo across the page
-      const p = P(mvp.pid), ph = Math.max(80, 340 - y), py = y;
-      photo(mvp.pid, 20, py, 320, ph);
-      ctx.fillStyle = red; ctx.fillRect(20, py + ph - 22, 92, 22); g.text('MVP DNIA', 28, py + ph - 7, g.ui(10, 800), '#fff', 'left', 1.4);
-      const s = D.ms.flatMap(m => ['p1', 'p2'].filter(sd => m[sd] === mvp.pid).map(sd => m.stats?.[sd])).find(Boolean) || {};
-      const facts = [s.t180 ? `${s.t180} × 180` : '', s.avg ? `średnia ${fmtPts(Math.round(s.avg * 100) / 100)}` : ''].filter(Boolean).join(', ');
-      y = g.para(`Na zdjęciu: ${p.name}, ${signed(mvp.pts)} pkt${facts ? ` (${facts})` : ''}. ${mvp.users.length ? `Miał go ${mvp.users.map(nm).join(', ')}.` : 'Nikt z ligi go nie miał.'}`, 20, py + ph + 13, 320, 13, serif(10, 400, 'italic'), '#3a342a');
+    } else {
+      // one face across the right side: whoever the story is about, else the MVP of the day
+      const pid = st.pid || mvp?.pid;
+      if (pid) {
+        photo(pid, 150, 79, 210, 240);
+        const sh = ctx.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, ink); sh.addColorStop(.42, ink); sh.addColorStop(.6, 'rgba(17,17,17,.55)'); sh.addColorStop(.8, 'rgba(17,17,17,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 79, W, 240);
+        const out1 = fresh.get(pid), tag = out1 ? [[out1.score, an(26), '#fff', 0, 27], [up1(`z ${shortName(out1.by)}`), bc(10, 700), '#fff', .6, 12]] : pid === mvp?.pid ? [[signed(mvp.pts), an(26), '#fff', 0, 27], [`MVP DNIA: ${up1(shortName(pid))}`, bc(10, 700), '#fff', .6, 12]] : [[up1(shortName(pid)), an(18), '#fff', 0, 20]];
+        patch(tag, 351, 266 - (tag.length > 1 ? 0 : -14), -.035, red, 'right');
+      }
+      headline(pid ? 218 : 340, 124, 45, 5, 188);
     }
-    rule(y + 2);
+    patch([[up1(st.kick), an(17), ink, 0, 19]], 10, 93, -.05, yel);
+    // the lead on yellow
+    const df = bc(14, 700), dl = flow(st.deck.split(' ').map(t => [t, 0]), df, 338).slice(0, 3);
+    box(0, 319, W, dl.length * 16.5 + 13, yel);
+    dl.forEach((l, k) => put(l, 12, 335.5 + k * 16.5, df, (t, _, x, y) => g.text(t, x, y, df, ink)));
+    let y = 319 + dl.length * 16.5 + 13;
+    // a strip of managers: those the upset hit (the captain's armband marked), else the best earners of the day
+    const hurt = st.fallen ? [...new Map(st.fallen.flatMap(x => x.owners).sort((a, b) => (a.role === 'c') - (b.role === 'c')).map(o => [o.id, o])).values()] : up ? up.owners : [];
+    const hit = hurt.length;
+    const cast = hit ? [...hurt].sort((a, b) => (b.role === 'c') - (a.role === 'c') || (b.role === 'v') - (a.role === 'v')).slice(0, 6).map(o => ({ u: userById(o.id), sub: o.role === 'c' ? 'KAPITAN' : o.role === 'v' ? 'VICE' : 'W SKŁADZIE', col: o.role === 'c' ? red : '#666', cap: o.role === 'c' }))
+      : D.rows.slice(0, 4).map(x => ({ u: x.s, sub: `${signed(x.p)} PKT`, col: x.p > 0 ? '#0a8a3c' : x.p < 0 ? red : '#666' }));
+    box(0, y, 84, 60, ink); (hit ? ['LISTA', 'POSZKODO-', 'WANYCH'] : ['KTO', 'ZAROBIŁ', 'NAJWIĘCEJ']).forEach((t, k) => g.text(t, 9, y + 21 + k * 14, an(13), yel));
+    cast.filter(c => c.u).forEach((c, k, all) => {
+      const cw2 = 276 / all.length, cx = 84 + cw2 * (k + .5);
+      ctx.beginPath(); ctx.arc(cx, y + 19, 14, 0, Math.PI * 2); ctx.fillStyle = '#eeeeee'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke();
+      drawAvatar(ctx, c.u.avatar, cx, y + 19, 18); ctx.textBaseline = 'alphabetic';
+      if (c.cap) { ctx.beginPath(); ctx.arc(cx + 13, y + 9, 7, 0, Math.PI * 2); ctx.fillStyle = red; ctx.fill(); g.text('C', cx + 13, y + 12.5, bc(10), '#fff', 'center'); }
+      g.text(g.cut(c.u.name, cw2 - 6, bc(12.5)), cx, y + 45, bc(12.5), ink, 'center'); g.text(c.sub, cx, y + 56, bc(9.5, 700), c.col, 'center', .4);
+    });
+    box(0, y + 60, W, 3, ink); y += 63;
     // two columns: the small news on the left (as many as fit, the most important first), the table on the right
-    const top = y + 18, cw = 152, bf = serif(10.5, 400);
-    ctx.fillStyle = ink; ctx.fillRect(179.5, top - 8, .8, 552 - top);
-    let ly = top;
-    const brief = (title, body) => { const n = wrapLines(body, bf, cw).length; if (ly + 12 + n * 12.5 > 556) return; g.text(title.toUpperCase(), 20, ly, g.ui(8.5, 800), red, 'left', 1); ly = g.para(body, 20, ly + 13, cw, 12.5, bf, ink) + 7; };
-    const rc = D.rc, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null;
-    if (up && lead && was && was.s.id !== lead.s.id) brief('Zmiana lidera', `${lead.s.name} wyprzedza ${was.s.name} i prowadzi z ${fmtPts(lead.cum)} pkt.`);
-    if (up && mvp) brief('MVP dnia', `${P(mvp.pid).name}${mvp.pid === up.by ? `, pogromca ${genitive(shortName(up.pid))}` : ''}: ${signed(mvp.pts)} pkt. ${mvp.users.length ? `Miał go ${mvp.users.map(nm).join(', ')}.` : 'Nikt go nie miał.'}`);
-    if (rc.flop) brief('Wtopa dnia', `${P(rc.flop.pid).name} kosztował ${nm(rc.flop.user)} ${signed(rc.flop.pts)} pkt.`);
-    if (rc.gem) brief('Perełka', `${P(rc.gem.pid).name} dał ${signed(rc.gem.pts)} pkt — miał go tylko ${nm(rc.gem.user)}.`);
-    if (rc.t180) brief('Król maksów', `${P(rc.t180.pid).name}: ${rc.t180.n} × 180.`);
-    if (rc.co170.length) brief('Wielka ryba', `Checkout 170: ${rc.co170.map(c => shortName(c.pid)).join(', ')}.`);
-    if (ly === top) brief('Z ligi', 'Dzień bez sensacji. Redakcja czeka na jutro.');
-    let ry = top;
-    g.text('TABELA PO DNIU', 192, ry, g.ui(9, 800), red, 'left', 1); ry += 16;
-    for (const r of D.table.slice(0, Math.floor((552 - ry) / 16))) {
-      g.text(`${r.r}.`, 202, ry, serif(11.5, 700), ink, 'right');
-      g.text(g.cut(r.s.name, 82, serif(11.5, r.s.id === S.me.id ? 700 : 400)), 207, ry, serif(11.5, r.s.id === S.me.id ? 700 : 400), ink);
-      g.text(r.move ? moveTxt(r.move) : '', 306, ry, g.ui(8.5, 800), r.move > 0 ? '#1f7a4a' : red, 'right');
-      g.text(fmtPts(r.cum), 340, ry, serif(11.5, 700), ink, 'right');
-      ry += 16;
+    const top = y + 17, cw = 160, bf = bc(12.5, 500), tf = an(14.5);
+    box(180, y, 1, 614 - y, ink);
+    let ly = top, shown = 0;
+    const brief = (title, body, mark = 0) => {
+      const tl = flow(up1(title).split(' ').map((t, k) => [k < mark ? t + '\u00a0' : t, k < mark]), tf, cw), bl = flow(body.split(' ').map(t => [t, 0]), bf, cw);
+      if (ly + tl.length * 15.5 - 2 + (bl.length - 1) * 13 > 608) return;
+      for (const l of tl) { put(l, 12, ly, tf, (t, m, x, yy, ww) => { if (m) box(x - 3, yy - 13, ww + 5, 16, red); g.text(t, x, yy, tf, m ? '#fff' : ink); }); ly += 15.5; }
+      ly -= 2; for (const l of bl) { put(l, 12, ly, bf, (t, _, x, yy) => g.text(t, x, yy, bf, ink)); ly += 13; }
+      ly += 8; shown++;
+    };
+    const lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null, pl = dayPoles(D), N = S.standings.length;
+    const climber = hurt.filter(o => o.role === 'c').map(o => D.table.find(x => x.s.id === o.id)).find(x => x && x.move > 0);
+    if (climber) brief(`Bezczelność! Stracił kapitana i awansował`, `${climber.s.name} jest już ${climber.r === 1 ? 'liderem' : `${climber.r}. w tabeli`}.${was && lead && climber.s.id === lead.s.id && was.s.id !== lead.s.id ? ` ${was.s.name} został z tyłu.` : ''} Tak się nie robi.`, 1);
+    else if ((up || st.fallen || st.polWin) && lead && was && was.s.id !== lead.s.id) brief('Przewrót w tabeli', `${lead.s.name} wyprzedza ${was.s.name} i prowadzi (${fmtPts(lead.cum)} pkt).`);
+    const also = st.fallen ? dayUpset(D) : null;
+    if (also) brief('Też odpadł', `${shortName(also.pid)} (nr ${P(also.pid).seed} turnieju) przegrywa ${also.score}. Przy naszych to drobiazg.`);
+    if (pl && !st.fallen && !st.polWin) brief(pl.title, pl.body);
+    if (rc.gem) brief('On jeden wiedział', `${shortName(rc.gem.pid)} (${signed(rc.gem.pts)}) siedział tylko u ${mgrName(rc.gem.user)}. Twierdzi, że to nie fart.`);
+    if (rc.flop) brief('Wtopa dnia', `${shortName(rc.flop.pid)} kosztował ${mgrName(rc.flop.user)} ${signed(rc.flop.pts)} pkt. Wstyd na całą ligę.`);
+    if (mvp && st.pid) brief(mvp.users.length ? 'Bohater dnia' : 'Kto to w ogóle jest?', `${P(mvp.pid).name}: ${signed(mvp.pts)} pkt. ${mvp.users.length ? `Miał go ${mvp.users.map(mgrName).join(', ')}.` : 'Nie miał go nikt. Redakcja też go nie znała.'}`);
+    for (const c of rc.co170) {
+      const lack = S.standings.filter(s => !(c.users || []).includes(s.id));
+      brief(`170! Wielka ryba`, `${shortName(c.pid)} zamyka 170. ${!c.users?.length ? 'Nie miał go nikt.' : lack.length === 1 ? `Miał go każdy. Każdy oprócz ${lack[0].name}.` : `Cieszy się ${c.users.length} z ${N}.`}`);
     }
+    if (rc.t180) brief('Król maksów', `${shortName(rc.t180.pid)}: ${rc.t180.n} razy 180. ${dayPick(D, ['Prawie jak Ratajski na treningu.', 'Sędzia ochrypł.', 'Tarcza prosi o przerwę.'], 2)}`);
+    if (!shown) brief('Z ligi', 'Dzień bez sensacji. Redakcja czeka na jutro.');
+    let ry = top;
+    g.text('TABELA WSTYDU I CHWAŁY', 190, ry, an(g.fit('TABELA WSTYDU I CHWAŁY', 158, 14.5, an)), red); ry += 5;
+    ctx.save(); ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.setLineDash([1, 2]);
+    for (const r of D.table.slice(0, Math.floor((578 - ry) / 18))) {
+      ry += 18;
+      g.text(String(r.r), 190, ry - 4, an(13), red); g.text(fmtPts(r.cum), 348, ry - 4, bc(14), ink, 'right');
+      const pw = g.width(fmtPts(r.cum), bc(14)), mv = r.move ? `${r.move > 0 ? '▲' : '▼'}${Math.abs(r.move)}` : '';
+      if (mv) g.text(mv, 344 - pw, ry - 4.5, g.ui(8, 800), r.move > 0 ? '#0a8a3c' : red, 'right');
+      g.text(g.cut(r.s.name, 138 - pw - (mv ? 20 : 0), bc(14, 700)), 204, ry - 4, bc(14, 700), ink);
+      ctx.beginPath(); ctx.moveTo(190, ry + .5); ctx.lineTo(348, ry + .5); ctx.stroke();
+    }
+    ctx.restore();
+    if (ry < 584) g.para(dayPick(D, ['Pogoda na jutro: u góry ciasno, na dole przelotne opady punktów.', 'Horoskop: lider powinien dziś unikać patrzenia w tabelę.', 'Redakcja przypomina: kapitanów się nie zwraca.', 'Pogoda na jutro: front znad Walii, możliwe gradobicie maksów.'], 3), 190, ry + 15, 158, 11.5, bc(10.5, 600), '#444');
     // the numbers of the day along the bottom
-    rule(560, 2.5);
-    const nums = [[String(D.ms.length), plural(D.ms.length, 'mecz', 'mecze', 'meczów')], [String(D.n180), 'razy 180'], [String(D.co100), 'checkouty 100+'], [D.avg ? fmtPts(Math.round(D.avg.st.avg * 10) / 10) : '–', D.avg ? `śr. · ${shortName(D.avg.pid)}` : 'najlepsza śr.']];
-    nums.forEach(([v, l], k) => { const cx = 20 + 40 + k * 80; g.text(v, cx, 588, serif(20, 900), ink, 'center'); const fs = g.fit(l.toUpperCase(), 76, 7.5, z => g.ui(z, 700), .6, 6); g.text(l.toUpperCase(), cx, 601, g.ui(fs, 700), '#3a342a', 'center', .6); });
-    rule(610);
-    g.text('nierobie.pl/fantasy-dart', 180, 627, g.ui(9.5), '#5a5244', 'center', .6);
+    box(0, 614, W, 26, ink);
+    const club = S.matches.filter(m => m.done && S.timeline.days.slice(0, D.i + 1).some(d => d.ids.includes(m.id))).length;
+    const nums = [[D.ms.length, plural(D.ms.length, 'mecz', 'mecze', 'meczów')], [D.n180, plural(D.n180, 'maks', 'maksy', 'maksów')], [D.co100, 'razy 100+'], [club, 'w klubie']].map(([v, l]) => [String(v), up1(l)]);
+    const nw = ([v, l]) => g.width(v, an(15)) + 4 + g.width(l, bc(11, 700), .5), space = (W - nums.reduce((a, n) => a + nw(n), 0)) / (nums.length + 1);
+    let nx = space;
+    for (const n of nums) { g.text(n[0], nx, 632.5, an(15), yel); g.text(n[1], nx + g.width(n[0], an(15)) + 4, 632, bc(11, 700), '#fff', 'left', .5); nx += nw(n) + space; }
   },
 };
 
