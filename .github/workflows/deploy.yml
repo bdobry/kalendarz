@@ -66,6 +66,11 @@ jobs:
           STAMP="v$N · $(git rev-parse --short=7 HEAD) · $WHEN"
           sed -i "s|__FD_BUILD__|$STAMP|" dist/fantasy-dart/index.html
           grep -qF "$STAMP" dist/fantasy-dart/index.html
+          # the page's own number (it changes only with commits to Fantasy Dart) in the page and in a tiny file
+          # next to it: open apps read the file every few minutes and reload when the number is not theirs
+          sed -i "s|__FD_REV__|v$N|" dist/fantasy-dart/index.html
+          grep -qF "const PAGE_REV = 'v$N'" dist/fantasy-dart/index.html
+          printf '{"rev":"v%s"}\n' "$N" > dist/fantasy-dart/version.json
           echo "Fantasy Dart $STAMP"
       - name: Install test browser
         run: npx playwright install --with-deps chromium

@@ -5828,31 +5828,32 @@ setInterval(async () => {
 }, 30000);
 document.addEventListener('visibilitychange', () => { if (quiet()) load(); });
 
-// Auto-update: at most every 12 hours fetch this page and compare it with the version that was loaded; once a new one
-// is published, reload as soon as nothing unsaved would be lost (checked again on tab switches, no extra fetch).
-const PAGE_CHECK_EVERY = 12 * 3600e3;
-let pageSig = null, pageNew = false, pageCheckedAt = 0;
-async function pageSigNow() {
-  const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
-  let h = 0;
-  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
-  return h;
-}
+// Auto-update: every few minutes read the tiny version.json published next to this page (its number changes only with
+// commits to Fantasy Dart); when it is not this page's number, reload as soon as nothing unsaved would be lost
+// (checked again on tab switches, no extra fetch).
+const PAGE_REV = '__FD_REV__', PAGE_CHECK_EVERY = 5 * 60e3, PAGE_RETRY = 15 * 60e3;
+let pageNew = null, pageCheckedAt = Date.now();   // pageNew: the number to reload for
+const pageRevNow = async () => (await (await fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?v=' + Date.now(), { cache: 'no-store' })).json()).rev;
 const safeToReload = () => !ui.newCode && !ui.editProfile && !ui.loading
   && !(S && S.me && S.me.squad && ui.draft && draftDirty())
   && !Object.values(ui.cdraft).some(Boolean)
   && !document.querySelector('input:focus, textarea:focus')
+  && !kread && !share
   && (document.hidden || !ui.sheet || ['recap'].includes(ui.sheet.type));
 async function checkPage() {
+  if (PAGE_REV.startsWith('__')) return;   // a local copy has no number
   if (!pageNew && Date.now() - pageCheckedAt >= PAGE_CHECK_EVERY) {
     pageCheckedAt = Date.now();
-    try { const sig = await pageSigNow(); if (pageSig == null) pageSig = sig; else if (sig !== pageSig) pageNew = true; } catch {}
+    try { const rev = await pageRevNow(); if (rev && rev !== PAGE_REV) pageNew = rev; } catch {}
   }
-  if (pageNew && safeToReload()) location.reload();
+  if (!pageNew || !safeToReload()) return;
+  // a reload that still brought the old page (a cache on the way) is not tried again at once
+  const [forRev, at] = (sessionStorage.getItem('fd.reloadFor') || '|0').split('|');
+  if (forRev === pageNew && Date.now() - Number(at) < PAGE_RETRY) return;
+  sessionStorage.setItem('fd.reloadFor', `${pageNew}|${Date.now()}`);
+  location.reload();
 }
-// The first fetch only records the loaded version; the next real check is 12 h later.
-pageSigNow().then(sig => { pageSig = sig; pageCheckedAt = Date.now(); }).catch(() => {});
-setInterval(checkPage, 15 * 60e3);
+setInterval(checkPage, 60e3);
 document.addEventListener('visibilitychange', checkPage);
 // The transfer-window countdown on the start screen.
 setInterval(() => { if (S && S.me && ui.tab === 'home' && !ui.sheet && quiet()) render(); }, 60000);
