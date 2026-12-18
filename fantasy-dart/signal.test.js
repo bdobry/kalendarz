@@ -73,7 +73,7 @@ describe('signalCron', () => {
 
   it('fires once on a Flashscore signal, retries after 6 min while there is no result, stops when there is', async () => {
     const page = async () => fsPage([fsEvent()]);
-    const r = await run('2026-12-11T20:03:00Z', { flashscore: page });   // a minute divisible by 3 → Flashscore read
+    const r = await run('2026-12-11T20:03:00Z', { flashscore: page });
     expect(r.fresh).toEqual(['101:flashscore']);
     expect(fires).toHaveLength(1);
     expect(fires[0]).toMatch(/101: Luke Littler – Christian Kist/);
@@ -109,6 +109,13 @@ describe('signalCron', () => {
     await run('2026-12-11T20:03:00Z', { flashscore: async () => fsPage([fsEvent()]) });
     expect(fires).toHaveLength(0);
     expect(sig(101)).toMatchObject({ fires: 0 });
+  });
+
+  it('reads one of the three Flashscore pages each minute, in turn', async () => {
+    const seen = [];
+    for (const t of ['20:03', '20:04', '20:05', '20:06']) await run(`2026-12-11T${t}:00Z`, { flashscore: async url => { seen.push(url); return fsPage([]); } });
+    expect(new Set(seen.slice(0, 3)).size).toBe(3);
+    expect(seen[3]).toBe(seen[0]);
   });
 
   it('a failing source is skipped, the other still counts', async () => {

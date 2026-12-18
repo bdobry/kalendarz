@@ -3,8 +3,9 @@
 // waking up on a fixed schedule. The result itself is still read from Flashscore by that task; this only says when.
 //
 // Two sources, whichever is first:
-//   - Flashscore's public results page: its HTML carries the list of results (status, end time) for the first view.
-//     It is the very page the task reads, so a signal from it is never early. Cached by Flashscore for up to 5 min.
+//   - Flashscore's public results pages: their HTML carries the list of results (status, end time) for the first
+//     view. The same data the task reads, so a signal from it is never early. Each page is cached by Flashscore for
+//     5–7 min, so three of them (independent caches) are read in turn, one a minute.
 //   - Wikipedia's article (MediaWiki API): editors usually add the final score and both averages within a minute or
 //     two of the last dart, sometimes much later. Checked only when the article has a new revision.
 // State lives in settings rows "sig:*" (loadLeague skips them, they never move `rev`).
@@ -12,13 +13,15 @@ import data from './data.json';
 import { buildMatches, ROUNDS } from './scoring.js';
 
 export const FS_RESULTS = 'https://www.flashscore.com/darts/world/pdc-world-championship/results/';
+// Pages that carry the same results list, each behind its own cache (up to ~7 min old): one of them each minute, in
+// turn, so the freshest view comes sooner while each page is still read only every 3rd minute.
+export const FS_PAGES = [FS_RESULTS, 'https://www.flashscore.com/darts/world/pdc-world-championship/', 'https://www.flashscore.co.uk/darts/world/pdc-world-championship/results/'];
 export const WIKI_TITLE = '2027 PDC World Darts Championship';
 const WIKI_API = 'https://en.wikipedia.org/w/api.php';
 const WIKI_UA = 'fantasy-dart-league-signal/1.0 (private fantasy league; polls once a minute during play)';
 const FS_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const MIN = 60e3;
 const SINCE_START = 20 * MIN;    // no match is over within 20 minutes of its start
-const FS_EVERY = 3;              // Flashscore at most every 3rd minute (its page is cached for 5 anyway)
 const TZ = 'Europe/Warsaw';
 
 /** Minutes since midnight in Warsaw. */
@@ -233,12 +236,11 @@ export async function signalCron(env, now, deps = {}) {
     for (const f of w.found) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'wikipedia', null); }
   } catch (err) { console.error('signal wikipedia', err.message || err); }
 
-  if (Math.floor(now / MIN) % FS_EVERY === 0) {
-    try {
-      const html = await (deps.flashscore || (() => fetchText(FS_RESULTS, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' })))();
-      for (const f of parseFlashscore(html)) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'flashscore', f.end); }
-    } catch (err) { console.error('signal flashscore', err.message || err); }
-  }
+  const fsUrl = FS_PAGES[Math.floor(now / MIN) % FS_PAGES.length];
+  try {
+    const html = await (deps.flashscore || (url => fetchText(url, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' })))(fsUrl);
+    for (const f of parseFlashscore(html)) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'flashscore', f.end); }
+  } catch (err) { console.error('signal flashscore', fsUrl, err.message || err); }
 
   for (const { m, src, end } of fresh) {
     const st = { at: new Date(now).toISOString(), src, end: end ? new Date(end).toISOString() : null, fires: 0, last: null };
