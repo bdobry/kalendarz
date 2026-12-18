@@ -66,9 +66,37 @@ function playerByName(raw) {
   const last = PLAYERS.filter(p => n.endsWith(' ' + p.last) || n === p.last);
   return last.length === 1 ? last[0].id : null;
 }
-const cellName = cell => cell.replace(/'''?/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, '')
-  .replace(/\d+(?:\.\d+)?/g, '').trim();
-const hasAverage = cell => /\d{2,3}\.\d{1,2}\s*$/.test(cell.replace(/'''?/g, '').trim());
+/**
+ * A player cell of a schedule row: { name, avg } (avg null until the match is over). Two ways editors write it:
+ * "'''[[Gemma Hayter (darts player)|Gemma Hayter]]''' 72.82" and "{{PDCFlag|Gemma Hayter|avg=72.82|flag=ENG}}".
+ */
+export function playerCell(cell) {
+  const tpl = cell.match(/\{\{\s*PDCFlag\s*\|([^}]*)\}\}/i);
+  if (tpl) {
+    const parts = tpl[1].split('|').map(x => x.trim());
+    const name = parts.find(x => !x.includes('=')) || '';
+    // Editors are not tidy ("avg=|93.05", "avg 87.22"): any 2–3 digit number with decimals after the name is the average.
+    const avg = parts.slice(parts.indexOf(name) + 1).join('|').match(/(?:^|[^\d.])(\d{2,3}\.\d{1,2})(?![\d.])/);
+    return { name: name.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1'), avg: avg ? Number(avg[1]) : null };
+  }
+  const plain = cell.replace(/'''?/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, '').trim();
+  const avg = plain.match(/(\d{2,3}\.\d{1,2})\s*$/);
+  return { name: plain.replace(/\d+(?:\.\d+)?/g, '').trim(), avg: avg ? Number(avg[1]) : null };
+}
+
+/** A table row split at "||", but not inside {{templates}} (editors write "{{PDCFlag|Kim Huybrechts||avg=86.93}}"). */
+function splitCells(row) {
+  const cells = [];
+  let depth = 0, cur = '';
+  for (let i = 0; i < row.length; i++) {
+    if (row.startsWith('{{', i)) { depth++; cur += '{{'; i++; continue; }
+    if (row.startsWith('}}', i) && depth) { depth--; cur += '}}'; i++; continue; }
+    if (!depth && row.startsWith('||', i)) { cells.push(cur); cur = ''; i++; continue; }
+    cur += row[i];
+  }
+  cells.push(cur);
+  return cells;
+}
 
 /**
  * Matches the article shows as finished: [{ p1, p2, s1, s2 }] for each schedule row whose score cell has a side
@@ -79,13 +107,13 @@ export function parseWikipedia(wikitext, target = () => null) {
   const out = [];
   for (const line of wikitext.split('\n')) {
     if (!/^\|\s*'''\d+'''\s*\|\|/.test(line)) continue;
-    const cells = line.replace(/^\|/, '').split('||');
+    const cells = splitCells(line.replace(/^\|/, ''));
     const si = cells.findIndex(c => /\{\{\s*dart score\s*\|/i.test(c));
     if (si < 2 || si + 1 >= cells.length) continue;
     const m = cells[si].match(/dart score\s*\|\s*(\d+)\s*\|\s*(\d+)/i);
-    const [p1c, p2c] = [cells[si - 1], cells[si + 1]];
-    if (!m || !hasAverage(p1c) || !hasAverage(p2c)) continue;
-    const p1 = playerByName(cellName(p1c)), p2 = playerByName(cellName(p2c));
+    const [c1, c2] = [playerCell(cells[si - 1]), playerCell(cells[si + 1])];
+    if (!m || c1.avg == null || c2.avg == null) continue;
+    const p1 = playerByName(c1.name), p2 = playerByName(c2.name);
     if (!p1 || !p2) continue;
     const s1 = Number(m[1]), s2 = Number(m[2]), t = target(p1, p2);
     if (t && Math.max(s1, s2) === t && Math.min(s1, s2) < t) out.push({ p1, p2, s1, s2 });

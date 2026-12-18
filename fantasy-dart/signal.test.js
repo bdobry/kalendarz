@@ -27,6 +27,13 @@ describe('parseWikipedia', () => {
     const text = wikiRow(3, "'''[[Luke Littler]]''' 105.31", '3|0', '[[Christian Kist (darts player)|Christian Kist]] 88.40');
     expect(parseWikipedia(text, three)).toEqual([{ p1: 'luke-littler', p2: 'christian-kist', s1: 3, s2: 0 }]);
   });
+  it('reads the {{PDCFlag}} way of writing a player too', () => {
+    const text = wikiRow(3, '{{PDCFlag|Luke Littler|avg=105.31|flag=ENG}}', '3|0', '{{PDCFlag|Christian Kist|avg=88.4|b=1}}');
+    expect(parseWikipedia(text, three)).toEqual([{ p1: 'luke-littler', p2: 'christian-kist', s1: 3, s2: 0 }]);
+    expect(parseWikipedia(wikiRow(3, '{{PDCFlag|Luke Littler|avg=}}', '3|0', '{{PDCFlag|Christian Kist|avg=}}'), three)).toEqual([]);
+    const messy = wikiRow(3, '{{PDCFlag|Luke Littler||avg 101.5|b=1}}', '3|0', '{{PDCFlag|Christian Kist |avg=|93.05}}');
+    expect(parseWikipedia(messy, three)).toHaveLength(1);
+  });
   it('ignores a match in progress (no averages yet, or nobody at the target)', () => {
     expect(parseWikipedia(wikiRow(3, '[[Luke Littler]]', '2|0', '[[Christian Kist]]'), three)).toEqual([]);
     expect(parseWikipedia(wikiRow(3, '[[Luke Littler]] 101.00', '2|1', '[[Christian Kist]] 90.00'), three)).toEqual([]);
