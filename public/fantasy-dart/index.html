@@ -4608,7 +4608,9 @@ const edOf = D => S.editorial?.[D.rc.key] || null;
 // ---------- Special editions of the Kurier ----------
 // Whole front pages of their own, each at most once in the tournament. Three fire by themselves when their moment comes
 // (the last Pole out in the 1st or 2nd round, or later: then with thanks; a Pole beating a German; the first Polish win), one when the night editor
-// asks for it (S.editorial[day].special = { kind: 'tarcza', pid }); 'none' keeps a day plain.
+// asks for it (S.editorial[day].special = { kind: 'tarcza', pid }); 'none' keeps a day plain. Three more fire by themselves and
+// come first: the last issue on the day of the final (the league's winner), a nine-darter, and the end of the world: the darter
+// most of the league had, half of it as the captain, going out.
 const SPECIAL_FROM = '2026-12-18';   // the days before stay as they were printed
 const polOf = pid => P(pid)?.country === 'POL';
 const winSide = m => (m.s1 > m.s2 ? 'p1' : 'p2');
@@ -4629,7 +4631,12 @@ function specialsAll() {
       if (sp) sp.text = ed.text;
     } else if (!ed && rc.over && rc.key >= SPECIAL_FROM) {
       const allOut = poles.length && poles.every(p => outOn[p.id] != null && outOn[p.id] <= i), last = ms.find(lose), w = ms.filter(win);
-      if (allOut && last && last.round <= 2 && !used.has('hanba')) sp = { kind: 'hanba', m: last };
+      const fin = ms.find(m => m.round === 7), N = S.standings.length;
+      const doom = ms.find(m => { const o = m.owners?.[loserSide(m)] || []; return o.length >= N * 2 / 3 && o.filter(x => x.role === 'c').length >= N / 2; });
+      if (fin && !used.has('mistrz')) sp = { kind: 'mistrz', m: fin };
+      else if (rc.nine.length && !used.has('nine')) sp = { kind: 'nine', pid: rc.nine[0].pid, m: ms.find(m => m.p1 === rc.nine[0].pid || m.p2 === rc.nine[0].pid) };
+      else if (doom && !used.has('koniec')) sp = { kind: 'koniec', m: doom };
+      else if (allOut && last && last.round <= 2 && !used.has('hanba')) sp = { kind: 'hanba', m: last };
       else if (allOut && last && last.round >= 3 && !used.has('dziekujemy')) sp = { kind: 'dziekujemy', m: last };
       else if (!used.has('kaput') && ms.some(kaput)) sp = pick('kaput', kaput);
       else if (!used.has('final') && w.length && w[w.length - 1].round <= 5) sp = { kind: 'final', m: w[w.length - 1] };
@@ -4645,6 +4652,9 @@ const winScore = m => `${Math.max(m.s1, m.s2)}:${Math.min(m.s1, m.s2)}`;
 /** What the cards and the chat say about a special front page. */
 function specialStory(sp) {
   const m = sp.m;
+  if (sp.kind === 'mistrz') return { kick: 'Wydanie ostatnie', head: `${[...S.standings].sort((a, b) => a.rank - b.rank)[0].name} mistrzem ligi`, hi: 'mistrzem ligi' };
+  if (sp.kind === 'nine') return { kick: 'Dziewięć lotek!', head: `Dziewiątka! ${surname(sp.pid)} zrobił to`, hi: 'zrobił to' };
+  if (sp.kind === 'koniec') return { kick: 'Wydanie nadzwyczajne', head: `Koniec świata: ${surname(m[loserSide(m)])} odpada`, hi: `${surname(m[loserSide(m)])} odpada` };
   if (sp.kind === 'hanba') return { kick: 'Wydanie specjalne', head: 'Wstyd, żenada, hańba. Nie wracajcie do domu', hi: 'Nie wracajcie do domu' };
   if (sp.kind === 'final') return { kick: 'Historyczny dzień!', head: `${surname(m[winSide(m)])} w finale mistrzostw świata!*`, hi: 'mistrzostw świata!*' };
   if (sp.kind === 'dziekujemy') return { kick: 'Wydanie pożegnalne', head: `${surname(m[loserSide(m)])} odpada. Dziękujemy!`, hi: 'Dziękujemy!' };
@@ -4679,6 +4689,13 @@ function dayStoryAuto(D) {
     return { kick: 'Żałoba narodowa!', fallen, pid: fallen[0].pid, hi, head: `${fallen.map(x => shortName(x.pid)).join(' i ')} ${many ? 'odpadają' : 'odpada'}. ${hi}`,
       deck: `${many ? 'Główni faworyci żegnają się' : 'Główny faworyt żegna się'} z turniejem (${fallen.map(x => x.score).join(' i ')}). Ally Pally w ciszy, organizatorzy rozważają odwołanie imprezy.${n ? ` W żałobie ${n} z ${N} managerów.` : ''}` };
   }
+  // a Pole knocking out one of the top eight: Poland against the world, one nil
+  const giant = D.ms.filter(m => pol(m[winSide(m)]) && P(m[loserSide(m)])?.seed <= 8).map(m => ({ m, pid: m[winSide(m)], by: m[loserSide(m)], own: m.owners?.[loserSide(m)] || [] }))[0];
+  if (giant) {
+    const hi = 'do domu', n = giant.own.length;
+    return { kick: 'Polska – Świat 1:0', polWin: true, pid: giant.pid, hi, head: `${shortName(giant.pid)} odsyła ${genitive(shortName(giant.by))} ${hi}`,
+      deck: `Były faworyt (nr ${P(giant.by).seed} turnieju) pakuje walizki po ${scoreOf(giant.m, loserSide(giant.m))}. Eksperci, którzy typowali inaczej, proszeni są o zwrot dyplomów.${n ? ` Rachunek płaci ${n} z ${N} managerów.` : ''}` };
+  }
   const up = dayUpset(D);
   if (up) {
     const who = shortName(up.pid), n = up.owners.length, hi = up.club.length ? up.club.map(id => genitive(shortName(id))).join(' i ') : 'za burtą';
@@ -4706,8 +4723,43 @@ function dayStoryAuto(D) {
   const hi = 'nie ugrał';
   return { kick: 'Nuda!', head: `Nikt nic ${hi}`, hi, deck: 'Zero punktów w całej lidze. Redakcja żąda zwrotu za prąd.' };
 }
-/** The Kurier is longer by the editor's section when there is one. */
-const dayHeight = (D, what) => (what === 'news' && !specialOf(D) && edOf(D)?.smak ? 735 : 640);
+/** Who was out of the tournament after day i. */
+const goneBy = i => { const ids = new Set(S.timeline.days.slice(0, i + 1).flatMap(d => d.ids)); return new Set(S.matches.filter(m => m.done && ids.has(m.id)).map(m => m[loserSide(m)])); };
+/** The first manager left with three darters or fewer, and the day it happened (once in the tournament). */
+let bankMemo = null;
+function bankrupt() {
+  if (bankMemo && bankMemo.r === S.recaps) return bankMemo.b;
+  let b = null;
+  for (let i = 0; i < S.recaps.length && !b; i++) {
+    if (S.recaps[i].key < SPECIAL_FROM) continue;
+    const gone = goneBy(i);
+    const x = S.standings.filter(u => u.squad?.picks?.length).map(u => ({ u, n: u.squad.picks.length, alive: u.squad.picks.filter(id => !gone.has(id)).length })).filter(x => x.alive <= 3).sort((a, c) => a.alive - c.alive)[0];
+    if (x) b = { day: i, ...x };
+  }
+  bankMemo = { r: S.recaps, b };
+  return b;
+}
+/** The extra section of a day's front page, when the day has something for one (the night editor's own section comes first):
+ *  an obituary for a darter most of the league had, the first bankrupt manager, presents before Christmas, resolutions on
+ *  New Year's Day, else the duel of the day: a match with different managers on its two sides. */
+function daySection(D) {
+  const key = D.rc.key, N = S.standings.length;
+  if (key < SPECIAL_FROM) return null;
+  const dead = D.ms.map(m => { const l = loserSide(m); return { m, pid: m[l], by: m[winSide(m)], own: m.owners?.[l] || [], both: (m.owners?.[l] || []).filter(o => (m.owners?.[winSide(m)] || []).some(w => w.id === o.id)) }; })
+    .filter(x => x.own.length >= Math.max(3, Math.ceil(N * 2 / 3))).sort((a, b) => b.own.length - a.own.length)[0];
+  if (dead) return { kind: 'klepsydra', ...dead };
+  const b = bankrupt();
+  if (b && b.day === D.i) return { kind: 'bankrut', ...b };
+  const dayOf = m => (m.planned || m.start || '').slice(0, 10);
+  if (key >= '2026-12-20' && key <= '2026-12-23' && !S.matches.some(m => dayOf(m) > key && dayOf(m) <= '2026-12-24')) return { kind: 'choinka' };
+  if (key >= '2027-01-01' && D.i > 0 && S.recaps[D.i - 1].key < '2027-01-01') return { kind: 'nowyrok' };
+  const duel = D.ms.map(m => { const o1 = m.owners?.p1 || [], o2 = m.owners?.p2 || []; return { m, A: o1.filter(o => !o2.some(x => x.id === o.id)), B: o2.filter(o => !o1.some(x => x.id === o.id)) }; })
+    .filter(x => x.A.length && x.B.length && x.m.pts)
+    .sort((a, b) => [...b.A, ...b.B].some(o => o.role === 'c') - [...a.A, ...a.B].some(o => o.role === 'c') || Math.min(b.A.length, b.B.length) - Math.min(a.A.length, a.B.length) || b.A.length + b.B.length - a.A.length - a.B.length)[0];
+  return duel ? { kind: 'duel', ...duel } : null;
+}
+/** The Kurier is longer by a section when there is one: the editor's, or the day's own. */
+const dayHeight = (D, what) => (what === 'news' && !specialOf(D) && (edOf(D)?.smak || daySection(D)) ? 735 : 640);
 /** The Kurier is printed on a white sheet: a thin margin all around the page. */
 const KPAD = 8;
 const dayDims = (D, what) => (what === 'news' ? [360 + 2 * KPAD, dayHeight(D, what) + 2 * KPAD] : [360, 640]);
@@ -4716,7 +4768,7 @@ async function dayCanvas(i, what, scale = 3) {
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
   if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
-  if (what === 'news') { const up = dayUpset(D), sp = specialOf(D); for (const pid of [...(sp ? [sp.pid, sp.m?.p1, sp.m?.p2].filter(Boolean) : []), ...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
+  if (what === 'news') { const up = dayUpset(D), sp = specialOf(D); for (const pid of [...(sp ? [sp.pid, sp.m?.p1, sp.m?.p2].filter(Boolean) : []), ...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(daySection(D)?.pid ? [daySection(D).pid] : []), ...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`, ...(what === 'news' ? ['400 40px Anton', `500 12px 'Barlow Condensed'`, `600 12px 'Barlow Condensed'`] : [])].map(f => document.fonts.load(f, 'AaĄąŁłŻż').catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
   const [cw, ch] = dayDims(D, what), cv = document.createElement('canvas'); cv.width = cw * scale; cv.height = ch * scale;
@@ -4975,6 +5027,88 @@ const DAY_DRAW = {
         return strip([[String(wins), plural(wins, 'WYGRANY MECZ', 'WYGRANE MECZE', 'WYGRANYCH MECZÓW')], [String(maxy), 'MAKSÓW'], ['1.', 'MIEJSCE W SERCACH']]);
       }
 
+      /** A word as wide as the page, in a row of the given height. */
+      const spread = (t, top, rowH, col, maxSx = 1.8) => {
+        ctx.font = an(100); const mt = ctx.measureText(t), asc = mt.actualBoundingBoxAscent, desc = Math.max(0, mt.actualBoundingBoxDescent);
+        let size = rowH * 100 / (asc + desc), sx = 336 / g.width(t, an(size));
+        if (sx < 1) { size *= sx; sx = 1; }
+        ctx.save(); ctx.translate(12, top + asc * size / 100); ctx.scale(Math.min(sx, maxSx), 1); g.text(t, 0, 0, an(size), col); ctx.restore();
+        return top + (asc + desc) * size / 100;
+      };
+      const face = (u, cx, cy, r, ring = ink, lw = 2) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = ring; ctx.lineWidth = lw; ctx.stroke(); drawAvatar(ctx, u.avatar, cx, cy, r * 1.25); ctx.textBaseline = 'alphabetic'; };
+
+      if (sp.kind === 'koniec') {
+        // the end of the world: the darter nearly everyone had, half the league as the captain, is out
+        const l = loserSide(m), pid = m[l], by = m[winSide(m)], N = S.standings.length, gone = goneBy(D.i);
+        const own = [...(m.owners?.[l] || [])].sort((a2, b2) => (b2.role === 'c') - (a2.role === 'c') || (b2.role === 'v') - (a2.role === 'v'));
+        box(0, 0, W, H, '#0b0b0b'); photo(pid, 0, 61, W, 250, false, gray);
+        const fade = ctx.createLinearGradient(0, 170, 0, 311); fade.addColorStop(0, 'rgba(11,11,11,0)'); fade.addColorStop(1, '#0b0b0b'); ctx.fillStyle = fade; ctx.fillRect(0, 170, W, 142);
+        mast('Wydanie nadzwyczajne');
+        let y = spread('KONIEC', 232, 74, '#fff'); box(12, y + 5, 336, 2, red); y = spread('ŚWIATA', y + 12, 86, '#fff');
+        const line = up1(`${P(pid).name} odpada: ${l === 'p1' ? `${m.s1}:${m.s2}` : `${m.s2}:${m.s1}`} z ${surname(by)}`);
+        y += 27; g.text(line, 12, y, an(g.fit(line, 336, 21, an)), orange);
+        y += 10; box(12, y, 336, 1, 'rgba(255,255,255,.25)'); y += 8;
+        const rows = Math.ceil(Math.min(own.length, 6) / 2);
+        own.slice(0, 6).forEach((o, k) => {
+          const u = userById(o.id); if (!u) return;
+          const x = 12 + (k % 2) * 172, yy = y + Math.floor(k / 2) * 30;
+          face(u, x + 12, yy + 13, 11, o.role === 'c' ? red : '#fff');
+          g.text(g.cut(u.name, 134, bc(13.5, 800)), x + 30, yy + 12, bc(13.5, 800), '#fff');
+          g.text(`${o.role === 'c' ? 'KAPITAN' : o.role === 'v' ? 'WICEKAPITAN' : 'W SKŁADZIE'}${u.champ === pid ? ' · TYP NA MISTRZA' : ''}`, x + 30, yy + 23.5, bc(9.5, 700), o.role === 'c' ? orange : 'rgba(255,255,255,.6)', 'left', .4);
+        });
+        y += rows * 30 + 6;
+        const safe = S.standings.filter(u => !own.some(o => o.id === u.id));
+        if (safe.length && safe.length <= 2 && y + 44 <= H - 30) {
+          box(12, y, 336, 42, yel);
+          safe.forEach((u, k) => face(u, 36 + k * 26, y + 21, 15));
+          const tx = 60 + (safe.length - 1) * 26;
+          g.text(safe.length === 1 ? 'JEDYNY, KTÓRY DZIŚ ŚPI SPOKOJNIE' : 'ONI DZIŚ ŚPIĄ SPOKOJNIE', tx, y + 17, bc(10.5, 800), ink, 'left', .6);
+          g.text(g.cut(up1(safe.map(u => u.name).join(' i ')), 348 - tx - 8, an(17)), tx, y + 35, an(17), ink);
+        }
+        const alive = S.standings.filter(u => u.champ && !gone.has(u.champ)).length;
+        return strip([[String(own.filter(o => o.role === 'c').length), 'KAPITANÓW MNIEJ'], [String(own.length), `Z ${N} W ŻAŁOBIE`], [String(alive), plural(alive, 'ŻYWY TYP NA MISTRZA', 'ŻYWE TYPY NA MISTRZA', 'ŻYWYCH TYPÓW NA MISTRZA')]]);
+      }
+
+      if (sp.kind === 'nine') {
+        // the gold issue: a leg in nine darts
+        const pid = sp.pid, other = m && (m.p1 === pid ? m.p2 : m.p1), users = (rc.nine.find(n => n.pid === pid)?.users || []).map(mgrName), pts = S.points?.nine ?? 15;
+        box(0, 0, W, H, yel); photo(pid, 0, 61, W, 292); mast('Wydanie złote');
+        box(0, 338, W, 84, ink); spread('DZIEWIĄTKA!', 348, 64, yel);
+        const sub = 'LEG IDEALNY: 9 LOTEK, 501 PUNKTÓW'; g.text(sub, 12, 446, an(g.fit(sub, 336, 21, an)), ink);
+        [['180', 'T20 · T20 · T20'], ['180', 'T20 · T20 · T20'], ['141', 'T20 · T19 · D12']].forEach(([v, lab], k) => {
+          const x = 12 + k * 116;
+          box(x, 458, 104, 58, ink); g.text(v, x + 52, 493, an(30), yel, 'center'); g.text(lab, x + 52, 509, bc(10, 800), '#fff', 'center', .5);
+          if (k) g.text('+', x - 6, 493, an(18), ink, 'center');
+        });
+        text(sp.text || `${P(pid).name} zamyka lega w dziewięciu lotkach${other ? ` w meczu z ${genitive(P(other).name)}` : ''}. Lepiej się nie da, redakcja sprawdzała. ${users.length ? `${pts} pkt ${users.length > 1 ? 'zgarniają' : 'zgarnia'}: ${users.join(', ')}.` : 'Nie miał go nikt w lidze. Redakcja też nie.'}`, bc(15, 700), 12, 540, 336, 18, ink, 4);
+        return strip([['9', 'LOTEK'], [String(pts), 'PKT ZA LEGA'], [String(users.length), plural(users.length, 'SZCZĘŚLIWIEC', 'SZCZĘŚLIWCÓW', 'SZCZĘŚLIWCÓW')]]);
+      }
+
+      if (sp.kind === 'mistrz') {
+        // the last issue: the winner of the league under a crown, the final table as the payroll
+        const tab = [...S.standings].sort((a2, b2) => a2.rank - b2.rank), ch = tab[0], champ = m[winSide(m)], typed = S.standings.filter(u => u.champ === champ).map(u => u.name);
+        box(0, 0, W, H, red);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 61, W, 262); ctx.clip(); ctx.translate(180, 172); ctx.fillStyle = 'rgba(255,225,0,.2)';
+        for (let k = 0; k < 12; k++) { const a2 = k * Math.PI / 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a2) * 320, Math.sin(a2) * 320); ctx.lineTo(Math.cos(a2 + Math.PI / 12) * 320, Math.sin(a2 + Math.PI / 12) * 320); ctx.closePath(); ctx.fill(); }
+        ctx.restore(); mast('Wydanie ostatnie');
+        face(ch, 180, 178, 58, ink, 4);
+        ctx.beginPath(); [[142, 126], [134, 84], [159, 104], [180, 74], [201, 104], [226, 84], [218, 126]].forEach(([x, yy], k) => ctx[k ? 'lineTo' : 'moveTo'](x, yy)); ctx.closePath(); ctx.fillStyle = yel; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+        let y = big(up1(ch.name), 180, 250, 336, 50, '#fff', 'center') + 24;
+        g.text(`MISTRZ LIGI · ${fmtPts(ch.total)} PKT`, 180, y, an(20), yel, 'center');
+        const rowsN = Math.min(tab.length, 7), RH = rowsN > 6 ? 27 : 31, ph = 30 + rowsN * RH; y += 14;
+        box(12, y, 336, ph, '#fff'); g.text('LISTA PŁAC', 22, y + 19, an(13), red); g.text('KOŃCOWA TABELA LIGI', 338, y + 18, bc(9, 700), '#777', 'right', .6);
+        tab.slice(0, rowsN).forEach((u, k) => {
+          const yy = y + 28 + k * RH, lastOne = k === tab.length - 1 && k > 0;
+          box(22, yy, 316, 1, 'rgba(0,0,0,.12)');
+          g.text(String(u.rank), 24, yy + RH / 2 + 5.5, an(14), red); face(u, 54, yy + RH / 2 + .5, 10, ink, 1.5);
+          g.text(g.cut(u.name, 190, bc(15, 700)), 72, yy + RH / 2 + (lastOne ? .5 : 5.5), bc(15, 700), k ? ink : red);
+          if (lastOne) g.text('REDAKCJA DZIĘKUJE ZA UDZIAŁ', 72, yy + RH / 2 + 10.5, bc(8.5, 700), '#888', 'left', .5);
+          g.text(fmtPts(u.total), 338, yy + RH / 2 + 5.5, bc(15, 800), ink, 'right');
+        });
+        text(sp.text || `Mistrzem świata został ${P(champ).name} (${winScore(m)} z ${P(m[loserSide(m)]).name}). ${typed.length ? `Wiedzieli to od początku: ${typed.join(', ')}.` : 'W lidze nie wytypował tego nikt.'}`, bc(14.5, 700), 12, y + ph + 21, 336, 17, '#fff', Math.max(1, Math.floor((H - 34 - (y + ph + 21)) / 17) + 1));
+        return strip([[String(S.recaps.length), 'WYDAŃ KURIERA'], [String(S.matches.filter(x => x.done).length), 'MECZÓW'], ['0', 'ZWROTÓW ZA KAPITANÓW']]);
+      }
+
       if (sp.kind === 'tarcza') {
         // after the cut-out dartboard of 1998: the villain as the bull
         const pid = sp.pid, cx = 180, cy = 292, R = 1.12;
@@ -5112,6 +5246,64 @@ const DAY_DRAW = {
       for (const l of ql.slice(0, 2)) { put(l, qx, qy, an(qs), (t, _, xx, yy) => g.text(t, xx, yy, an(qs), ink)); qy += qs * 1.06; }
       const bf2 = bc(11.5, 600);
       if (sm.body) for (const l of flow(sm.body.split(' ').map(t => [t, 0]), bf2, qw).slice(0, Math.max(1, Math.floor((sy + h - 4 - qy) / 12.5) + 1))) { put(l, qx, qy + 2, bf2, (t, _, xx, yy) => g.text(t, xx, yy, bf2, '#333')); qy += 12.5; }
+      box(0, sy + h, W, 3, ink); y = sy + h + 3;
+    } else if (daySection(D)) {
+      // the day's own section (see daySection)
+      const sec = daySection(D), sy = y, h = 92, N = S.standings.length;
+      const lines = (t, font, x, yy, maxW, lh, col, max) => { for (const l of flow(t.split(' ').map(w => [w, 0]), font, maxW).slice(0, max)) { put(l, x, yy, font, (w, _, xx, y2) => g.text(w, xx, y2, font, col)); yy += lh; } return yy; };
+      const face = (u, cx, cy, r, ring = ink) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.stroke(); drawAvatar(ctx, u.avatar, cx, cy, r * 1.25); ctx.textBaseline = 'alphabetic'; };
+      if (sec.kind === 'klepsydra') {
+        // an obituary, black-framed: the league mourns a darter most of it had
+        const dd = dayDate(rc.key), l = loserSide(sec.m), sc = l === 'p1' ? `${sec.m.s1}:${sec.m.s2}` : `${sec.m.s2}:${sec.m.s1}`;
+        box(0, sy, W, h, '#fff'); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(13.5, sy + 5.5, 333, 81); ctx.lineWidth = 1; ctx.strokeRect(17.5, sy + 9.5, 325, 73);
+        photo(sec.pid, 24, sy + 16, 44, 60, true, 'grayscale(1) contrast(1.15)');
+        ctx.save(); ctx.beginPath(); ctx.rect(24, sy + 16, 44, 60); ctx.clip(); ctx.translate(68, sy + 16); ctx.rotate(Math.PI / 4); box(-30, 6, 60, 7, ink); ctx.restore();
+        g.text('Z GŁĘBOKIM ŻALEM ZAWIADAMIAMY, ŻE Z TURNIEJU ODSZEDŁ', 78, sy + 22, bc(8.5, 700), '#444', 'left', .5);
+        g.text(g.cut(up1(P(sec.pid).name), 258, an(18)), 78, sy + 41, an(18), ink);
+        const names = sec.own.map(o => mgrName(o.id)), self = sec.both.length ? ` ${sec.both.map(o => mgrName(o.id)).join(' i ')} ${sec.both.length > 1 ? 'mieli' : 'miał'} też ${genitive(shortName(sec.by))}: sam${sec.both.length > 1 ? 'i sobie zgotowali' : ' sobie zgotował'} ten los.` : '';
+        lines(`${dd.getUTCDate()}.${dd.getUTCMonth() + 1}, po meczu z ${genitive(shortName(sec.by))} (${sc}). Pogrążeni w smutku: ${names.join(', ')}.${self}`, bc(11, 600), 78, sy + 53, 258, 11.5, '#222', 2 + !!self);
+      } else if (sec.kind === 'duel') {
+        // the duel of the day: the managers of one darter against the managers of the other, and what the match paid them
+        const m = sec.m, pa = m.pts.p1?.total ?? 0, pb = m.pts.p2?.total ?? 0, lost = pa === pb ? null : pa < pb ? sec.A : sec.B;
+        box(0, sy, W, h, '#fff');
+        box(12, sy + 9, g.width('POJEDYNEK DNIA', an(11.5)) + 10, 15, red); g.text('POJEDYNEK DNIA', 17, sy + 20.5, an(11.5), '#fff');
+        g.text(g.cut(lost ? `${lost.map(o => mgrName(o.id)).join(' i ')} ${lost.length > 1 ? 'stawiają' : 'stawia'} piwo` : 'Remis. Piwo każdy kupuje sobie sam', 210, bc(10.5, 700), .3), 348, sy + 20.5, bc(10.5, 700), '#555', 'right', .3);
+        const side = (own, pid, left) => {
+          const us = own.map(o => userById(o.id)).filter(Boolean), x0 = left ? 28 : 332, dir = left ? 1 : -1, al = left ? 'left' : 'right', tx = left ? 12 : 348;
+          us.slice(0, 3).forEach((u, k) => face(u, x0 + dir * k * 24, sy + 45, 14, own[k].role === 'c' ? red : ink));
+          if (us.length > 3) g.text(`+${us.length - 3}`, x0 + dir * 68, sy + 49, bc(12, 800), '#555', left ? 'left' : 'right');
+          g.text(g.cut(us.map(u => u.name).join(', '), 118, bc(12, 800)), tx, sy + 72, bc(12, 800), ink, al);
+          g.text(g.cut(shortName(pid), 118, bc(11, 600)), tx, sy + 84, bc(11, 600), '#555', al);
+        };
+        side(sec.A, m.p1, true); side(sec.B, m.p2, false);
+        const f = an(26), cw3 = g.width(':', f);
+        g.text(':', 180, sy + 54, f, ink, 'center'); g.text(signed(pa), 180 - cw3, sy + 56, f, pa >= pb ? red : '#888', 'right'); g.text(signed(pb), 180 + cw3, sy + 56, f, pb >= pa ? red : '#888', 'left');
+        g.text('PKT LIGI', 180, sy + 70, bc(9, 800), '#777', 'center', .8); g.text(`w setach ${m.s1}:${m.s2}`, 180, sy + 83, bc(10.5, 600), '#777', 'center');
+      } else if (sec.kind === 'bankrut') {
+        // the first manager with next to nobody left in the tournament
+        box(0, sy, W, h, '#fff3a0'); face(sec.u, 44, sy + 44, 26);
+        ctx.save(); ctx.translate(44, sy + 70); ctx.rotate(-.12); const sw = g.width('UPADŁOŚĆ', an(12)) + 10; ctx.strokeStyle = red; ctx.lineWidth = 2; box(-sw / 2, -11, sw, 16, '#fff'); ctx.strokeRect(-sw / 2, -11, sw, 16); g.text('UPADŁOŚĆ', 0, 1.5, an(12), red, 'center'); ctx.restore();
+        box(84, sy + 10, g.width('BANKRUT!', an(11.5)) + 10, 15, red); g.text('BANKRUT!', 89, sy + 21.5, an(11.5), '#fff');
+        g.text(g.cut(`${sec.u.name} ogłasza upadłość`, 264, an(16.5)), 84, sy + 45, an(16.5), ink);
+        lines(`W grze ${sec.alive === 1 ? 'został mu 1' : `zostało mu ${sec.alive}`} z ${sec.n} zawodników. Syndyk przejmuje skład, wierzyciele (reszta ligi) proszeni o cierpliwość. Licytacja kapitana odwołana z braku kapitana.`, bc(11.5, 600), 84, sy + 59, 264, 12.5, '#333', 3);
+      } else {
+        // presents before Christmas, resolutions on New Year's Day: the leader, the last one and whoever lost the captain
+        const xmas = sec.kind === 'choinka', gone = goneBy(D.i), tab = D.table, first = tab[0], last = tab[tab.length - 1];
+        const third = tab.find(x => x !== first && x !== last && gone.has(x.s.squad?.captain)) || tab[Math.floor(tab.length / 2)], lostCap = gone.has(third?.s.squad?.captain);
+        const gifts = xmas
+          ? [[first, 'Lornetka, żeby widzieć resztę ligi.'], [third, lostCap ? 'Nowy kapitan. Stary się zepsuł, paragonu brak.' : 'Skarpety. Jak co roku, jak miejsce w tabeli.'], [last, 'Rózga i mapa wyjścia z piwnicy.']]
+          : [[first, 'Nie oglądać się za siebie.'], [third, lostCap ? 'Wybierać kapitanów, którzy grają dłużej niż tydzień.' : 'Przestać mówić, że to pech.'], [last, 'W tym roku wreszcie kogoś wyprzedzić.']];
+        box(0, sy, W, h, xmas ? '#0f5c2e' : ink);
+        const lab = xmas ? 'POD CHOINKĘ' : 'POSTANOWIENIA NOWOROCZNE';
+        box(12, sy + 9, g.width(lab, an(11.5)) + 10, 15, xmas ? red : yel); g.text(lab, 17, sy + 20.5, an(11.5), xmas ? '#fff' : ink);
+        g.text(xmas ? 'REDAKCJA ROZDAJE PREZENTY. ZWROTÓW NIE PRZYJMUJEMY.' : 'REDAKCJA SPISAŁA JE ZA WAS. NIE MA ZA CO.', 348, sy + 20.5, bc(8.5, 700), 'rgba(255,255,255,.7)', 'right', .4);
+        gifts.filter(x => x[0] && x[0].s).forEach(([x, t], k) => {
+          const gx = 12 + k * 114;
+          face(x.s, gx + 13, sy + 43, 12, xmas ? yel : '#fff');
+          g.text(g.cut(x.s.name, 76, bc(12.5, 800)), gx + 31, sy + 41, bc(12.5, 800), '#fff'); g.text(`${x.r}. MIEJSCE`, gx + 31, sy + 52, bc(9, 700), yel, 'left', .4);
+          lines(t, bc(11, 600), gx, sy + 68, 106, 11.5, 'rgba(255,255,255,.92)', 2);
+        });
+      }
       box(0, sy + h, W, 3, ink); y = sy + h + 3;
     }
     // two columns: the small news on the left (as many as fit, the most important first), the table on the right
