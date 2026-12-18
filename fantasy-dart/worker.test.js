@@ -163,6 +163,34 @@ describe('results and corrections', () => {
     expect((await state()).standings.find(s => s.id === 2).name).toBe('Poprawiony');
   });
 
+  it('the night editor: POST /api/admin/editorial checks the words, stores them and puts them in the state', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const ed = { kick: 'Szok!', head: 'Jedna 180 wystarczyła na Claytona', hi: 'na Claytona', smak: { label: 'Złote dziecko', title: 'Wyczytał go w internecie', body: 'Miał go tylko jeden.', pid: 'luke-littler' }, briefs: [['Rekord', 'Dużo maksów.']], skip: ['t180'] };
+    expect((await call('/api/admin/editorial', { body: { day: '2026-12-15', ed } })).status).toBe(401);
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { ...ed, hi: 'Clayton' } } })).data.error).toMatch(/końcówką/);
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { ...ed, skip: ['x'] } } })).status).toBe(400);
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { head: 'x'.repeat(71) } } })).data.error).toMatch(/najwyżej 70/);
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { smak: { label: 'a', title: 'b', who: 999 } } } })).status).toBe(400);
+    const r0 = rev();
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed } })).data.ok).toBe(true);
+    expect(rev()).toBeGreaterThan(r0);   // open pages reload
+    expect((await state()).editorial).toEqual({ '2026-12-15': ed });
+    await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', delete: true } });
+    expect((await state()).editorial).toEqual({});
+  });
+
+  it('GET /api/admin/comments gives the night editor what was written between two moments', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    env.DB.sqlite.exec("INSERT INTO comments (match_id, user_id, text, created_at) VALUES (0, 1, 'wcześniej', '2026-12-15T07:58:00.000Z'), (0, 2, 'nowe', '2026-12-15T08:00:00.000Z')");
+    expect((await call('/api/admin/comments?from=2026-12-15T00:00:00Z')).status).toBe(401);
+    const r = await call('/api/admin/comments?from=2026-12-15T07:59:00Z&to=2026-12-15T08:01:00Z', { admin: true });
+    expect(r.data.comments.map(c => c.text)).toEqual(['nowe']);
+    expect(r.data.comments[0]).toMatchObject({ match: 0, at: '2026-12-15T08:00:00.000Z' });
+    expect(typeof r.data.comments[0].who).toBe('string');
+  });
+
   it('special cards: stored when earned; a correction leaves them unless pruned (dry run first)', async () => {
     at('2026-12-22T10:00:00Z');
     f.seed(env.DB, T('2026-12-21T00:00:00Z'));

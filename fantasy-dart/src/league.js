@@ -108,7 +108,48 @@ export function deriveLeague({ users, squads = [], results = [], settings = [], 
   return {
     cards, users: users.map(u => ({ id: u.id, name: u.name, avatar: u.avatar, last_seen: u.last_seen ?? null })), versions, matches, prevMatches, champ,
     lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), enteredAt, dayAt, commentCounts,
+    editorial: editorialOf(settings),
   };
+}
+
+/** The night editor's words for the Kurier's front pages, kept in settings as "ed:<day key>" → JSON (see cleanEditorial). */
+function editorialOf(settings) {
+  const out = {};
+  for (const r of settings) if (r.key.startsWith('ed:')) { try { out[r.key.slice(3)] = JSON.parse(r.value); } catch {} }
+  return out;
+}
+/** The automatic briefs of the Kurier's front page the editor may leave out (index.html, DAY_DRAW.news). */
+export const ED_SKIP = ['climber', 'lead', 'also', 'poles', 'gem', 'flop', 'mvp', 'co170', 't180', 'none'];
+/**
+ * What the night editor may put on a front page, checked and cut to what fits: { kick, head, hi, deck,
+ * smak: { label, title, body, src, who (a user id) | pid (a player id) }, briefs: [[title, body], …], skip: [keys] }.
+ * Every part is optional. Returns { ed } or { error }.
+ */
+export function cleanEditorial(e, users) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return { error: 'Pole "ed" musi być obiektem.' };
+  const str = (v, max, name) => { if (v == null || v === '') return undefined; if (typeof v !== 'string') throw new Error(`"${name}" musi być tekstem.`); const t = v.trim().replace(/\s+/g, ' '); if (t.length > max) throw new Error(`"${name}" ma ${t.length} znaków, najwyżej ${max}.`); return t; };
+  try {
+    const ed = { kick: str(e.kick, 28, 'kick'), head: str(e.head, 70, 'head'), hi: str(e.hi, 40, 'hi'), deck: str(e.deck, 170, 'deck') };
+    if (ed.hi && !(ed.head || '').toUpperCase().endsWith(ed.hi.toUpperCase())) throw new Error('"hi" musi być końcówką "head" (te słowa idą na żółto).');
+    if (e.smak) {
+      const s = e.smak, who = s.who == null ? undefined : Number(s.who), pid = s.pid == null ? undefined : String(s.pid);
+      if (who !== undefined && !users.some(u => u.id === who)) throw new Error('"smak.who": nie ma takiego gracza.');
+      if (pid !== undefined && !Object.hasOwn(playersById, pid)) throw new Error('"smak.pid": nie ma takiego zawodnika.');
+      ed.smak = { label: str(s.label, 22, 'smak.label'), title: str(s.title, 75, 'smak.title'), body: str(s.body, 120, 'smak.body'), src: str(s.src, 24, 'smak.src'), who, pid };
+      if (!ed.smak.label || !ed.smak.title) throw new Error('"smak" potrzebuje "label" i "title".');
+    }
+    if (e.briefs != null) {
+      if (!Array.isArray(e.briefs) || e.briefs.length > 3) throw new Error('"briefs": najwyżej 3 notki [tytuł, treść].');
+      ed.briefs = e.briefs.map((b, k) => { if (!Array.isArray(b) || b.length !== 2) throw new Error(`"briefs[${k}]" musi być parą [tytuł, treść].`); return [str(b[0], 34, `briefs[${k}][0]`), str(b[1], 130, `briefs[${k}][1]`)]; });
+      if (ed.briefs.some(b => !b[0] || !b[1])) throw new Error('Notka potrzebuje tytułu i treści.');
+    }
+    if (e.skip != null) {
+      if (!Array.isArray(e.skip) || e.skip.some(k => !ED_SKIP.includes(k))) throw new Error(`"skip" może mieć tylko: ${ED_SKIP.join(', ')}.`);
+      ed.skip = [...new Set(e.skip)];
+    }
+    const clean = JSON.parse(JSON.stringify(ed));
+    return Object.keys(clean).length ? { ed: clean } : { error: 'Pusta redakcja.' };
+  } catch (err) { return { error: err.message }; }
 }
 
 const plannedOf = league => m => league.planned[m.id] || PLANNED[m.id] || null;
@@ -251,6 +292,7 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
       series: (rd => Object.fromEntries(Object.entries(timeline.series).map(([id, s]) => [id, { pts: s.pts, cum: s.cum, rank: s.rank, rd: rd[id] || {} }])))(roundDays(timeline)),
     },
     recaps: recaps.map((r, i) => ({ ...r, over: over(i) })), badgeDefs: BADGES, badges,
+    editorial: league.editorial || {},
   };
   const { from, until } = epoch(league, timeline, now, maxAge);
   return {

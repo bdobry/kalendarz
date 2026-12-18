@@ -263,6 +263,7 @@
   .kc-row b { flex: none; font-variant-numeric: tabular-nums; }
   .kc-app .kc-more { color: rgba(255,255,255,.7); }
   .kread-pts .story-box, .kread-aw .story-box { background: #11161c; }
+  .kread .story-box { aspect-ratio: var(--kw) / var(--kh); height: min(100dvh, calc(100vw * var(--kh) / var(--kw))); }   /* the page as long as it is drawn */
   /* the Kurier on the whole screen: the page, and two round buttons in its corners */
   .kread .kread-bg { position: absolute; inset: 0; }
   .kread .story-box { background: #fff; border-radius: 0; }
@@ -462,6 +463,13 @@
   .lg-more { display: block; font-size: 12px; color: #a5a0c8; }
   .lg-head { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #a78bfa; margin-bottom: 7px; }
   .rcap { display: block; width: 100%; text-align: left; padding: 11px 12px 13px; }
+  /* the day's Kurier under its recap in the chat: one thin line in the tabloid's colours */
+  .rcap-wrap { display: block; }
+  .rcap-wrap > .rcap { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .rcap-k { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; text-align: left; background: #fff; color: #111; border-radius: 0 0 var(--radius, 14px) var(--radius, 14px); }
+  .rcap-k i { flex: none; font: 400 11px/1 Anton, 'Barlow Condensed', Impact, sans-serif; font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: #e2001a; padding: 4px 5px 3px; }
+  .rcap-k b { flex: 1; min-width: 0; font: 400 13px/1.15 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; }
+  .rcap-k span { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #e2001a; }
   .rcap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; }
   .rcap-head .more-link, .mc-head .more-link { font-size: 12.5px; color: var(--muted); }
   .rcap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -1547,7 +1555,8 @@ function renderKread() {
   if (!kread) { el.innerHTML = ''; return; }
   const k = dayThumbOf(kread.day, kread.what), src = kread.url || (typeof k.thumb === 'string' ? k.thumb : '');
   const a = { what: kread.what, key: S.recaps[kread.day].key }, alt = kread.what === 'news' ? kurierOf(kread.day).story.head : dayChatLabel(a);
-  el.innerHTML = `<div class="story kread kread-${kread.what}" role="dialog" aria-label="${dayChatLabel(a)}"><div class="kread-bg" data-act="kurier-close"></div>
+  const [kw, kh] = dayDims(dayModel(kread.day), kread.what);
+  el.innerHTML = `<div class="story kread kread-${kread.what}" style="--kw:${kw};--kh:${kh}" role="dialog" aria-label="${dayChatLabel(a)}"><div class="kread-bg" data-act="kurier-close"></div>
     <div class="story-box">${src ? `<img src="${src}" alt="${esc(alt)}">` : ''}</div>
     <button class="kread-btn x" data-act="kurier-close" aria-label="Zamknij">×</button>
     <button class="kread-btn" data-act="kurier-share" aria-label="Udostępnij" title="Udostępnij">${SHARE_SVG}</button></div>`;
@@ -2908,7 +2917,10 @@ const recapCardHtml = (i, bare) => {
   if (rc.gem) cols.push(['cyan', ICO.gem, 'Perełka', ua(rc.gem.user), uname(rc.gem.user), rc.gem.pts, `za: ${shortName(rc.gem.pid)}`]);
   if (rc.flop && cols.length < 3) cols.push(['red', ICO.flop, 'Wtopa', ua(rc.flop.user), uname(rc.flop.user), rc.flop.pts, shortName(rc.flop.pid)]);
   const grid = cols.map(([tone, ico, title, ph, name, pts, sub]) => `<span class="rcap-col aw-${tone}"><span class="rcap-ph">${ph}<span class="aw-ico">${ico}</span>${pchip(pts)}</span><span class="aw-t">${title}</span><b class="lg-name ellipsis">${esc(name)}</b><span class="hd-r ellipsis">${esc(sub)}</span></span>`).join('');
-  return `<button class="card rcap" data-act="recap" data-id="${i}"${bare ? ' style="padding-top:16px"' : ''}>${bare ? '' : `<span class="rcap-head"><span class="tiny">Dzień meczowy · ${dayLong(rc.key)}</span><span class="more-link">podsumowanie ›</span></span>`}${grid ? `<span class="rcap-grid">${grid}</span>` : ''}</button>`;
+  const card = `<button class="card rcap" data-act="recap" data-id="${i}"${bare ? ' style="padding-top:16px"' : ''}>${bare ? '' : `<span class="rcap-head"><span class="tiny">Dzień meczowy · ${dayLong(rc.key)}</span><span class="more-link">podsumowanie ›</span></span>`}${grid ? `<span class="rcap-grid">${grid}</span>` : ''}</button>`;
+  if (bare || !recapOver(i)) return card;   // the start screen has the Kurier as a section of its own
+  const st = kurierOf(i).story;
+  return `<div class="rcap-wrap">${card}<button class="rcap-k" data-act="kurier-open" data-id="${rc.key}" aria-label="Kurier Dartowy z ${kurierDate(rc.key)}: ${esc(st.head)}"><i>Kurier</i><b class="ellipsis">${esc(st.head)}</b><span>czytaj ›</span></button></div>`;
 };
 const windowEventHtml = w => `<div class="lg-card gold"><span class="lg-head">Okno transferowe</span><span class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</span></div>`;
 /** League messages, recent comments under matches and the day recaps, in time order; a run of league messages keeps the messenger grouping. */
@@ -4590,9 +4602,20 @@ function dayPoles(D) {
   if (!gone.length) return null;
   return { title: dayPick(D, ['Turniej bez gwiazd', 'Pusto bez naszych']), body: `Po odpadnięciu ${gone.slice(-2).map(id => genitive(shortName(id))).join(' i ')} gra się dalej, choć nikt nie wie po co.` };
 }
+/** The night editor's words for a day's front page (S.editorial, written by a scheduled job after the day's last result):
+ *  { kick, head, hi, deck, smak: { label, title, body, src, who | pid }, briefs: [[title, body]], skip: [brief keys] }. */
+const edOf = D => S.editorial?.[D.rc.key] || null;
+/** The day's front page: the automatic story, with whatever the night editor wrote over it. */
+function dayStory(D) {
+  const st = dayStoryAuto(D), ed = edOf(D);
+  if (!ed) return st;
+  for (const k of ['kick', 'head', 'hi', 'deck']) if (ed[k]) st[k] = ed[k];
+  if (ed.head && !ed.hi) st.hi = '';
+  return st;
+}
 /** The day's front page, the way a tabloid tells it: the biggest story of the day as the headline (`hi` is its end, set in
  *  yellow), with the shout above it and the lead below. */
-function dayStory(D) {
+function dayStoryAuto(D) {
   const rc = D.rc, mgr = rc.manager, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null, N = S.standings.length;
   const names = ids => ids.map(mgrName).join(' i ');
   if (rc.nine.length) {
@@ -4635,16 +4658,22 @@ function dayStory(D) {
   const hi = 'nie ugrał';
   return { kick: 'Nuda!', head: `Nikt nic ${hi}`, hi, deck: 'Zero punktów w całej lidze. Redakcja żąda zwrotu za prąd.' };
 }
+/** The Kurier is longer by the editor's section when there is one. */
+const dayHeight = (D, what) => (what === 'news' && edOf(D)?.smak ? 735 : 640);
+/** The Kurier is printed on a white sheet: a thin margin all around the page. */
+const KPAD = 8;
+const dayDims = (D, what) => (what === 'news' ? [360 + 2 * KPAD, dayHeight(D, what) + 2 * KPAD] : [360, 640]);
 async function dayCanvas(i, what, scale = 3) {
   const D = dayModel(i), want = new Map();
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
   if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
-  if (what === 'news') { const up = dayUpset(D); for (const pid of [...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
+  if (what === 'news') { const up = dayUpset(D); for (const pid of [...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`, ...(what === 'news' ? ['400 40px Anton', `500 12px 'Barlow Condensed'`, `600 12px 'Barlow Condensed'`] : [])].map(f => document.fonts.load(f, 'AaĄąŁłŻż').catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
-  const cv = document.createElement('canvas'); cv.width = 360 * scale; cv.height = 640 * scale;
+  const [cw, ch] = dayDims(D, what), cv = document.createElement('canvas'); cv.width = cw * scale; cv.height = ch * scale;
   const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
+  if (what === 'news') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch); ctx.translate(KPAD, KPAD); ctx.beginPath(); ctx.rect(0, 0, 360, ch - 2 * KPAD); ctx.clip(); }
   DAY_DRAW[what](wrapKit(ctx, WRAP_TONES[{ pts: 'gold', aw: 'cover', me: 'day', news: 'plain' }[what]]), D);
   return cv;
 }
@@ -4743,7 +4772,7 @@ const DAY_DRAW = {
     const { ctx } = g, W = 360, ink = '#111111', red = '#e2001a', yel = '#ffe100';
     const an = size => `400 ${size}px ${FONT_AN}`, bc = g.bc, up1 = t => t.toUpperCase();
     const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-    const st = dayStory(D), up = st.up, mvp = D.rc.mvp, rc = D.rc;
+    const st = dayStory(D), up = st.up, mvp = D.rc.mvp, rc = D.rc, ed = edOf(D), H = dayHeight(D, 'news'), skip = new Set(ed?.skip || []);
     /** Words (each with its own look) broken into lines no wider than maxW. */
     const flow = (words, font, maxW) => {
       const lines = [[]], sp = g.width(' ', font); let w = 0;
@@ -4767,20 +4796,20 @@ const DAY_DRAW = {
       let ty = 4; for (const [t, font, col, ls, lh] of lines) { ty += lh; g.text(t, align === 'right' ? -8 : 8, ty - lh * .18, font, col, align, ls || 0); }
       ctx.restore();
     };
-    box(0, 0, W, 640, '#fff');
+    box(0, 0, W, H, '#fff');
     // the strip over the masthead: the number, the date and the price
     box(0, 0, W, 17, ink);
     const date = up1(dayDate(rc.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
     const vat = '(W TYM VAT OD MAKSÓW)', vw = g.width(vat, bc(9.5, 700), .8), cena = 'CENA: 3 LOTKI', cnw = g.width(cena, bc(9.5, 700), .8);
-    g.text(vat, 350, 12, bc(9.5, 700), '#fff', 'right', .8); g.text(cena, 346 - vw, 12, bc(9.5, 700), yel, 'right', .8);
-    const left = `NR ${D.i + 1} · ${date}`; g.text(left, 10, 12, bc(g.fit(left, 326 - vw - cnw, 9.5, z => bc(z, 700), .8, 6.5), 700), '#fff', 'left', .8);
+    g.text(vat, 348, 12, bc(9.5, 700), '#fff', 'right', .8); g.text(cena, 344 - vw, 12, bc(9.5, 700), yel, 'right', .8);
+    const left = `NR ${D.i + 1} · ${date}`; g.text(left, 12, 12, bc(g.fit(left, 324 - vw - cnw, 9.5, z => bc(z, 700), .8, 6.5), 700), '#fff', 'left', .8);
     // the masthead: the title leaning forward, the motto and a star that shouts
     box(0, 17, W, 62, red);
     const ls = g.fit('KURIER DARTOWY', 262, 40, an);
     ctx.save(); ctx.translate(12, 61); ctx.transform(1, 0, -.14, 1, 0, 0);
     for (const [dx, a] of [[2, 'rgba(0,0,0,.35)'], [0, null]]) { g.text('KURIER', dx, dx, an(ls), a || '#fff'); g.text('DARTOWY', dx + g.width('KURIER ', an(ls)), dx, an(ls), a || yel); }
     ctx.restore();
-    g.text('PISZEMY, JAK BYŁO. MNIEJ WIĘCEJ.', 14, 74, bc(8.5, 700), 'rgba(255,255,255,.92)', 'left', .5);
+    g.text('PISZEMY, JAK BYŁO. MNIEJ WIĘCEJ.', 12, 74, bc(8.5, 700), 'rgba(255,255,255,.92)', 'left', .5);
     ctx.save(); ctx.translate(320, 45); ctx.rotate(.19); ctx.beginPath();
     for (let k = 0; k < 28; k++) { const r = k % 2 ? 29 : 37, a = (k / 28) * Math.PI * 2; ctx[k ? 'lineTo' : 'moveTo'](Math.sin(a) * r, -Math.cos(a) * r); }
     ctx.closePath(); ctx.fillStyle = yel; ctx.fill(); g.text('TYLKO', 0, -1, an(13), ink, 'center'); g.text('U NAS!', 0, 13, an(13), ink, 'center'); ctx.restore();
@@ -4790,7 +4819,7 @@ const DAY_DRAW = {
       const words = marked(st.head, st.hi, yel, '#fff'); let hs = maxSize, lines;
       while (hs > 16 && ((lines = flow(words, an(hs), maxW)).length > maxLines || lines.length * hs * 1.04 > maxH || lines.some(l => wide(l, an(hs)) > maxW))) hs--;
       let y = top + hs * .92;
-      for (const l of lines) { put(l, 10, y, an(hs), (t, col, x, yy) => g.text(t, x, yy, an(hs), col)); y += hs * 1.04; }
+      for (const l of lines) { put(l, 12, y, an(hs), (t, col, x, yy) => g.text(t, x, yy, an(hs), col)); y += hs * 1.04; }
       return y - hs * .92;
     };
     const polGone = st.fallen ? S.matches.filter(m => m.done && S.timeline.days.slice(0, D.i).some(d => d.ids.includes(m.id)) && P(m[loserSide(m)])?.country === 'POL').map(m => m[loserSide(m)]) : [];
@@ -4798,10 +4827,10 @@ const DAY_DRAW = {
     const mugs = st.fallen ? [...polGone.slice(-Math.max(0, 3 - st.fallen.length)), ...st.fallen.map(x => x.pid)] : up && up.club.length ? [...up.club, up.pid] : null;
     if (mugs) {
       // the club of the eliminated in a row of mug shots: its older members, every one of them a shock, and the new ones
-      const row = mugs, gap = 8, w = (340 - gap * (row.length - 1)) / row.length, py = headline(340, 124, 40, 3, 84) + 2, ph = 290 - py;
+      const row = mugs, gap = 8, w = (336 - gap * (row.length - 1)) / row.length, py = headline(336, 124, 40, 3, 84) + 2, ph = 290 - py;
       const outDay = pid => S.timeline.days.findIndex(d => S.matches.some(m => d.ids.includes(m.id) && m.done && m[loserSide(m)] === pid));
       row.forEach((pid, k) => {
-        const x = 10 + k * (w + gap), fr = fresh.get(pid), day = outDay(pid), dd = day >= 0 ? dayDate(S.timeline.days[day].key) : null;
+        const x = 12 + k * (w + gap), fr = fresh.get(pid), day = outDay(pid), dd = day >= 0 ? dayDate(S.timeline.days[day].key) : null;
         photo(pid, x, py, w, ph, true);
         if (fr) { ctx.strokeStyle = yel; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, py + 1.5, w - 3, ph - 3); }
         box(x, py, g.width(`SZOK NR ${k + 1}`, an(10.5)) + 10, 15, red); g.text(`SZOK NR ${k + 1}`, x + 5, py + 11.5, an(10.5), '#fff');
@@ -4817,13 +4846,13 @@ const DAY_DRAW = {
         photo(pid, 150, 79, 210, 240);
         const sh = ctx.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, ink); sh.addColorStop(.42, ink); sh.addColorStop(.6, 'rgba(17,17,17,.55)'); sh.addColorStop(.8, 'rgba(17,17,17,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 79, W, 240);
         const out1 = fresh.get(pid), tag = out1 ? [[out1.score, an(26), '#fff', 0, 27], [up1(`z ${shortName(out1.by)}`), bc(10, 700), '#fff', .6, 12]] : pid === mvp?.pid ? [[signed(mvp.pts), an(26), '#fff', 0, 27], [`MVP DNIA: ${up1(shortName(pid))}`, bc(10, 700), '#fff', .6, 12]] : [[up1(shortName(pid)), an(18), '#fff', 0, 20]];
-        patch(tag, 351, 266 - (tag.length > 1 ? 0 : -14), -.035, red, 'right');
+        patch(tag, 348, 266 - (tag.length > 1 ? 0 : -14), -.035, red, 'right');
       }
-      headline(pid ? 218 : 340, 124, 45, 5, 188);
+      headline(pid ? 216 : 336, 124, 45, 5, 188);
     }
-    patch([[up1(st.kick), an(17), ink, 0, 19]], 10, 93, -.05, yel);
+    patch([[up1(st.kick), an(17), ink, 0, 19]], 12, 93, -.05, yel);
     // the lead on yellow
-    const df = bc(14, 700), dl = flow(st.deck.split(' ').map(t => [t, 0]), df, 338).slice(0, 3);
+    const df = bc(14, 700), dl = flow(st.deck.split(' ').map(t => [t, 0]), df, 336).slice(0, 3);
     box(0, 319, W, dl.length * 16.5 + 13, yel);
     dl.forEach((l, k) => put(l, 12, 335.5 + k * 16.5, df, (t, _, x, y) => g.text(t, x, y, df, ink)));
     let y = 319 + dl.length * 16.5 + 13;
@@ -4832,7 +4861,7 @@ const DAY_DRAW = {
     const hit = hurt.length;
     const cast = hit ? [...hurt].sort((a, b) => (b.role === 'c') - (a.role === 'c') || (b.role === 'v') - (a.role === 'v')).slice(0, 6).map(o => ({ u: userById(o.id), sub: o.role === 'c' ? 'KAPITAN' : o.role === 'v' ? 'VICE' : 'W SKŁADZIE', col: o.role === 'c' ? red : '#666', cap: o.role === 'c' }))
       : D.rows.slice(0, 4).map(x => ({ u: x.s, sub: `${signed(x.p)} PKT`, col: x.p > 0 ? '#0a8a3c' : x.p < 0 ? red : '#666' }));
-    box(0, y, 84, 60, ink); (hit ? ['LISTA', 'POSZKODO-', 'WANYCH'] : ['KTO', 'ZAROBIŁ', 'NAJWIĘCEJ']).forEach((t, k) => g.text(t, 9, y + 21 + k * 14, an(13), yel));
+    box(0, y, 84, 60, ink); (hit ? ['LISTA', 'POSZKODO-', 'WANYCH'] : ['KTO', 'ZAROBIŁ', 'NAJWIĘCEJ']).forEach((t, k) => g.text(t, 12, y + 21 + k * 14, an(13), yel));
     cast.filter(c => c.u).forEach((c, k, all) => {
       const cw2 = 276 / all.length, cx = 84 + cw2 * (k + .5);
       ctx.beginPath(); ctx.arc(cx, y + 19, 14, 0, Math.PI * 2); ctx.fillStyle = '#eeeeee'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke();
@@ -4841,37 +4870,61 @@ const DAY_DRAW = {
       g.text(g.cut(c.u.name, cw2 - 6, bc(12.5)), cx, y + 45, bc(12.5), ink, 'center'); g.text(c.sub, cx, y + 56, bc(9.5, 700), c.col, 'center', .4);
     });
     box(0, y + 60, W, 3, ink); y += 63;
+    if (ed?.smak) {
+      // the night editor's section: a tidbit from the chat or from the papers, with a face (a manager's or a darter's)
+      const sm = ed.smak, sy = y, h = 92, qx = 70, qw = 348 - qx;
+      box(0, sy, W, h, '#fff3a0');
+      if (sm.pid) photo(sm.pid, 12, sy + 12, 48, 64, true);
+      else if (sm.who && userById(sm.who)) {
+        const u = userById(sm.who);
+        ctx.beginPath(); ctx.arc(36, sy + 38, 23, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke();
+        drawAvatar(ctx, u.avatar, 36, sy + 38, 28); ctx.textBaseline = 'alphabetic';
+        g.text(g.cut(u.name, 52, bc(10.5, 700)), 36, sy + 76, bc(10.5, 700), ink, 'center');
+      }
+      const lab = up1(sm.label), lw = g.width(lab, an(11.5)) + 10;
+      box(qx, sy + 12, lw, 15, red); g.text(lab, qx + 5, sy + 23.5, an(11.5), '#fff');
+      if (sm.src) g.text(g.cut(up1(sm.src), qw - lw - 10, bc(9, 700), .6), 348, sy + 23.5, bc(9, 700), 'rgba(17,17,17,.55)', 'right', .6);
+      let qs = 16.5, ql;
+      while (qs > 12 && (ql = flow(sm.title.split(' ').map(t => [t, 0]), an(qs), qw)).length > 2) qs -= .5;
+      let qy = sy + 29 + qs;
+      for (const l of ql.slice(0, 2)) { put(l, qx, qy, an(qs), (t, _, xx, yy) => g.text(t, xx, yy, an(qs), ink)); qy += qs * 1.06; }
+      const bf2 = bc(11.5, 600);
+      if (sm.body) for (const l of flow(sm.body.split(' ').map(t => [t, 0]), bf2, qw).slice(0, Math.max(1, Math.floor((sy + h - 4 - qy) / 12.5) + 1))) { put(l, qx, qy + 2, bf2, (t, _, xx, yy) => g.text(t, xx, yy, bf2, '#333')); qy += 12.5; }
+      box(0, sy + h, W, 3, ink); y = sy + h + 3;
+    }
     // two columns: the small news on the left (as many as fit, the most important first), the table on the right
     const top = y + 17, cw = 160, bf = bc(12.5, 500), tf = an(14.5);
-    box(180, y, 1, 614 - y, ink);
+    box(180, y, 1, H - 26 - y, ink);
     let ly = top, shown = 0;
-    const brief = (title, body, mark = 0) => {
+    const brief = (key, title, body, mark = 0) => {
+      if (skip.has(key)) return;
       const tl = flow(up1(title).split(' ').map((t, k) => [k < mark ? t + '\u00a0' : t, k < mark]), tf, cw), bl = flow(body.split(' ').map(t => [t, 0]), bf, cw);
-      if (ly + tl.length * 15.5 - 2 + (bl.length - 1) * 13 > 608) return;
-      for (const l of tl) { put(l, 12, ly, tf, (t, m, x, yy, ww) => { if (m) box(x - 3, yy - 13, ww + 5, 16, red); g.text(t, x, yy, tf, m ? '#fff' : ink); }); ly += 15.5; }
+      if (ly + tl.length * 15.5 - 2 + (bl.length - 1) * 13 > H - 32) return;
+      for (const l of tl) { if (l[0][1] && ly > top) ly += 2; put(l, l[0][1] ? 15 : 12, ly, tf, (t, m, x, yy, ww) => { if (m) box(x - 3, yy - 15, ww + 5, 17.5, red); g.text(t, x, yy, tf, m ? '#fff' : ink); }); ly += l[0][1] ? 17.5 : 15.5; }
       ly -= 2; for (const l of bl) { put(l, 12, ly, bf, (t, _, x, yy) => g.text(t, x, yy, bf, ink)); ly += 13; }
       ly += 8; shown++;
     };
+    for (const [t, b] of ed?.briefs || []) brief('ed', t, b);   // the editor's first
     const lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null, pl = dayPoles(D), N = S.standings.length;
     const climber = hurt.filter(o => o.role === 'c').map(o => D.table.find(x => x.s.id === o.id)).find(x => x && x.move > 0);
-    if (climber) brief(`Bezczelność! Stracił kapitana i awansował`, `${climber.s.name} jest już ${climber.r === 1 ? 'liderem' : `${climber.r}. w tabeli`}.${was && lead && climber.s.id === lead.s.id && was.s.id !== lead.s.id ? ` ${was.s.name} został z tyłu.` : ''} Tak się nie robi.`, 1);
-    else if ((up || st.fallen || st.polWin) && lead && was && was.s.id !== lead.s.id) brief('Przewrót w tabeli', `${lead.s.name} wyprzedza ${was.s.name} i prowadzi (${fmtPts(lead.cum)} pkt).`);
+    if (climber) brief('climber', `Bezczelność! Stracił kapitana i awansował`, `${climber.s.name} jest już ${climber.r === 1 ? 'liderem' : `${climber.r}. w tabeli`}.${was && lead && climber.s.id === lead.s.id && was.s.id !== lead.s.id ? ` ${was.s.name} został z tyłu.` : ''} Tak się nie robi.`, 1);
+    else if ((up || st.fallen || st.polWin) && lead && was && was.s.id !== lead.s.id) brief('lead', 'Przewrót w tabeli', `${lead.s.name} wyprzedza ${was.s.name} i prowadzi (${fmtPts(lead.cum)} pkt).`);
     const also = st.fallen ? dayUpset(D) : null;
-    if (also) brief('Też odpadł', `${shortName(also.pid)} (nr ${P(also.pid).seed} turnieju) przegrywa ${also.score}. Przy naszych to drobiazg.`);
-    if (pl && !st.fallen && !st.polWin) brief(pl.title, pl.body);
-    if (rc.gem) brief('On jeden wiedział', `${shortName(rc.gem.pid)} (${signed(rc.gem.pts)}) siedział tylko u ${mgrName(rc.gem.user)}. Twierdzi, że to nie fart.`);
-    if (rc.flop) brief('Wtopa dnia', `${shortName(rc.flop.pid)} kosztował ${mgrName(rc.flop.user)} ${signed(rc.flop.pts)} pkt. Wstyd na całą ligę.`);
-    if (mvp && st.pid) brief(mvp.users.length ? 'Bohater dnia' : 'Kto to w ogóle jest?', `${P(mvp.pid).name}: ${signed(mvp.pts)} pkt. ${mvp.users.length ? `Miał go ${mvp.users.map(mgrName).join(', ')}.` : 'Nie miał go nikt. Redakcja też go nie znała.'}`);
+    if (also) brief('also', 'Też odpadł', `${shortName(also.pid)} (nr ${P(also.pid).seed} turnieju) przegrywa ${also.score}. Przy naszych to drobiazg.`);
+    if (pl && !st.fallen && !st.polWin) brief('poles', pl.title, pl.body);
+    if (rc.gem) brief('gem', 'On jeden wiedział', `${shortName(rc.gem.pid)} (${signed(rc.gem.pts)}) siedział tylko u ${mgrName(rc.gem.user)}. Twierdzi, że to nie fart.`);
+    if (rc.flop) brief('flop', 'Wtopa dnia', `${shortName(rc.flop.pid)} kosztował ${mgrName(rc.flop.user)} ${signed(rc.flop.pts)} pkt. Wstyd na całą ligę.`);
+    if (mvp && st.pid) brief('mvp', mvp.users.length ? 'Bohater dnia' : 'Kto to w ogóle jest?', `${P(mvp.pid).name}: ${signed(mvp.pts)} pkt. ${mvp.users.length ? `Miał go ${mvp.users.map(mgrName).join(', ')}.` : 'Nie miał go nikt. Redakcja też go nie znała.'}`);
     for (const c of rc.co170) {
       const lack = S.standings.filter(s => !(c.users || []).includes(s.id));
-      brief(`170! Wielka ryba`, `${shortName(c.pid)} zamyka 170. ${!c.users?.length ? 'Nie miał go nikt.' : lack.length === 1 ? `Miał go każdy. Każdy oprócz ${lack[0].name}.` : `Cieszy się ${c.users.length} z ${N}.`}`);
+      brief('co170', `170! Wielka ryba`, `${shortName(c.pid)} zamyka 170. ${!c.users?.length ? 'Nie miał go nikt.' : lack.length === 1 ? `Miał go każdy. Każdy oprócz ${lack[0].name}.` : `Cieszy się ${c.users.length} z ${N}.`}`);
     }
-    if (rc.t180) brief('Król maksów', `${shortName(rc.t180.pid)}: ${rc.t180.n} razy 180. ${dayPick(D, ['Prawie jak Ratajski na treningu.', 'Sędzia ochrypł.', 'Tarcza prosi o przerwę.'], 2)}`);
-    if (!shown) brief('Z ligi', 'Dzień bez sensacji. Redakcja czeka na jutro.');
+    if (rc.t180) brief('t180', 'Król maksów', `${shortName(rc.t180.pid)}: ${rc.t180.n} razy 180. ${dayPick(D, ['Prawie jak Ratajski na treningu.', 'Sędzia ochrypł.', 'Tarcza prosi o przerwę.'], 2)}`);
+    if (!shown) brief('none', 'Z ligi', 'Dzień bez sensacji. Redakcja czeka na jutro.');
     let ry = top;
     g.text('TABELA WSTYDU I CHWAŁY', 190, ry, an(g.fit('TABELA WSTYDU I CHWAŁY', 158, 14.5, an)), red); ry += 5;
     ctx.save(); ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.setLineDash([1, 2]);
-    for (const r of D.table.slice(0, Math.floor((578 - ry) / 18))) {
+    for (const r of D.table.slice(0, Math.floor((H - 62 - ry) / 18))) {
       ry += 18;
       g.text(String(r.r), 190, ry - 4, an(13), red); g.text(fmtPts(r.cum), 348, ry - 4, bc(14), ink, 'right');
       const pw = g.width(fmtPts(r.cum), bc(14)), mv = r.move ? `${r.move > 0 ? '▲' : '▼'}${Math.abs(r.move)}` : '';
@@ -4880,14 +4933,14 @@ const DAY_DRAW = {
       ctx.beginPath(); ctx.moveTo(190, ry + .5); ctx.lineTo(348, ry + .5); ctx.stroke();
     }
     ctx.restore();
-    if (ry < 584) g.para(dayPick(D, ['Pogoda na jutro: u góry ciasno, na dole przelotne opady punktów.', 'Redakcja przypomina: kapitanów się nie zwraca.', 'Pogoda na jutro: front znad Walii, możliwe gradobicie maksów.'], 3), 190, ry + 15, 158, 11.5, bc(10.5, 600), '#444');
+    if (ry < H - 56) g.para(dayPick(D, ['Pogoda na jutro: u góry ciasno, na dole przelotne opady punktów.', 'Redakcja przypomina: kapitanów się nie zwraca.', 'Pogoda na jutro: front znad Walii, możliwe gradobicie maksów.'], 3), 190, ry + 15, 158, 11.5, bc(10.5, 600), '#444');
     // the numbers of the day along the bottom
-    box(0, 614, W, 26, ink);
+    box(0, H - 26, W, 26, ink);
     const club = S.matches.filter(m => m.done && S.timeline.days.slice(0, D.i + 1).some(d => d.ids.includes(m.id))).length;
     const nums = [[D.ms.length, plural(D.ms.length, 'mecz', 'mecze', 'meczów')], [D.n180, plural(D.n180, 'maks', 'maksy', 'maksów')], [D.co100, 'razy 100+'], [club, 'w klubie']].map(([v, l]) => [String(v), up1(l)]);
     const nw = ([v, l]) => g.width(v, an(15)) + 4 + g.width(l, bc(11, 700), .5), space = (W - nums.reduce((a, n) => a + nw(n), 0)) / (nums.length + 1);
     let nx = space;
-    for (const n of nums) { g.text(n[0], nx, 632.5, an(15), yel); g.text(n[1], nx + g.width(n[0], an(15)) + 4, 632, bc(11, 700), '#fff', 'left', .5); nx += nw(n) + space; }
+    for (const n of nums) { g.text(n[0], nx, H - 7.5, an(15), yel); g.text(n[1], nx + g.width(n[0], an(15)) + 4, H - 8, bc(11, 700), '#fff', 'left', .5); nx += nw(n) + space; }
   },
 };
 
@@ -4944,7 +4997,7 @@ function renderShare() {
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
   const segs = share.only ? '' : day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
     : (share.slide ? seg('share-what', [['slide', 'Ten slajd'], ['poster', 'Plakat sezonu']], share.what) : '') + (share.what === 'poster' ? seg('share-fmt', SHARE_NAMES.slice(0, 2), share.fmt) : '');
-  const size = day ? [1080, 1920] : bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
+  const size = day ? dayDims(dayModel(share.day), share.what).map(n => n * 3) : bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
   el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="${title}">
     <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">${title}</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
     ${segs}

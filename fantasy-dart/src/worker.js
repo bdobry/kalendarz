@@ -5,7 +5,7 @@ import {
   squadSaveError, championPickError,
 } from './scoring.js';
 import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
-import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges } from './league.js';
+import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial } from './league.js';
 import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
 
 const MAX_USERS = 60;
@@ -317,6 +317,33 @@ async function handle(req, env, ctx) {
       }
       out.pruned = !!body.prune;
       return json(out);
+    }
+
+    // The night editor of the Kurier Dartowy. Body: { day: "2026-12-17", ed: {…} } (see cleanEditorial), or
+    // { day, delete: true }. The front page of that day is drawn with it on every phone.
+    if (route === 'POST /api/admin/editorial') {
+      if (typeof body.day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(body.day)) return fail('Podaj "day" jako RRRR-MM-DD.');
+      const key = 'ed:' + body.day;
+      if (body.delete) {
+        await env.DB.batch([env.DB.prepare('DELETE FROM settings WHERE key = ?').bind(key), bumpRev(env)]);
+      } else {
+        const league = await loadLeague(env);
+        const { ed, error } = cleanEditorial(body.ed, league.users);
+        if (error) return fail(error);
+        await env.DB.batch([env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, JSON.stringify(ed)), bumpRev(env)]);
+      }
+      await refreshSnapshot(env, now, ctx);
+      return json({ ok: true });
+    }
+
+    // Everything written in the league (the chat and under the matches) between two moments, with names, for the
+    // night editor: GET /api/admin/comments?from=<ISO>&to=<ISO>
+    if (route === 'GET /api/admin/comments') {
+      const from = url.searchParams.get('from'), to = url.searchParams.get('to') || new Date(now).toISOString();
+      if (!from || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) return fail('Podaj "from" (i ewentualnie "to") jako datę ISO.');
+      const { results } = await env.DB.prepare('SELECT c.id, c.match_id, u.name, c.text, c.created_at FROM comments c JOIN users u ON u.id = c.user_id WHERE c.created_at >= ? AND c.created_at < ? ORDER BY c.id LIMIT 1000')
+        .bind(new Date(from).toISOString(), new Date(to).toISOString()).all();
+      return json({ comments: results.map(c => ({ id: c.id, match: c.match_id, who: c.name, text: c.text, at: c.created_at })) });
     }
 
     if (route === 'POST /api/admin/comment/delete') {
