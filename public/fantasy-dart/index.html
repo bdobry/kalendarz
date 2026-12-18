@@ -250,6 +250,13 @@
   .kc-kick { background: #ffe100; color: #111; font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: .08em; padding: 3px 5px; text-transform: uppercase; }
   .kc-head { font: 400 15px/1.12 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
   .kc-more { margin-top: auto; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: .08em; color: #e2001a; text-transform: uppercase; }
+  .kc.kc-wide { width: 100%; margin: 0; }   /* its own section on the start screen */
+  /* the Kurier on the whole screen: the page, and two round buttons in its corners */
+  .kread .kread-bg { position: absolute; inset: 0; }
+  .kread .story-box { background: #fff; border-radius: 0; }
+  .kread .story-box img { display: block; width: 100%; height: 100%; }
+  .kread-btn { position: absolute; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 4; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(8,10,13,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); color: #fff; }
+  .kread-btn.x { top: calc(10px + env(safe-area-inset-top)); bottom: auto; font-size: 26px; line-height: 1; }
   .katt { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .katt .kc-th { width: 34px; border-radius: 3px; }
   .katt b { display: block; font-size: 13.5px; }
@@ -495,8 +502,8 @@
   .pod.p1 .pod-b { height: 86px; } .pod.p3 .pod-b { height: 48px; } .pod-b b { font-size: 19px; font-weight: 900; color: var(--tone); font-variant-numeric: tabular-nums; } .pod.p1 .pod-b b { font-size: 24px; } .pod-b span { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
   .dshr { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
   .sec-head .dshr { margin: -6px 0 -4px 8px; }
-  .news-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; background: #f2ebdc; color: #1b1813; border-color: #d8ccb4; }
-  .news-cta b { display: block; font: 900 19px Georgia,'Times New Roman','Noto Serif',serif; } .news-cta .grow > span { display: block; font-size: 12.5px; color: #5a5244; }
+  .news-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; background: #fff; color: #111; border-color: #fff; }
+  .news-cta b { display: block; font: 400 20px/1.1 Anton,'Barlow Condensed',Impact,sans-serif; text-transform: uppercase; color: #e2001a; } .news-cta .grow > span { display: block; font-size: 12.5px; color: #444; }
   .news-ico { font-size: 26px; }
   .aw2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .aw2 { display: flex; align-items: center; gap: 13px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; text-align: left; }
@@ -1156,12 +1163,13 @@
 <div id="app" class="wrap"><p class="muted center" style="padding-top:40vh">Ładowanie…</p></div>
 <div id="sheet"></div>
 <div id="toast"></div>
+<div id="kread"></div>
 <div id="share"></div>
 <div id="reveal"></div>
 <script>
 'use strict';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://fantasy-dart.bdobry.workers.dev';
-const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen', chatFilter: 'fd.chatFilter', rankHelp: 'fd.rankHelp' };
+const LS = { token: 'fd.token', admin: 'fd.admin', draft: 'fd.draft', seen: 'fd.seen', meSeen: 'fd.meSeen', chatFilter: 'fd.chatFilter', rankHelp: 'fd.rankHelp', btSeen: 'fd.btSeen' };
 
 let S = null;                 // league state from the API
 let loadedAt = 0;             // when S was loaded, on this device's clock (see clockMoved)
@@ -1504,8 +1512,19 @@ function kurierAttached() {
 function openKurier(key) {
   const i = S.recaps.findIndex(r => r.key === key);
   if (i < 0) return toast('Nie ma takiego wydania', true);
-  share = { kind: 'day', uid: S.me.id, day: i, what: 'news', fmt: 'story', url: null, file: null, only: true };
-  renderShare(); buildShare();
+  kread = { day: i, url: null }; renderKread();
+  dayCanvas(i, 'news', 3).then(cv => { if (kread && kread.day === i) { kread.url = cv.toDataURL('image/jpeg', .92); renderKread(); } }).catch(() => {});
+}
+/** The Kurier on the whole screen, to read; sharing it is one button away. */
+let kread = null;   // { day, url }
+function renderKread() {
+  const el = $('#kread');
+  if (!kread) { el.innerHTML = ''; return; }
+  const k = kurierOf(kread.day), src = kread.url || (typeof k.thumb === 'string' ? k.thumb : '');
+  el.innerHTML = `<div class="story kread" role="dialog" aria-label="${kurierLabel(S.recaps[kread.day].key)}"><div class="kread-bg" data-act="kurier-close"></div>
+    <div class="story-box">${src ? `<img src="${src}" alt="${esc(k.story.head)}">` : ''}</div>
+    <button class="kread-btn x" data-act="kurier-close" aria-label="Zamknij">×</button>
+    <button class="kread-btn" data-act="kurier-share" aria-label="Udostępnij" title="Udostępnij">${SHARE_SVG}</button></div>`;
 }
 // ---------- X (Twitter) posts in comments ----------
 // A link to a post gets a card below it: author, text, photos and a playable video. The post is read through the
@@ -2021,11 +2040,11 @@ function wrapBanner(me) {
     <span class="fmini" style="${tierVars(M.tier)}">${miniCard(M)}</span></button>`;
 }
 function viewHome() {
-  const me = S.standings.find(s => s.id === S.me.id);
+  const me = S.standings.find(s => s.id === S.me.id), watched = battlesWatched();   // battles already watched go to the very bottom
   return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
       ${wrapBanner(me)}
-      ${battleCard()}${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}</div>${versionLine()}`;
+      ${watched ? '' : battleCard()}${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}${watched ? battleCard() : ''}</div>${versionLine()}`;
 }
 
 // ---------- version: the page's build (stamped by the GitHub Pages workflow) and the Worker's deploy ----------
@@ -2266,6 +2285,11 @@ function battleResult(b) {
     <span class="btv-txt">${text}${move}</span>
     ${story ? `<span class="btv-go"><span class="bt-play">Podsumowanie</span></span>` : ''}</button>`;
 }
+/** Nothing left to see in the battles card: every battle in it is over and its summary (when it has one) was opened. */
+function battlesWatched() {
+  const T = battleToday();
+  return !!T && [T.main, ...T.rest].every(b => b.m.done && (b.n < BT_STORY || !b.m.pts || btSeen[b.m.id]));
+}
 function battleCard() {
   const T = battleToday();
   if (!T) return '';
@@ -2469,12 +2493,16 @@ async function btPaperCanvas(b) {
   ctx.fillText(`FANTASY DART · ${b.name.toUpperCase()}`, 540, 1290);
   return cv;
 }
+/** The battles whose summary I have opened (match id -> 1), kept on this device: a watched one moves down the start screen. */
+let btSeen = {};
+try { btSeen = JSON.parse(localStorage.getItem(LS.btSeen)) || {}; } catch {}
 const btSlides = b => (b.m.done && b.m.pts ? btSummary(b) : btPreview(b));
 let bst = { key: null };      // the story on screen: slide key, when its time started, how much of it is gone, pause
 function battleSheet(sh) {
   const m = S.matches.find(x => x.id === sh.id), b = battleOf(m);
   if (!b) return '';
   const list = btSlides(b), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
+  if (m.done && m.pts && !btSeen[m.id]) { btSeen[m.id] = 1; localStorage.setItem(LS.btSeen, JSON.stringify(btSeen)); }
   const key = `${m.id}|${m.done ? 'after' : 'before'}|${i}`, fresh = bst.key !== key;
   const hd = m.done ? `<span class="pos">●</span><span>Po bitwie · ${esc(shortName(m.p1))} ${m.s1}:${m.s2} ${esc(shortName(m.p2))}</span>` : `${btMeter(b.n)}<span>Zapowiedź · ${esc(shortName(m.p1))} – ${esc(shortName(m.p2))}</span>`;
   return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}${sl.shake && fresh ? ' a-shake' : ''}" id="bt-box" data-key="${key}" data-t="${sl.t}" data-n="${list.length}">
@@ -2579,7 +2607,8 @@ function myDayCard() {
 }
 function leagueDayCard() {
   const i = lastRecap();
-  return i < 0 ? '' : `<section><div class="row sec-head"><span class="tiny grow">W lidze tego dnia</span><button class="more-link" data-act="recap" data-id="${i}">podsumowanie ›</button></div>${recapCardHtml(i, true)}</section>`;
+  return i < 0 ? '' : `<section><div class="row sec-head"><span class="tiny grow">W lidze tego dnia</span><button class="more-link" data-act="recap" data-id="${i}">podsumowanie ›</button></div>${recapCardHtml(i, true)}</section>
+    <section><div class="row sec-head"><span class="tiny grow">Kurier Dartowy · nr ${i + 1}</span><button class="more-link" data-act="kurier-open" data-id="${S.recaps[i].key}">czytaj ›</button></div>${kurierCard(S.recaps[i].key).replace('class="kc"', 'class="kc kc-wide"')}</section>`;
 }
 /** My neighbours in the table with the gaps. */
 function raceCard(me) {
@@ -2643,7 +2672,7 @@ function recapSheet(sh) {
   return `<div class="stack"><div class="dstrip">${days}</div><div class="rdays stack${anim}">
     ${table}
     ${tiles ? `<section><div class="row sec-head"><span class="tiny grow">Wyróżnienia</span>${shr('aw', 'Udostępnij wyróżnienia')}</div><div class="aw2-grid">${tiles}</div></section>` : ''}
-    ${over ? `<button class="card news-cta" data-act="day-share" data-id="news"><span class="news-ico">📰</span><span class="grow"><b>Kurier Dartowy</b><span>pierwsza strona tego dnia: nagłówek, MVP, wtopa i tabela</span></span><span style="font-size:18px">›</span></button>` : ''}
+    ${over ? `<button class="card news-cta" data-act="kurier-open" data-id="${S.recaps[i].key}"><span class="news-ico">📰</span><span class="grow"><b>Kurier Dartowy</b><span>pierwsza strona tego dnia: szok, poszkodowani i tabela wstydu</span></span><span style="font-size:18px">›</span></button>` : ''}
     ${myDay}${matches}
     <p class="small muted">Dzień meczowy to mecze zaplanowane od 7:00 do 7:00 następnego dnia; podsumowanie pojawia się, gdy wszystkie mają wyniki. MVP liczony z punktów bazowych zawodnika, Wtopa i Perełka z punktami z mnożnikiem kapitana/wice. Liczby przy meczach to punkty bazowe zawodników.</p></div></div>`;
 }
@@ -4884,7 +4913,7 @@ function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', day = share.kind === 'day', toChat = day && share.what === 'news' && !share.only;
+  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', day = share.kind === 'day', toChat = day && share.what === 'news';
   const title = share.only ? `Kurier Dartowy · ${kurierDate(S.recaps[share.day].key)}` : day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
   const segs = share.only ? '' : day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
@@ -5377,9 +5406,11 @@ const actions = {
   },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
-  'share-chat': () => { if (!share) return; ui.kurierAtt = S.recaps[share.day].key; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare(); actions.chat(); pinChat(); },
+  'share-chat': () => { if (!share) return; kread = null; renderKread(); ui.kurierAtt = S.recaps[share.day].key; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare(); actions.chat(); pinChat(); },
   'kurier-detach': () => { ui.kurierAtt = null; render(); },
   'kurier-open': key => openKurier(key),
+  'kurier-close': () => { kread = null; renderKread(); },
+  'kurier-share': () => { if (!kread) return; share = { kind: 'day', uid: S.me.id, day: kread.day, what: 'news', fmt: 'story', url: null, file: null, only: true }; renderShare(); buildShare(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   mday: id => goDay(id),
   'chat-filter': id => { const ix = f => CHAT_FILTERS.findIndex(([k]) => k === f), a = ix(ui.chatFilter), z = ix(id); ui.chatAnim = a === z ? null : z > a ? 'l' : 'r'; ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
