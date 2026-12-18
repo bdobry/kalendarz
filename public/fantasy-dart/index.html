@@ -4607,7 +4607,7 @@ function dayPoles(D) {
 const edOf = D => S.editorial?.[D.rc.key] || null;
 // ---------- Special editions of the Kurier ----------
 // Whole front pages of their own, each at most once in the tournament. Three fire by themselves when their moment comes
-// (the last Pole out in the 1st or 2nd round; a Pole beating a German; the first Polish win), one when the night editor
+// (the last Pole out in the 1st or 2nd round, or later: then with thanks; a Pole beating a German; the first Polish win), one when the night editor
 // asks for it (S.editorial[day].special = { kind: 'tarcza', pid }); 'none' keeps a day plain.
 const SPECIAL_FROM = '2026-12-18';   // the days before stay as they were printed
 const polOf = pid => P(pid)?.country === 'POL';
@@ -4625,11 +4625,12 @@ function specialsAll() {
     let sp = null;
     if (ed && ed !== 'none') {
       sp = ed.kind === 'tarcza' ? (P(ed.pid) ? { kind: 'tarcza', pid: ed.pid, m: ms.find(m => m.p1 === ed.pid || m.p2 === ed.pid) } : null)
-        : pick(ed.kind, ed.kind === 'hanba' ? lose : ed.kind === 'kaput' ? kaput : win);
+        : pick(ed.kind, ed.kind === 'hanba' || ed.kind === 'dziekujemy' ? lose : ed.kind === 'kaput' ? kaput : win);
       if (sp) sp.text = ed.text;
     } else if (!ed && rc.over && rc.key >= SPECIAL_FROM) {
       const allOut = poles.length && poles.every(p => outOn[p.id] != null && outOn[p.id] <= i), last = ms.find(lose), w = ms.filter(win);
       if (allOut && last && last.round <= 2 && !used.has('hanba')) sp = { kind: 'hanba', m: last };
+      else if (allOut && last && last.round >= 3 && !used.has('dziekujemy')) sp = { kind: 'dziekujemy', m: last };
       else if (!used.has('kaput') && ms.some(kaput)) sp = pick('kaput', kaput);
       else if (!used.has('final') && w.length && w[w.length - 1].round <= 5) sp = { kind: 'final', m: w[w.length - 1] };
     }
@@ -4646,6 +4647,7 @@ function specialStory(sp) {
   const m = sp.m;
   if (sp.kind === 'hanba') return { kick: 'Wydanie specjalne', head: 'Wstyd, żenada, hańba. Nie wracajcie do domu', hi: 'Nie wracajcie do domu' };
   if (sp.kind === 'final') return { kick: 'Historyczny dzień!', head: `${surname(m[winSide(m)])} w finale mistrzostw świata!*`, hi: 'mistrzostw świata!*' };
+  if (sp.kind === 'dziekujemy') return { kick: 'Wydanie pożegnalne', head: `${surname(m[loserSide(m)])} odpada. Dziękujemy!`, hi: 'Dziękujemy!' };
   if (sp.kind === 'kaput') return { kick: `${surname(m[winSide(m)])} – ${surname(m[loserSide(m)])} ${winScore(m)}`, head: 'Kaput!', hi: 'Kaput!' };
   return { kick: 'Do wycięcia', head: `Tarcza narodowa: ${surname(sp.pid)}`, hi: surname(sp.pid) };
 }
@@ -4869,7 +4871,7 @@ const DAY_DRAW = {
       const statOf = (mm, pid) => mm?.stats?.[mm.p1 === pid ? 'p1' : 'p2'] || {};
 
       if (sp.kind === 'hanba') {
-        // after the black front page of June 2006: five words as wide as the page, red rules, "do not come home"
+        // after the black front page of June 2006: five words, each as wide as the page, red rules, "do not come home"
         const lost = m[loserSide(m)], by = m[winSide(m)];
         box(0, 0, W, H, '#0b0b0b'); mast('Wydanie specjalne');
         const kick = up1(`${surname(lost)} – ${surname(by)} ${m[lost === m.p1 ? 's1' : 's2']}:${m[lost === m.p1 ? 's2' : 's1']}`);
@@ -4878,8 +4880,9 @@ const DAY_DRAW = {
         let y = 75;
         words.forEach((w, k) => {
           ctx.font = an(100); const mt = ctx.measureText(w), asc = mt.actualBoundingBoxAscent, desc = Math.max(0, mt.actualBoundingBoxDescent);
-          const size = Math.min(g.fit(w, 336, 400, an), rows[k] * 100 / (asc + desc));
-          g.text(w, 12, y + asc * size / 100, an(size), '#fff');
+          let size = rows[k] * 100 / (asc + desc), sx = 336 / g.width(w, an(size));
+          if (sx < 1) { size *= sx; sx = 1; }
+          ctx.save(); ctx.translate(12, y + asc * size / 100); ctx.scale(Math.min(sx, 1.8), 1); g.text(w, 0, 0, an(size), '#fff'); ctx.restore();
           y += rows[k];
           if (k < words.length - 1) { box(12, y + 4, 336, 2, red); y += 10; }
         });
@@ -4902,58 +4905,106 @@ const DAY_DRAW = {
         // after "Biało-Czerwoni w finale" of October 1973: the joy comes a little early
         const pid = m[winSide(m)], by = m[loserSide(m)], left = 7 - m.round;
         box(0, 0, W, H, '#fff'); mast('Wydanie historyczne');
-        photo(pid, 0, 61, W, 280);
-        const fade = ctx.createLinearGradient(0, 241, 0, 341); fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(1, '#fff'); ctx.fillStyle = fade; ctx.fillRect(0, 241, W, 100);
-        star(298, 128, 52, 42, .16, ['HISTO-', 'RYCZNY', 'DZIEŃ!']);
-        let y = big(`${up1(surname(pid))} W FINALE`, 12, 318, 336, 70, red) + 8;
-        y = big('MISTRZOSTW ŚWIATA!*', 12, y, 336, 44, ink) + 12;
-        box(0, y, W, 26, red); g.text(g.cut(up1(`${P(pid).name} – ${P(by).name} ${winScore(m)}`), 336, bc(15)), 12, y + 18.5, bc(15), '#fff'); y += 44;
+        photo(pid, 0, 61, W, 292);
+        star(306, 114, 46, 37, .16, ['HISTO-', 'RYCZNY', 'DZIEŃ!']);
+        // the headline on two tilted bands across the bottom of the photo
+        const t1 = `${up1(surname(pid))} W FINALE`, t2 = 'MISTRZOSTW ŚWIATA!*', f1 = an(g.fit(t1, 336, 56, an)), f2 = an(g.fit(t2, 336, 36, an));
+        ctx.save(); ctx.translate(180, 340); ctx.rotate(-.035);
+        box(-200, -34, 400, 64, red); g.text(t1, -168, -2 + cap(t1, f1) / 2, f1, '#fff');
+        box(-200, 30, 400, 46, yel); g.text(t2, -168, 53 + cap(t2, f2) / 2, f2, ink);
+        ctx.restore();
+        g.text(g.cut(up1(`${P(pid).name} – ${P(by).name} ${winScore(m)}`), 336, bc(13, 800), .6), 12, 446, bc(13, 800), red, 'left', .6);
         const own = ownersOf(m, pid);
-        y = text(sp.text || `Naród świętuje, Ally Pally w biało-czerwonych barwach. Bukmacherzy zamykają zakłady na mistrza.${own.length ? ` Mieli go: ${own.map(u => u.name).join(', ')}.` : ''}`, bc(15, 700), 12, y, 336, 18, ink, 5);
+        text(sp.text || `Naród świętuje, Ally Pally w biało-czerwonych barwach. Bukmacherzy zamykają zakłady na mistrza.${own.length ? ` Mieli go: ${own.map(u => u.name).join(', ')}.` : ''}`, bc(15, 700), 12, 466, 336, 18, ink, 3);
+        // the road to the title: one round ticked, the rest a formality
+        const hw = g.width('DROGA DO TYTUŁU', bc(10, 800), 1);
+        g.text('DROGA DO TYTUŁU', 12, 527, bc(10, 800), '#555', 'left', 1); box(20 + hw, 523, 328 - hw, 1, '#ccc');
+        const sx = k => 26 + k * 51, sy = 549;
+        box(sx(0), sy - 1, sx(6) - sx(0), 2, '#ccc'); box(sx(0), sy - 1, sx(m.round - 1) - sx(0), 2, red);
+        ['1R', '2R', '3R', '4R', 'ĆF', 'PF', 'FINAŁ'].forEach((l, k) => {
+          const done = k < m.round, fin = k === 6, r = fin ? 11 : 9;
+          ctx.beginPath(); ctx.arc(sx(k), sy, r, 0, Math.PI * 2); ctx.fillStyle = done ? red : fin ? yel : '#fff'; ctx.fill();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = done ? red : fin ? ink : '#999'; ctx.stroke();
+          if (done) { ctx.beginPath(); ctx.moveTo(sx(k) - 4, sy); ctx.lineTo(sx(k) - 1, sy + 3.5); ctx.lineTo(sx(k) + 4.5, sy - 3.5); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+          g.text(l, sx(k), sy + 23, bc(10, 800), done || fin ? ink : '#888', 'center', .4);
+        });
+        if (m.round < 6) g.text('FORMALNOŚĆ', (sx(m.round) + sx(5)) / 2, sy - 13, bc(9, 800), red, 'center', 1);
         const rn = { 5: 'ćwierćfinału' }[m.round] || `${m.round}. rundy`;
-        text(`* no, prawie: wygrał mecz ${rn}. Do prawdziwego finału brakuje jeszcze ${left} ${plural(left, 'wygranej', 'wygranych', 'wygranych')}. Szczegóły na str. 47.`, bc(10.5, 600), 12, H - 54, 336, 12.5, '#555', 2);
+        text(`* no, prawie: wygrał mecz ${rn}. Do prawdziwego finału brakuje jeszcze ${left} ${plural(left, 'wygranej', 'wygranych', 'wygranych')}. Szczegóły na str. 47.`, bc(10.5, 600), 12, H - 46, 336, 12.5, '#555', 2);
         const inGame = S.players.filter(p => p.country === 'POL' && !p.out).length;
         return strip([[String(inGame), plural(inGame, 'POLAK W GRZE', 'POLAKÓW W GRZE', 'POLAKÓW W GRZE')], [String(left), 'MECZE DO TYTUŁU'], ['100%', 'SZANS WG REDAKCJI']]);
       }
 
       if (sp.kind === 'kaput') {
-        // after "KAPUT!" of October 2014: one giant word over the winner
+        // after "KAPUT!" of October 2014: one giant word under the winner's face
         const pid = m[winSide(m)], by = m[loserSide(m)], st = statOf(m, pid);
         box(0, 0, W, H, ink); photo(pid, 0, 61, W, H - 87);
-        const top = ctx.createLinearGradient(0, 61, 0, 300); top.addColorStop(0, 'rgba(0,0,0,.6)'); top.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = top; ctx.fillRect(0, 61, W, 240);
-        const bot = ctx.createLinearGradient(0, 400, 0, H - 26); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.92)'); ctx.fillStyle = bot; ctx.fillRect(0, 400, W, H - 426);
+        const bot = ctx.createLinearGradient(0, 340, 0, H - 26); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(.55, 'rgba(0,0,0,.8)'); bot.addColorStop(1, 'rgba(0,0,0,.95)'); ctx.fillStyle = bot; ctx.fillRect(0, 340, W, H - 366);
         mast('Wydanie specjalne');
-        ctx.save(); ctx.translate(180, 250); ctx.rotate(-.07);
-        const kf = an(g.fit('KAPUT!', 330, 160, an));
-        g.text('KAPUT!', 4, 4, kf, 'rgba(0,0,0,.55)', 'center'); g.text('KAPUT!', 0, 0, kf, yel, 'center'); ctx.restore();
-        patch([[up1(`${surname(pid)} – ${surname(by)} ${winScore(m)}`), an(17), ink, 0, 19]], 12, 80, -.05, yel);
-        text(sp.text || `Niemcy na kolanach. ${P(by).name} wraca do domu, ${P(pid).name} idzie po tytuł.`, an(22), 12, H - 92, 336, 25, '#fff', 3);
+        patch([[up1(`${surname(pid)} – ${surname(by)} ${winScore(m)}`), an(17), ink, 0, 19]], 12, 74, -.05, yel);
+        ctx.save(); ctx.translate(180, 512); ctx.rotate(-.06);
+        const kf = an(g.fit('KAPUT!', 336, 170, an));
+        g.text('KAPUT!', 5, 5, kf, red, 'center'); g.text('KAPUT!', 0, 0, kf, yel, 'center'); ctx.restore();
+        text(sp.text || `Niemcy na kolanach. ${P(by).name} wraca do domu, ${P(pid).name} idzie po tytuł.`, an(18), 12, H - 80, 336, 21, '#fff', 3);
         return strip([['1:0', 'DLA POLSKI'], [String(st.t180 ?? '–'), 'MAKSÓW'], [st.avg ? fmtPts(st.avg) : '–', 'ŚREDNIA']]);
+      }
+
+      if (sp.kind === 'dziekujemy') {
+        // the farewell to a Pole who went far: white over red, thanks as wide as the page, and the road he walked
+        const pid = m[loserSide(m)], by = m[winSide(m)];
+        const road = S.matches.filter(x => x.done && (x.p1 === pid || x.p2 === pid)).sort((a2, b2) => a2.round - b2.round);
+        const where = { 5: 'w ćwierćfinale', 6: 'w półfinale', 7: 'w finale' }[m.round] || `w ${m.round}. rundzie`;
+        box(0, 0, W, H, red); mast('Wydanie pożegnalne');
+        photo(pid, 0, 61, W, 270);
+        box(0, 322, W, 74, '#fff');
+        const t1 = 'DZIĘKUJEMY!', f1 = an(g.fit(t1, 336, 90, an)), w1 = g.width(t1, f1);
+        ctx.save(); ctx.translate(12, 359 + cap('DZIKUJEMY', f1) / 2); ctx.scale(336 / w1, 1); g.text(t1, 0, 0, f1, red); ctx.restore();
+        let y = big('WRACAJ DO DOMU, BOHATERZE', 12, 410, 336, 30, yel) + 22;
+        const own = ownersOf(m, pid), sc = `${Math.min(m.s1, m.s2)}:${Math.max(m.s1, m.s2)}`;
+        text(sp.text || `${P(pid).name} odpada dopiero ${where} (${sc} z ${P(by).name}). Naród wstaje z kanap i bije brawo, sędziowie podobno też płakali.${own.length ? ` Do końca z nim: ${own.map(u => u.name).join(', ')}.` : ''}`, bc(15, 700), 12, y, 336, 18, '#fff', 4);
+        const hw = g.width('DROGA BOHATERA', bc(10, 800), 1);
+        g.text('DROGA BOHATERA', 12, 530, bc(10, 800), yel, 'left', 1); box(20 + hw, 526, 328 - hw, 1, 'rgba(255,255,255,.45)');
+        const half = Math.ceil(road.length / 2);
+        road.slice(-8).forEach((x, k) => {
+          const mine = x.p1 === pid, won = x[winSide(x)] === pid, cx2 = 12 + (k < half ? 0 : 172), cy2 = 549 + (k < half ? k : k - half) * 16;
+          const lab = { 5: 'ĆWIERĆFINAŁ', 6: 'PÓŁFINAŁ' }[x.round] || up1(S.rounds[x.round].name), lw = g.width(lab, bc(13, 800), .3);
+          g.text(lab, cx2, cy2, bc(13, 800), won ? '#fff' : yel, 'left', .3);
+          g.text(g.cut(`${mine ? x.s1 : x.s2}:${mine ? x.s2 : x.s1} ${surname(mine ? x.p2 : x.p1)}${won ? '' : ' (koniec)'}`, 158 - lw, bc(13, 600)), cx2 + lw + 6, cy2, bc(13, 600), won ? 'rgba(255,255,255,.85)' : yel);
+        });
+        const wins = road.filter(x => x[winSide(x)] === pid).length, maxy = road.reduce((t, x) => t + (statOf(x, pid).t180 || 0), 0);
+        return strip([[String(wins), plural(wins, 'WYGRANY MECZ', 'WYGRANE MECZE', 'WYGRANYCH MECZÓW')], [String(maxy), 'MAKSÓW'], ['1.', 'MIEJSCE W SERCACH']]);
       }
 
       if (sp.kind === 'tarcza') {
         // after the cut-out dartboard of 1998: the villain as the bull
-        const pid = sp.pid, cx = 180, cy = 318;
+        const pid = sp.pid, cx = 180, cy = 292, R = 1.12;
         box(0, 0, W, H, '#f4efe4'); mast('Do wycięcia');
-        let y = big('TARCZA NARODOWA', 12, 74, 336, 48, ink) + 8;
+        let y = big('TARCZA NARODOWA', 12, 72, 336, 48, ink) + 8;
         big('WYTNIJ, POWIEŚ, RZUCAJ', 12, y, 336, 22, red);
-        ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#666'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, 128, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        g.text('✂', cx - 128 * Math.cos(.7) - 8, cy - 128 * Math.sin(.7) + 6, g.ui(18), '#333');
-        ctx.beginPath(); ctx.arc(cx, cy, 118, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill();
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#666'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, 128 * R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        g.text('✂', cx - 128 * R * Math.cos(.7) - 8, cy - 128 * R * Math.sin(.7) + 6, g.ui(18), '#333');
+        ctx.beginPath(); ctx.arc(cx, cy, 118 * R, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill();
         const NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-        const ring = (r1, r2, a1, a2, c) => { ctx.beginPath(); ctx.arc(cx, cy, r2, a1, a2); ctx.arc(cx, cy, r1, a2, a1, true); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
+        const ring = (r1, r2, a1, a2, c) => { ctx.beginPath(); ctx.arc(cx, cy, r2 * R, a1, a2); ctx.arc(cx, cy, r1 * R, a2, a1, true); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
         NUMS.forEach((n, k) => {
           const a1 = -Math.PI / 2 + (k - .5) * Math.PI / 10, a2 = a1 + Math.PI / 10, dark = k % 2 === 0;
           ring(16, 100, a1, a2, dark ? '#1b1b1b' : '#efe3c6'); ring(62, 70, a1, a2, dark ? red : '#1a8a3c'); ring(94, 102, a1, a2, dark ? red : '#1a8a3c');
-          const am = (a1 + a2) / 2; g.text(String(n), cx + Math.cos(am) * 110, cy + Math.sin(am) * 110 + 4, bc(11), '#fff', 'center');
+          const am = (a1 + a2) / 2; g.text(String(n), cx + Math.cos(am) * 110 * R, cy + Math.sin(am) * 110 * R + 4, bc(12), '#fff', 'center');
         });
-        ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.fillStyle = '#1a8a3c'; ctx.fill();
-        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.clip(); photo(pid, cx - 40, cy - 46, 80, 96, true); ctx.restore();
-        ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.strokeStyle = red; ctx.lineWidth = 3; ctx.stroke();
-        y = big(up1(P(pid).name), 12, 466, 336, 30, ink) + 10;
+        ctx.beginPath(); ctx.arc(cx, cy, 50 * R, 0, Math.PI * 2); ctx.fillStyle = '#1a8a3c'; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 44 * R, 0, Math.PI * 2); ctx.clip(); photo(pid, cx - 44 * R, cy - 50 * R, 88 * R, 104 * R, true); ctx.restore();
+        ctx.beginPath(); ctx.arc(cx, cy, 44 * R, 0, Math.PI * 2); ctx.strokeStyle = red; ctx.lineWidth = 3; ctx.stroke();
+        y = big(up1(P(pid).name), 12, 448, 336, 32, ink) + 10;
         const other = m && (m.p1 === pid ? m.p2 : m.p1);
-        text(sp.text || `${m ? `${winScore(m)} z ${P(other).name}. ` : ''}Wytnij, powieś na drzwiach i rzucaj do skutku. Trafienie w nos liczy się podwójnie.`, bc(14, 600), 12, y + 6, 336, 17, ink, 4);
-        return strip([['50', 'ZA BULL'], ['3', 'LOTKI NA RAZ'], ['∞', 'POWTÓRZEŃ']]);
+        text(sp.text || `${m ? `${winScore(m)} z ${P(other).name}. ` : ''}Wytnij, powieś na drzwiach i rzucaj do skutku. Trafienie w nos liczy się podwójnie.`, bc(14, 600), 12, y + 6, 336, 17, ink, 3);
+        // the editors' scoring, in a box to cut out with the board
+        ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = '#666'; ctx.lineWidth = 1; ctx.strokeRect(12.5, 548.5, 335, 54); ctx.restore();
+        [['50', 'NOS (BULL)'], ['25', 'CZOŁO'], ['−5', 'SĄSIAD ZA ŚCIANĄ']].forEach(([v, l], k) => {
+          const x = 12 + 56 + k * 112;
+          g.text(v, x, 578, an(24), red, 'center'); g.text(l, x, 594, bc(10.5, 800), ink, 'center', .5);
+          if (k) box(12 + k * 112, 556, 1, 40, 'rgba(0,0,0,.2)');
+        });
+        return strip([['3', 'LOTKI NA RAZ'], ['∞', 'POWTÓRZEŃ'], ['0', 'LITOŚCI']]);
       }
 
       return null;

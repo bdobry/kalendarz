@@ -120,7 +120,7 @@ function editorialOf(settings) {
 }
 /** The automatic briefs of the Kurier's front page the editor may leave out (index.html, DAY_DRAW.news). */
 /** The special front pages the night editor may ask for (the automatic ones fire by themselves, see index.html). */
-export const SPECIALS = ['hanba', 'final', 'kaput', 'tarcza'];
+export const SPECIALS = ['hanba', 'dziekujemy', 'final', 'kaput', 'tarcza'];
 export const ED_SKIP = ['climber', 'lead', 'also', 'poles', 'gem', 'flop', 'mvp', 'co170', 't180', 'none'];
 /**
  * What the night editor may put on a front page, checked and cut to what fits: { kick, head, hi, deck,
