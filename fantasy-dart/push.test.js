@@ -96,6 +96,8 @@ describe('messages', () => {
   it('a chat message with a shared Kurier Dartowy reads as its title', () => {
     expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/kurier-2026-12-17 Price dołączył do naszych')).toBe('📰 Kurier Dartowy, 17 grudnia · Price dołączył do naszych');
     expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/kurier-2027-01-03')).toBe('📰 Kurier Dartowy, 3 stycznia');
+    expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/punkty-2026-12-17 i kto tu rządzi')).toBe('🏆 Punkty dnia, 17 grudnia · i kto tu rządzi');
+    expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/wyroznienia-2026-12-16')).toBe('🏅 Wyróżnienia dnia, 16 grudnia');
     expect(chatBody('zwykła wiadomość')).toBe('zwykła wiadomość');
   });
   it('special card for a nine-darter, a 170 and an outsider beating a top-8 seed', () => {
