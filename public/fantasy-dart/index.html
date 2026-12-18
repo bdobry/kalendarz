@@ -4429,23 +4429,54 @@ function dayModel(i) {
   return { i, rc, rows, table, ms, n180: sum('t180'), co100: sum('co100'), avg, aw: recapAwards(rc), mine, myPts,
     myPlace: rows.filter(x => x.p > myPts).length + 1, me: rows.find(x => x.s.id === S.me.id) };
 }
-/** The day's front page: the biggest story of the day as the headline. */
+/** A surname in the genitive, the way Polish declines foreign ones: Białecki → Białeckiego, Herberg → Herberga, Price → Price'a. */
+function genitive(name) {
+  const parts = name.split(' '), w = parts.pop();
+  const g = /(s|c|dz)ki$/.test(w) ? w + 'ego' : /[kg]a$/.test(w) ? w.slice(0, -1) + 'i' : /a$/.test(w) ? w.slice(0, -1) + 'y'
+    : /[^aeiouy]e$/.test(w) ? w + "'a" : /[^aeiouóąęé]$|[aeo]y$/.test(w) ? w + 'a' : w;
+  return [...parts, g].join(' ');
+}
+const loserSide = m => (m.s1 > m.s2 ? 'p2' : 'p1');
+/** The upset of the day: the best seed who went out to someone well below him, and the club of the eliminated he joins
+ *  (the league's own Poles first, then whoever the most of the league had). */
+function dayUpset(D) {
+  const up = D.ms.map(m => { const l = loserSide(m), w = l === 'p1' ? 'p2' : 'p1'; return { m, l, pid: m[l], by: m[w] }; })
+    .filter(x => P(x.pid)?.seed && (!P(x.by)?.seed || P(x.by).seed > P(x.pid).seed + 4))
+    .sort((a, b) => P(a.pid).seed - P(b.pid).seed)[0];
+  if (!up) return null;
+  const before = new Set(S.timeline.days.slice(0, D.i).flatMap(d => d.ids));
+  const gone = S.matches.filter(m => m.done && before.has(m.id)).map(m => ({ pid: m[loserSide(m)], own: m.owners?.[loserSide(m)]?.length || 0, t: Date.parse(m.planned || m.start) }));
+  const pol = x => P(x.pid)?.country === 'POL';
+  const club = gone.filter(x => pol(x) || x.own).sort((a, b) => pol(b) - pol(a) || b.own - a.own || b.t - a.t).slice(0, 2).sort((a, b) => a.t - b.t).map(x => x.pid);
+  const owners = up.m.owners?.[up.l] || [];
+  return { ...up, club, owners, caps: owners.filter(o => o.role === 'c').length, members: gone.length + D.ms.length, score: `${up.m[up.l === 'p1' ? 's1' : 's2']}:${up.m[up.l === 'p1' ? 's2' : 's1']}` };
+}
+/** The day's front page: the biggest story of the day as the headline, with the kicker above it. */
 function dayStory(D) {
   const rc = D.rc, mgr = rc.manager, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null;
   const names = ids => ids.map(id => userById(id)?.name || '?').join(' i ');
-  if (rc.nine.length) return { head: `9-DARTER! ${shortName(rc.nine[0].pid)} SIĘGA PERFEKCJI`, deck: `Dziewięć lotek, jeden leg. ${rc.nine[0].users?.length ? `Punkty zgarnia ${names(rc.nine[0].users)}.` : 'Nikt z ligi go nie miał.'}` };
-  if (lead && was && was.s.id !== lead.s.id) return { head: `${lead.s.name} NOWYM LIDEREM LIGI`, deck: `${signed(lead.p)} pkt tego dnia i ${fmtPts(lead.cum)} w sumie. ${was.s.name} spada na ${was.r}. miejsce.` };
+  if (rc.nine.length) return { kick: '9-darter', head: `9-DARTER! ${shortName(rc.nine[0].pid)} SIĘGA PERFEKCJI`, deck: `Dziewięć lotek, jeden leg. ${rc.nine[0].users?.length ? `Punkty zgarnia ${names(rc.nine[0].users)}.` : 'Nikt z ligi go nie miał.'}` };
+  const up = dayUpset(D);
+  if (up) {
+    const who = shortName(up.pid), n = up.owners.length;
+    const had = n > 1 ? `Miało go ${n} z ${S.standings.length} graczy ligi${up.caps ? `, ${up.caps} jako kapitana` : ''}.` : n ? `Miał go tylko ${uname(up.owners[0].id)}${up.caps ? ', i to jako kapitana' : ''}.` : 'Nikt z ligi go nie miał, redakcja oddycha z ulgą.';
+    return { kick: 'Sensacja', up,
+      head: up.club.length ? `${who} sensacyjnie dołącza do wyeliminowanych już ${up.club.map(id => genitive(shortName(id))).join(' i ')}` : `${who} sensacyjnie odpada`,
+      deck: `Nr ${P(up.pid).seed} turnieju przegrywa ${up.score}, lepszy był ${P(up.by).name}. ${had} Klub wyeliminowanych liczy już ${up.members} ${plural(up.members, 'członka', 'członków', 'członków')}.` };
+  }
+  if (lead && was && was.s.id !== lead.s.id) return { kick: 'Zmiana lidera', head: `${lead.s.name} NOWYM LIDEREM LIGI`, deck: `${signed(lead.p)} pkt tego dnia i ${fmtPts(lead.cum)} w sumie. ${was.s.name} spada na ${was.r}. miejsce.` };
   if (mgr && mgr.users.length) {
     const second = D.rows.find(x => !mgr.users.includes(x.s.id));
-    return { head: `${names(mgr.users)} ${mgr.users.length > 1 ? 'WYGRYWAJĄ' : 'WYGRYWA'} DZIEŃ`, deck: `${signed(mgr.pts)} pkt to najlepszy wynik dnia${second ? `, drugi ${second.s.name} (${signed(second.p)})` : ''}.${lead ? ` ${mgr.users.includes(lead.s.id) ? 'I do tego prowadzi' : `Na czele tabeli wciąż ${lead.s.name}`} (${fmtPts(lead.cum)} pkt).` : ''}` };
+    return { kick: 'Manager dnia', head: `${names(mgr.users)} ${mgr.users.length > 1 ? 'WYGRYWAJĄ' : 'WYGRYWA'} DZIEŃ`, deck: `${signed(mgr.pts)} pkt to najlepszy wynik dnia${second ? `, drugi ${second.s.name} (${signed(second.p)})` : ''}.${lead ? ` ${mgr.users.includes(lead.s.id) ? 'I do tego prowadzi' : `Na czele tabeli wciąż ${lead.s.name}`} (${fmtPts(lead.cum)} pkt).` : ''}` };
   }
-  return { head: 'SPOKOJNY DZIEŃ W LIDZE', deck: 'Nikt nie zdobył punktów.' };
+  return { kick: 'Z ligi', head: 'SPOKOJNY DZIEŃ W LIDZE', deck: 'Nikt nie zdobył punktów.' };
 }
 async function dayCanvas(i, what) {
   const D = dayModel(i), want = new Map();
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
   if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
+  if (what === 'news') { const up = dayUpset(D); for (const pid of up ? [up.pid, ...up.club] : []) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
@@ -4556,35 +4587,64 @@ const DAY_DRAW = {
     rule(88, 2.5); rule(92);
     g.text('DZIENNIK LIGI FANTASY DART · MISTRZOSTWA ŚWIATA 2026/27', 180, 104, g.ui(7.5, 700), ink, 'center', 1.2);
     rule(110);
-    const st = dayStory(D);
-    // the headline: as big as fits on three lines
-    let hs = 30, lines;
+    const nm = id => userById(id)?.name || '?';   // a picture to share names everyone, me too
+    const st = dayStory(D), up = st.up;
     const wrapLines = (t, font, maxW) => { const out = []; let line = ''; for (const w of t.split(' ')) { const nx = line ? `${line} ${w}` : w; if (line && g.width(nx, font) > maxW) { out.push(line); line = w; } else line = nx; } if (line) out.push(line); return out; };
-    while (hs > 20 && ((lines = wrapLines(st.head.toUpperCase(), serif(hs, 900), 320)).length > 3 || lines.some(l => g.width(l, serif(hs, 900)) > 320))) hs--;
-    let y = 118 + hs;
+    const photo = (pid, x, y, w, h, top = .3) => {
+      const p = P(pid), pic = p?.img && (dayPicCache[bigPhoto(p.img)] || dayPicCache[p.img]);
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = '#d9d0bd'; ctx.fillRect(x, y, w, h);
+      if (pic) { ctx.filter = 'grayscale(1) contrast(1.15) sepia(.15)'; const k = Math.max(w / pic.width, h / pic.height), pw = pic.width * k, ph = pic.height * k; ctx.drawImage(pic, x + w / 2 - pw / 2, y - (ph - h) * top, pw, ph); ctx.filter = 'none'; }
+      else if (p) g.text(initials(p.name), x + w / 2, y + h / 2 + 10, serif(28, 900), '#8a7f6a', 'center');
+      ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+    };
+    // the kicker in a red tab, then the headline as big as fits on four lines
+    const kick = st.kick.toUpperCase(), kw = g.width(kick, g.ui(9, 800), 1.4) + 14;
+    ctx.fillStyle = red; ctx.fillRect(20, 118, kw, 15); g.text(kick, 27, 129, g.ui(9, 800), '#fff', 'left', 1.4);
+    let hs = 32, lines;
+    while (hs > 18 && ((lines = wrapLines(st.head.toUpperCase(), serif(hs, 900), 320)).length > (up ? 4 : 3) || lines.some(l => g.width(l, serif(hs, 900)) > 320))) hs--;
+    let y = 134 + hs * .96;
     for (const l of lines) { g.text(l, 20, y, serif(hs, 900), ink); y += hs * 1.02; }
-    y = g.para(st.deck, 20, y - hs * 1.02 + 20, 320, 15, serif(12, 400, 'italic'), '#3a342a') - 4;
-    // the MVP's photo across the page
-    const mvp = D.rc.mvp, p = mvp && P(mvp.pid), pic = p?.img && (dayPicCache[bigPhoto(p.img)] || dayPicCache[p.img]);
-    if (mvp) {
-      const ph = Math.max(80, 340 - y), py = y;
-      ctx.save(); ctx.beginPath(); ctx.rect(20, py, 320, ph); ctx.clip(); ctx.fillStyle = '#d9d0bd'; ctx.fillRect(20, py, 320, ph);
-      if (pic) { ctx.filter = 'grayscale(1) contrast(1.15) sepia(.15)'; const k = Math.max(320 / pic.width, ph / pic.height), w = pic.width * k, h = pic.height * k; ctx.drawImage(pic, 180 - w / 2, py - (h - ph) * .18, w, h); ctx.filter = 'none'; }
-      ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(20, py, 320, ph);
+    y = g.para(st.deck, 20, y - hs * 1.02 + 19, 320, 14.5, serif(11.5, 400, 'italic'), '#3a342a') - 4;
+    const mvp = D.rc.mvp;
+    if (up) {
+      // the club of the eliminated: its older members and the new one, in a row of mug shots
+      const row = [...up.club, up.pid], gap = 10, w = (320 - gap * (row.length - 1)) / row.length, ph = Math.max(60, Math.min(row.length > 1 ? 104 : 150, 372 - y));
+      g.text('KLUB WYELIMINOWANYCH', 20, y + 8, g.ui(8.5, 800), ink, 'left', 1.2);
+      g.text(`${up.members} ${plural(up.members, 'członek', 'członków', 'członków')}`, 340, y + 8, g.ui(8.5, 700), '#5a5244', 'right', 1.2);
+      const py = y + 15;
+      row.forEach((pid, k) => {
+        const x = 20 + k * (w + gap), fresh = pid === up.pid;
+        photo(pid, x, py, w, ph, row.length > 1 ? .12 : .15);
+        if (fresh) {
+          ctx.strokeStyle = red; ctx.lineWidth = 2.5; ctx.strokeRect(x, py, w, ph);
+          ctx.save(); ctx.translate(x + w - 30, py + 22); ctx.rotate(-.16); ctx.strokeStyle = red; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(242,235,220,.9)';
+          ctx.fillRect(-28, -10, 56, 20); ctx.strokeRect(-28, -10, 56, 20); g.text('NOWY', 0, 5, g.ui(10.5, 900), red, 'center', 1.6); ctx.restore();
+        }
+        const day = S.timeline.days.findIndex(d => S.matches.some(m => d.ids.includes(m.id) && m.done && m[loserSide(m)] === pid));
+        g.text(g.cut(P(pid).name, w, serif(10.5, 700)), x, py + ph + 12, serif(10.5, 700), fresh ? red : ink);
+        g.text(fresh ? `dziś, ${up.score} z ${shortName(up.by)}` : day >= 0 ? `odpadł ${dayDate(S.timeline.days[day].key).getUTCDate()}.${dayDate(S.timeline.days[day].key).getUTCMonth() + 1}` : 'odpadł', x, py + ph + 23, serif(9, 400, 'italic'), '#5a5244');
+      });
+      y = py + ph + 29;
+    } else if (mvp) {
+      // the MVP's photo across the page
+      const p = P(mvp.pid), ph = Math.max(80, 340 - y), py = y;
+      photo(mvp.pid, 20, py, 320, ph);
       ctx.fillStyle = red; ctx.fillRect(20, py + ph - 22, 92, 22); g.text('MVP DNIA', 28, py + ph - 7, g.ui(10, 800), '#fff', 'left', 1.4);
       const s = D.ms.flatMap(m => ['p1', 'p2'].filter(sd => m[sd] === mvp.pid).map(sd => m.stats?.[sd])).find(Boolean) || {};
       const facts = [s.t180 ? `${s.t180} × 180` : '', s.avg ? `średnia ${fmtPts(Math.round(s.avg * 100) / 100)}` : ''].filter(Boolean).join(', ');
-      y = g.para(`Na zdjęciu: ${p.name}, ${signed(mvp.pts)} pkt${facts ? ` (${facts})` : ''}. ${mvp.users.length ? `Miał go ${mvp.users.map(uname).join(', ')}.` : 'Nikt z ligi go nie miał.'}`, 20, py + ph + 13, 320, 13, serif(10, 400, 'italic'), '#3a342a');
+      y = g.para(`Na zdjęciu: ${p.name}, ${signed(mvp.pts)} pkt${facts ? ` (${facts})` : ''}. ${mvp.users.length ? `Miał go ${mvp.users.map(nm).join(', ')}.` : 'Nikt z ligi go nie miał.'}`, 20, py + ph + 13, 320, 13, serif(10, 400, 'italic'), '#3a342a');
     }
     rule(y + 2);
-    // two columns: the small news on the left, the table on the right
-    const top = y + 18, cw = 152;
+    // two columns: the small news on the left (as many as fit, the most important first), the table on the right
+    const top = y + 18, cw = 152, bf = serif(10.5, 400);
     ctx.fillStyle = ink; ctx.fillRect(179.5, top - 8, .8, 552 - top);
     let ly = top;
-    const brief = (title, body) => { if (ly > 490) return; g.text(title.toUpperCase(), 20, ly, g.ui(9, 800), red, 'left', 1); ly = g.para(body, 20, ly + 14, cw, 13.5, serif(11.5, 400), ink) + 8; };
-    const rc = D.rc;
-    if (rc.flop) brief('Wtopa dnia', `${P(rc.flop.pid).name} kosztował ${uname(rc.flop.user)} ${signed(rc.flop.pts)} pkt.`);
-    if (rc.gem) brief('Perełka', `${P(rc.gem.pid).name} dał ${signed(rc.gem.pts)} pkt — miał go tylko ${uname(rc.gem.user)}.`);
+    const brief = (title, body) => { const n = wrapLines(body, bf, cw).length; if (ly + 12 + n * 12.5 > 556) return; g.text(title.toUpperCase(), 20, ly, g.ui(8.5, 800), red, 'left', 1); ly = g.para(body, 20, ly + 13, cw, 12.5, bf, ink) + 7; };
+    const rc = D.rc, lead = D.table[0], was = D.i > 0 ? D.table.find(x => x.prev === 1) : null;
+    if (up && lead && was && was.s.id !== lead.s.id) brief('Zmiana lidera', `${lead.s.name} wyprzedza ${was.s.name} i prowadzi z ${fmtPts(lead.cum)} pkt.`);
+    if (up && mvp) brief('MVP dnia', `${P(mvp.pid).name}${mvp.pid === up.by ? `, pogromca ${genitive(shortName(up.pid))}` : ''}: ${signed(mvp.pts)} pkt. ${mvp.users.length ? `Miał go ${mvp.users.map(nm).join(', ')}.` : 'Nikt go nie miał.'}`);
+    if (rc.flop) brief('Wtopa dnia', `${P(rc.flop.pid).name} kosztował ${nm(rc.flop.user)} ${signed(rc.flop.pts)} pkt.`);
+    if (rc.gem) brief('Perełka', `${P(rc.gem.pid).name} dał ${signed(rc.gem.pts)} pkt — miał go tylko ${nm(rc.gem.user)}.`);
     if (rc.t180) brief('Król maksów', `${P(rc.t180.pid).name}: ${rc.t180.n} × 180.`);
     if (rc.co170.length) brief('Wielka ryba', `Checkout 170: ${rc.co170.map(c => shortName(c.pid)).join(', ')}.`);
     if (ly === top) brief('Z ligi', 'Dzień bez sensacji. Redakcja czeka na jutro.');
