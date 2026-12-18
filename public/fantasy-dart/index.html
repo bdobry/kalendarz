@@ -241,7 +241,19 @@
   .xp-foot { display: block; padding: 6px 10px 8px; font-size: 12px; color: var(--muted); text-decoration: none; }
   .xp-foot:hover { color: var(--text); text-decoration: underline; }
   /* the reaction "+" after a card or a video thumbnail starts its own line: there it lines up with the text */
-  .xpost + .cmt-tail, .yt + .cmt-tail { margin-left: 0; margin-top: 2px; }
+  .xpost + .cmt-tail, .yt + .cmt-tail, .kc + .cmt-tail { margin-left: 0; margin-top: 2px; }
+  /* Kurier Dartowy in a chat message: a small page and its headline, on newsprint */
+  .kc { display: flex; gap: 11px; width: min(290px, 100%); margin: 6px 0 2px; padding: 9px; border-radius: 12px; background: #f2ebdc; color: #1b1813; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .kc-th { flex: none; width: 62px; aspect-ratio: 9 / 16; border: 1px solid rgba(27,24,19,.5); background: #e4dac5; display: block; object-fit: cover; }
+  .kc-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .kc-mast { font: 900 13px/1 Georgia, 'Times New Roman', 'Noto Serif', serif; }
+  .kc-kick { background: #a8231b; color: #fff; font-size: 8.5px; font-weight: 800; line-height: 1; letter-spacing: .12em; padding: 3px 5px; text-transform: uppercase; }
+  .kc-head { font: 900 13.5px/1.12 Georgia, 'Times New Roman', 'Noto Serif', serif; text-transform: uppercase; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+  .kc-more { margin-top: auto; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: .08em; color: #a8231b; text-transform: uppercase; }
+  .katt { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .katt .kc-th { width: 34px; border-radius: 3px; }
+  .katt b { display: block; font-size: 13.5px; }
+  .katt-x { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; color: var(--muted); }
   .cmt-x { width: 18px; height: 24px; color: var(--muted); font-size: 16px; line-height: 1; opacity: .5; }
   .cmt.cont { margin-top: -8px; }
   .cmt.cont > .avatar { visibility: hidden; height: 0; }
@@ -1298,6 +1310,7 @@ function applyRoute(hash) {
     }
     else if (s.startsWith('zawodnik-') && P(s.slice(9)) && S.me) ui.player = { pid: s.slice(9), uid: null };
     else if (!S.me || ui.player) continue;     // sheets need a manager; nothing goes over the darter's drawer
+    else if (/^kurier-\d{4}-\d\d-\d\d$/.test(s) && ui.tab === 'chat') setTimeout(() => openKurier(s.slice(7)));   // a Kurier link from outside
     else if (sh?.type === 'user' && Object.values(USER_TAB_SLUG).includes(s)) sh.tab = Object.keys(USER_TAB_SLUG).find(k => USER_TAB_SLUG[k] === s);
     else if (s === 'konto') ui.sheet = { type: 'user', id: S.me.id, tab: 'squad' };
     else if (/^gracz-\d+$/.test(s) && userById(num(s))) ui.sheet = { type: 'user', id: num(s), tab: 'squad' };
@@ -1437,11 +1450,13 @@ function ytId(u) {
 /** Comment text: escaped, with :codes: of known emotes drawn as pictures; with `links` web addresses become
  *  links opening in a new tab and YouTube links get a thumbnail below (not inside buttons, where links cannot be). */
 function richText(t, links) {
-  if (!links) return emoText(t);
+  if (!links) return emoText(t.replace(URL_RE, u => { const k = kurierKey(u); return k ? kurierLabel(k) + ' ·' : u; }).replace(/ ·\s*$/, ''));
   let out = '', last = 0;
-  const yt = [];
+  const yt = [], ks = [];
   for (const m of t.matchAll(URL_RE)) {
     out += emoText(t.slice(last, m.index));
+    const k = kurierKey(m[0]);
+    if (k && S.recaps.some(r => r.key === k)) { if (!ks.includes(k)) ks.push(k); last = m.index + m[0].length; continue; }   // only the card stands for it
     out += `<a class="cmt-link" href="${esc(m[0])}" target="_blank" rel="noopener noreferrer">${esc(m[0])}</a>`;
     last = m.index + m[0].length;
     const id = ytId(m[0]);
@@ -1449,7 +1464,48 @@ function richText(t, links) {
   }
   out += emoText(t.slice(last));
   const xs = [...new Set([...t.matchAll(URL_RE)].map(m => xId(m[0])).filter(Boolean))];
-  return out + xs.map(xCard).join('') + yt.map(v => `<a class="yt" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" aria-label="Otwórz film na YouTube"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="yt-play"></span></a>`).join('');
+  return out.trim() + ks.map(kurierCard).join('') + xs.map(xCard).join('') + yt.map(v => `<a class="yt" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" aria-label="Otwórz film na YouTube"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="yt-play"></span></a>`).join('');
+}
+// ---------- Kurier Dartowy in the chat ----------
+// A message carries only a link to the day (…/fantasy-dart/#czat/kurier-2026-12-17), put before what one wrote. Every
+// phone draws the front page itself from the league state it already has: nothing but the link is stored or sent.
+const KURIER_RE = /\/fantasy-dart\/#czat\/kurier-(\d{4}-\d\d-\d\d)$/;
+const kurierUrl = key => `${location.origin}${location.pathname}#czat/kurier-${key}`;
+const kurierKey = u => (u.match(KURIER_RE) || [])[1] || null;
+const kurierDate = key => { const d = dayDate(key); return `${d.getUTCDate()}.${d.getUTCMonth() + 1}`; };
+const kurierLabel = key => `📰 Kurier Dartowy · ${kurierDate(key)}`;
+const kurierCache = new Map();   // day key -> { at, story, thumb: data URL | promise }, until the day's results change
+function kurierOf(i) {
+  const rc = S.recaps[i];
+  let k = kurierCache.get(rc.key);
+  if (!k || k.at !== rc.at) kurierCache.set(rc.key, k = { at: rc.at, story: dayStory(dayModel(i)), thumb: null });
+  if (!k.thumb) {
+    // the page in a small size, drawn once; the cards already on screen get it when it is ready
+    k.thumb = dayCanvas(i, 'news', .5).then(cv => {
+      k.thumb = cv.toDataURL('image/jpeg', .85);
+      document.querySelectorAll(`img[data-kthumb="${rc.key}"]`).forEach(im => { im.src = k.thumb; });
+    }).catch(() => { k.thumb = null; });
+  }
+  return k;
+}
+const kurierThumb = (i, k) => `<img class="kc-th" data-kthumb="${S.recaps[i].key}" ${typeof k.thumb === 'string' ? `src="${k.thumb}"` : ''} alt="">`;
+function kurierCard(key) {
+  const i = S.recaps.findIndex(r => r.key === key), k = kurierOf(i), st = k.story;
+  return `<button type="button" class="kc" data-act="kurier-open" data-id="${key}" aria-label="Kurier Dartowy z ${kurierDate(key)}: ${esc(st.head)}">${kurierThumb(i, k)}<span class="kc-txt"><span class="kc-mast">Kurier Dartowy</span><span class="kc-kick">${esc(st.kick)}</span><span class="kc-head">${esc(st.head)}</span><span class="kc-more">${kurierDate(key)} · Czytaj ›</span></span></button>`;
+}
+/** The day's front page waiting above the chat field, to go out with the next message. */
+function kurierAttached() {
+  const i = S.recaps.findIndex(r => r.key === ui.kurierAtt);
+  if (i < 0) return '';
+  const date = dayDate(ui.kurierAtt).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return `<div class="katt">${kurierThumb(i, kurierOf(i))}<div class="grow"><b>Kurier Dartowy · nr ${i + 1}</b><span class="small muted">${date}</span></div><button type="button" class="katt-x" data-act="kurier-detach" aria-label="Nie wysyłaj Kuriera">✕</button></div>`;
+}
+/** A day's front page on the whole screen, to read, save or send on. */
+function openKurier(key) {
+  const i = S.recaps.findIndex(r => r.key === key);
+  if (i < 0) return toast('Nie ma takiego wydania', true);
+  share = { kind: 'day', uid: S.me.id, day: i, what: 'news', fmt: 'story', url: null, file: null, only: true };
+  renderShare(); buildShare();
 }
 // ---------- X (Twitter) posts in comments ----------
 // A link to a post gets a card below it: author, text, photos and a playable video. The post is read through the
@@ -1557,10 +1613,10 @@ const commentsHtml = (list, bubbles) => list.map((c, i) => {
   const same = !!p && p.u === c.u && Date.parse(c.at) - Date.parse(p.at) < GROUP_GAP && (!bubbles || onlyEmoji(p.text) === onlyEmoji(c.text));
   return commentHtml(c, same, bubbles);
 }).join('');
-const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}
+const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}${mid === 0 && ui.kurierAtt ? kurierAttached() : ''}
   <form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
   <button type="button" class="cmt-emo" data-act="emote-pick" data-id="${mid}" aria-label="Wstaw emotkę" aria-expanded="${ui.emoFor === mid}">😀</button>
-  <textarea name="text" rows="1" maxlength="${S.maxComment}" placeholder="${placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="cmt-send" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
+  <textarea name="text" rows="1" maxlength="${S.maxComment - (mid === 0 && ui.kurierAtt ? kurierUrl(ui.kurierAtt).length + 1 : 0)}" placeholder="${mid === 0 && ui.kurierAtt ? 'Dodaj coś od siebie (nie trzeba)…' : placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="cmt-send" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
 /** Reactions and comments under an opened match. */
 function socialBlock(m) {
   const by = reactionsOf('m' + m.id);
@@ -4471,7 +4527,7 @@ function dayStory(D) {
   }
   return { kick: 'Z ligi', head: 'SPOKOJNY DZIEŃ W LIDZE', deck: 'Nikt nie zdobył punktów.' };
 }
-async function dayCanvas(i, what) {
+async function dayCanvas(i, what, scale = 3) {
   const D = dayModel(i), want = new Map();
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
@@ -4479,8 +4535,8 @@ async function dayCanvas(i, what) {
   if (what === 'news') { const up = dayUpset(D); for (const pid of up ? [up.pid, ...up.club] : []) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
-  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
-  const ctx = cv.getContext('2d'); ctx.scale(3, 3);
+  const cv = document.createElement('canvas'); cv.width = 360 * scale; cv.height = 640 * scale;
+  const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
   DAY_DRAW[what](wrapKit(ctx, WRAP_TONES[{ pts: 'gold', aw: 'cover', me: 'day', news: 'plain' }[what]]), D);
   return cv;
 }
@@ -4714,9 +4770,10 @@ function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', day = share.kind === 'day', title = day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
+  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', day = share.kind === 'day', toChat = day && share.what === 'news' && !share.only;
+  const title = share.only ? `Kurier Dartowy · ${kurierDate(S.recaps[share.day].key)}` : day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
-  const segs = day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
+  const segs = share.only ? '' : day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
     : (share.slide ? seg('share-what', [['slide', 'Ten slajd'], ['poster', 'Plakat sezonu']], share.what) : '') + (share.what === 'poster' ? seg('share-fmt', SHARE_NAMES.slice(0, 2), share.fmt) : '');
   const size = day ? [1080, 1920] : bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
   el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="${title}">
@@ -4724,7 +4781,8 @@ function renderShare() {
     ${segs}
     <div class="shr-prev">${share.file ? `<img src="${share.url}" alt="Podgląd obrazka">` : '<span class="small muted">Rysuję obrazek…</span>'}</div>
     <div class="small muted" style="text-align:center">${share.file ? `${esc(share.file.name)} · JPG ${size[0]} × ${size[1]}` : '&nbsp;'}</div>
-    <div class="shr-acts">${canSend ? '<button class="btn" data-act="share-send">Wyślij…</button>' : ''}<button class="btn ${canSend ? 'ghost' : ''}" data-act="share-save" ${share.file ? '' : 'disabled'}>Zapisz JPG</button></div></div>`;
+    ${toChat ? '<button class="btn" data-act="share-chat">💬 Wyślij na czat ligi</button>' : ''}
+    <div class="shr-acts">${canSend ? `<button class="btn ${toChat ? 'ghost' : ''}" data-act="share-send">Wyślij…</button>` : ''}<button class="btn ${canSend || toChat ? 'ghost' : ''}" data-act="share-save" ${share.file ? '' : 'disabled'}>Zapisz JPG</button></div></div>`;
 }
 function closeShare() {
   if (!share) return;
@@ -5205,6 +5263,9 @@ const actions = {
   },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
+  'share-chat': () => { if (!share) return; ui.kurierAtt = S.recaps[share.day].key; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare(); actions.chat(); pinChat(); },
+  'kurier-detach': () => { ui.kurierAtt = null; render(); },
+  'kurier-open': key => openKurier(key),
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   mday: id => goDay(id),
   'chat-filter': id => { const ix = f => CHAT_FILTERS.findIndex(([k]) => k === f), a = ix(ui.chatFilter), z = ix(id); ui.chatAnim = a === z ? null : z > a ? 'l' : 'r'; ui.chatFilter = id; localStorage.setItem(LS.chatFilter, id); chatStick = true; markChatSeen(); render(); },
@@ -5345,10 +5406,11 @@ const actions = {
 
 const forms = {
   comment: async f => {
-    const mid = Number(f.match.value);
-    if (!f.text.value.trim()) return toast('Napisz coś najpierw', true);
-    await api('/api/comment', { match: mid, text: f.text.value });
-    ui.cdraft[mid] = ''; ui.emoFor = null;
+    const mid = Number(f.match.value), att = mid === 0 && S.recaps.some(r => r.key === ui.kurierAtt) ? ui.kurierAtt : null;
+    const text = att ? `${kurierUrl(att)} ${f.text.value.trim()}`.trim() : f.text.value;
+    if (!text.trim()) return toast('Napisz coś najpierw', true);
+    await api('/api/comment', { match: mid, text });
+    ui.cdraft[mid] = ''; ui.emoFor = null; if (att) ui.kurierAtt = null;
     if (mid === 0) { chatStick = true; pinChat(); }
     await load();
     if (mid === 0) pinChat();

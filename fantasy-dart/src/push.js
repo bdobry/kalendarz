@@ -377,6 +377,14 @@ export const pushSeasonCard = (env, cards) => {
 };
 
 /** New league chat message: everybody who opted in except the author, at most one every 10 minutes per user. */
+const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+/** A chat message as a notification: a shared Kurier Dartowy (a link to its day) reads as its title, not as an address. */
+export const chatBody = text => {
+  const m = text.match(/https?:\/\/\S*#czat\/kurier-(\d{4})-(\d\d)-(\d\d)/);
+  if (!m) return text.slice(0, 140);
+  const rest = text.replace(m[0], '').trim();
+  return `📰 Kurier Dartowy, ${Number(m[3])} ${MONTHS_GEN[Number(m[2]) - 1]}${rest ? ` · ${rest}` : ''}`.slice(0, 140);
+};
 export const pushChat = (env, author, text, now) => safe((async () => {
   const { results } = await env.DB.prepare('SELECT user_id, prefs FROM push_subs WHERE user_id <> ?').bind(author.id).all();
   const iso = new Date(now).toISOString(), cutoff = new Date(now - 10 * 60e3).toISOString();
@@ -386,7 +394,7 @@ export const pushChat = (env, author, text, now) => safe((async () => {
       .bind(`push:chat:${user_id}`, iso, cutoff).run();
     if (r.meta.changes) allowed.push(user_id);
   }
-  if (allowed.length) await sendTo(env, allowed, 'chat', { title: `${author.name} na czacie`, body: text.slice(0, 140), url: URLS.chat, tag: 'chat' });
+  if (allowed.length) await sendTo(env, allowed, 'chat', { title: `${author.name} na czacie`, body: chatBody(text), url: URLS.chat, tag: 'chat' });
 })());
 
 /** Test message to my own subscriptions; returns the push services' statuses. */

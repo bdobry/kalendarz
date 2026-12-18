@@ -3,7 +3,7 @@ import data from './src/data.json';
 import { buildMatches, matchId, ROUNDS, CATS } from './src/scoring.js';
 import {
   b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, cardMessage, dailyMessages, windowMessage, warsawClock,
-  battleOf, battleReminder, battleResultMessage, correctionMessage,
+  battleOf, battleReminder, battleResultMessage, correctionMessage, chatBody,
 } from './src/push.js';
 
 describe('aes128gcm (RFC 8291)', () => {
@@ -93,6 +93,11 @@ describe('reminders', () => {
 });
 
 describe('messages', () => {
+  it('a chat message with a shared Kurier Dartowy reads as its title', () => {
+    expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/kurier-2026-12-17 Price dołączył do naszych')).toBe('📰 Kurier Dartowy, 17 grudnia · Price dołączył do naszych');
+    expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/kurier-2027-01-03')).toBe('📰 Kurier Dartowy, 3 stycznia');
+    expect(chatBody('zwykła wiadomość')).toBe('zwykła wiadomość');
+  });
   it('special card for a nine-darter, a 170 and an outsider beating a top-8 seed', () => {
     const base = { t180: 0, co100: 0, co170: 0, coPct: 40, avg: 90, nine: 0 };
     const at = '2026-01-01T00:00:00Z';
