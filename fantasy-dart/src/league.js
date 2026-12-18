@@ -119,6 +119,8 @@ function editorialOf(settings) {
   return out;
 }
 /** The automatic briefs of the Kurier's front page the editor may leave out (index.html, DAY_DRAW.news). */
+/** The special front pages the night editor may ask for (the automatic ones fire by themselves, see index.html). */
+export const SPECIALS = ['hanba', 'final', 'kaput', 'tarcza', 'rzepa'];
 export const ED_SKIP = ['climber', 'lead', 'also', 'poles', 'gem', 'flop', 'mvp', 'co170', 't180', 'none'];
 /**
  * What the night editor may put on a front page, checked and cut to what fits: { kick, head, hi, deck,
@@ -142,6 +144,17 @@ export function cleanEditorial(e, users) {
       if (!Array.isArray(e.briefs) || e.briefs.length > 3) throw new Error('"briefs": najwyżej 3 notki [tytuł, treść].');
       ed.briefs = e.briefs.map((b, k) => { if (!Array.isArray(b) || b.length !== 2) throw new Error(`"briefs[${k}]" musi być parą [tytuł, treść].`); return [str(b[0], 34, `briefs[${k}][0]`), str(b[1], 130, `briefs[${k}][1]`)]; });
       if (ed.briefs.some(b => !b[0] || !b[1])) throw new Error('Notka potrzebuje tytułu i treści.');
+    }
+    if (e.special != null) {
+      // a special front page (index.html, specialsAll): 'none' keeps the day plain; tarcza needs a darter, rzepa a manager
+      const sp = e.special;
+      if (sp === 'none') ed.special = 'none';
+      else {
+        if (!sp || typeof sp !== 'object' || !SPECIALS.includes(sp.kind)) throw new Error(`"special" to "none" albo { kind: ${SPECIALS.join(' | ')} }.`);
+        ed.special = { kind: sp.kind, text: str(sp.text, 140, 'special.text') };
+        if (sp.kind === 'tarcza') { if (!Object.hasOwn(playersById, String(sp.pid))) throw new Error('"special.pid": nie ma takiego zawodnika.'); ed.special.pid = String(sp.pid); }
+        if (sp.kind === 'rzepa') { if (!users.some(u => u.id === Number(sp.uid))) throw new Error('"special.uid": nie ma takiego gracza.'); ed.special.uid = Number(sp.uid); }
+      }
     }
     if (e.skip != null) {
       if (!Array.isArray(e.skip) || e.skip.some(k => !ED_SKIP.includes(k))) throw new Error(`"skip" może mieć tylko: ${ED_SKIP.join(', ')}.`);

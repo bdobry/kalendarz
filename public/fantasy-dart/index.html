@@ -4605,8 +4605,56 @@ function dayPoles(D) {
 /** The night editor's words for a day's front page (S.editorial, written by a scheduled job after the day's last result):
  *  { kick, head, hi, deck, smak: { label, title, body, src, who | pid }, briefs: [[title, body]], skip: [brief keys] }. */
 const edOf = D => S.editorial?.[D.rc.key] || null;
+// ---------- Special editions of the Kurier ----------
+// Whole front pages of their own, each at most once in the tournament. Three fire by themselves when their moment comes
+// (the last Pole out in the 1st or 2nd round; a Pole beating a German; the first Polish win), two when the night editor
+// asks for them (S.editorial[day].special = { kind: 'tarcza', pid } or { kind: 'rzepa', uid }); 'none' keeps a day plain.
+const SPECIAL_FROM = '2026-12-18';   // the days before stay as they were printed
+const polOf = pid => P(pid)?.country === 'POL';
+const winSide = m => (m.s1 > m.s2 ? 'p1' : 'p2');
+let spMemo = null;
+function specialsAll() {
+  if (spMemo && spMemo.r === S.recaps && spMemo.e === S.editorial) return spMemo.m;
+  const out = {}, used = new Set(), poles = S.players.filter(p => p.country === 'POL'), outOn = {};
+  S.recaps.forEach((rc, i) => {
+    const ms = (S.timeline.days[i]?.ids || []).map(id => S.matches.find(m => m.id === id)).filter(m => m && m.done);
+    for (const m of ms) { const l = m[loserSide(m)]; if (polOf(l) && outOn[l] == null) outOn[l] = i; }
+    const ed = S.editorial?.[rc.key]?.special;
+    const pick = (kind, f) => ms.find(f) && { kind, m: ms.find(f) };
+    const lose = m => polOf(m[loserSide(m)]), win = m => polOf(m[winSide(m)]), kaput = m => win(m) && P(m[loserSide(m)])?.country === 'GER';
+    let sp = null;
+    if (ed && ed !== 'none') {
+      sp = ed.kind === 'tarcza' ? (P(ed.pid) ? { kind: 'tarcza', pid: ed.pid, m: ms.find(m => m.p1 === ed.pid || m.p2 === ed.pid) } : null)
+        : ed.kind === 'rzepa' ? (userById(ed.uid) ? { kind: 'rzepa', uid: ed.uid } : null)
+        : pick(ed.kind, ed.kind === 'hanba' ? lose : ed.kind === 'kaput' ? kaput : win);
+      if (sp) sp.text = ed.text;
+    } else if (!ed && rc.over && rc.key >= SPECIAL_FROM) {
+      const allOut = poles.length && poles.every(p => outOn[p.id] != null && outOn[p.id] <= i), last = ms.find(lose), w = ms.filter(win);
+      if (allOut && last && last.round <= 2 && !used.has('hanba')) sp = { kind: 'hanba', m: last };
+      else if (!used.has('kaput') && ms.some(kaput)) sp = pick('kaput', kaput);
+      else if (!used.has('final') && w.length && w[w.length - 1].round <= 5) sp = { kind: 'final', m: w[w.length - 1] };
+    }
+    if (sp) { used.add(sp.kind); out[rc.key] = sp; }
+  });
+  spMemo = { r: S.recaps, e: S.editorial, m: out };
+  return out;
+}
+const specialOf = D => specialsAll()[D.rc.key] || null;
+const surname = pid => P(pid).name.split(' ').pop();
+const winScore = m => `${Math.max(m.s1, m.s2)}:${Math.min(m.s1, m.s2)}`;
+/** What the cards and the chat say about a special front page. */
+function specialStory(sp) {
+  const m = sp.m;
+  if (sp.kind === 'hanba') return { kick: 'Wydanie specjalne', head: 'Wstyd, żenada, hańba. Nie wracajcie do domu', hi: 'Nie wracajcie do domu' };
+  if (sp.kind === 'final') return { kick: 'Historyczny dzień!', head: `${surname(m[winSide(m)])} w finale mistrzostw świata!*`, hi: 'mistrzostw świata!*' };
+  if (sp.kind === 'kaput') return { kick: `${surname(m[winSide(m)])} – ${surname(m[loserSide(m)])} ${winScore(m)}`, head: 'Kaput!', hi: 'Kaput!' };
+  if (sp.kind === 'tarcza') return { kick: 'Do wycięcia', head: `Tarcza narodowa: ${surname(sp.pid)}`, hi: surname(sp.pid) };
+  return { kick: 'Dział ogrodniczy', head: `${userById(sp.uid).name}: rzepa dnia`, hi: 'rzepa dnia' };
+}
 /** The day's front page: the automatic story, with whatever the night editor wrote over it. */
 function dayStory(D) {
+  const sp = specialOf(D);
+  if (sp) return Object.assign(dayStoryAuto(D), specialStory(sp));
   const st = dayStoryAuto(D), ed = edOf(D);
   if (!ed) return st;
   for (const k of ['kick', 'head', 'hi', 'deck']) if (ed[k]) st[k] = ed[k];
@@ -4659,7 +4707,7 @@ function dayStoryAuto(D) {
   return { kick: 'Nuda!', head: `Nikt nic ${hi}`, hi, deck: 'Zero punktów w całej lidze. Redakcja żąda zwrotu za prąd.' };
 }
 /** The Kurier is longer by the editor's section when there is one. */
-const dayHeight = (D, what) => (what === 'news' && edOf(D)?.smak ? 735 : 640);
+const dayHeight = (D, what) => (what === 'news' && !specialOf(D) && edOf(D)?.smak ? 735 : 640);
 /** The Kurier is printed on a white sheet: a thin margin all around the page. */
 const KPAD = 8;
 const dayDims = (D, what) => (what === 'news' ? [360 + 2 * KPAD, dayHeight(D, what) + 2 * KPAD] : [360, 640]);
@@ -4668,7 +4716,7 @@ async function dayCanvas(i, what, scale = 3) {
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
   if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
-  if (what === 'news') { const up = dayUpset(D); for (const pid of [...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
+  if (what === 'news') { const up = dayUpset(D), sp = specialOf(D); for (const pid of [...(sp ? [sp.pid, sp.m?.p1, sp.m?.p2].filter(Boolean) : []), ...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`, ...(what === 'news' ? ['400 40px Anton', `500 12px 'Barlow Condensed'`, `600 12px 'Barlow Condensed'`] : [])].map(f => document.fonts.load(f, 'AaĄąŁłŻż').catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
   const [cw, ch] = dayDims(D, what), cv = document.createElement('canvas'); cv.width = cw * scale; cv.height = ch * scale;
@@ -4782,12 +4830,147 @@ const DAY_DRAW = {
     const wide = (line, font) => line.reduce((a, x) => a + x[2], 0) + (line.length - 1) * g.width(' ', font);
     const put = (line, x, y, font, paint) => { const sp = g.width(' ', font); for (const [t, k, ww] of line) { paint(t, k, x, y, ww); x += ww + sp; } };
     const marked = (text, hi, on, off) => { const n = hi ? hi.split(' ').length : 0, ws = up1(text).split(' '); return ws.map((t, i) => [t, i >= ws.length - n ? on : off]); };
-    const photo = (pid, x, y, w, h, face) => {   // `face`: a mug shot, cut around the face instead of from the top
+    const photo = (pid, x, y, w, h, face, look = 'contrast(1.1) saturate(1.15)') => {   // `face`: a mug shot, cut around the face instead of from the top
       const p = P(pid), pic = p?.img && (dayPicCache[bigPhoto(p.img)] || dayPicCache[p.img]);
       ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); box(x, y, w, h, '#33363c');
-      if (pic) { ctx.filter = 'contrast(1.1) saturate(1.15)'; const k = Math.max(w / pic.width, h / pic.height), pw = pic.width * k, ph = pic.height * k; ctx.drawImage(pic, x + w / 2 - pw / 2, y - (face ? Math.max(0, Math.min(ph - h, (pic.height > pic.width * 1.15 ? .3 : .45) * ph - h / 2)) : (ph - h) * .15), pw, ph); ctx.filter = 'none'; }
+      if (pic) { ctx.filter = look; const k = Math.max(w / pic.width, h / pic.height), pw = pic.width * k, ph = pic.height * k; ctx.drawImage(pic, x + w / 2 - pw / 2, y - (face ? Math.max(0, Math.min(ph - h, (pic.height > pic.width * 1.15 ? .3 : .45) * ph - h / 2)) : (ph - h) * .15), pw, ph); ctx.filter = 'none'; }
       else if (p) g.text(initials(p.name), x + w / 2, y + h / 2 + 12, an(32), '#777', 'center');
       ctx.restore();
+    };
+    /** The special front pages (see specialsAll): the masthead made small, then a page of their own. */
+    const drawSpecial = sp => {
+      const m = sp.m, gray = 'grayscale(1) contrast(1.15)', orange = '#ff7a00';
+      const cap = (t, font) => { ctx.font = font; return ctx.measureText(t).actualBoundingBoxAscent; };
+      const mast = label => {
+        box(0, 0, W, 17, '#000');
+        const date = up1(dayDate(rc.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
+        g.text(`NR ${D.i + 1} · ${date}`, 12, 12, bc(9.5, 700), '#fff', 'left', .8);
+        g.text(up1(label), 348, 12, bc(9.5, 700), yel, 'right', .8);
+        box(0, 17, W, 44, red);
+        const ls = g.fit('KURIER DARTOWY', 210, 30, an);
+        ctx.save(); ctx.translate(12, 52); ctx.transform(1, 0, -.14, 1, 0, 0);
+        g.text('KURIER', 0, 0, an(ls), '#fff'); g.text('DARTOWY', g.width('KURIER ', an(ls)), 0, an(ls), yel); ctx.restore();
+      };
+      const strip = nums => {
+        box(0, H - 26, W, 26, '#000');
+        const nw = ([v, l]) => g.width(v, an(15)) + 4 + g.width(l, bc(11, 700), .5), space = (W - nums.reduce((t, n) => t + nw(n), 0)) / (nums.length + 1);
+        let nx = space;
+        for (const n of nums) { g.text(n[0], nx, H - 7.5, an(15), yel); g.text(n[1], nx + g.width(n[0], an(15)) + 4, H - 8, bc(11, 700), '#fff', 'left', .5); nx += nw(n) + space; }
+      };
+      const text = (t, font, x, y, maxW, lh, col, max = 9, align = 'left') => {
+        for (const l of flow(t.split(' ').map(w => [w, 0]), font, maxW).slice(0, max)) { const lx = align === 'center' ? x - wide(l, font) / 2 : x; put(l, lx, y, font, (w, _, xx, yy) => g.text(w, xx, yy, font, col)); y += lh; }
+        return y;
+      };
+      const big = (t, x, top, maxW, maxSize, col, align = 'left') => { const f = an(g.fit(t, maxW, maxSize, an)), a2 = cap(t, f); g.text(t, x, top + a2, f, col, align); return top + a2; };
+      const star = (x, y, r1, r2, ang, lines) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath();
+        for (let k = 0; k < 28; k++) { const r = k % 2 ? r2 : r1, a2 = (k / 28) * Math.PI * 2; ctx[k ? 'lineTo' : 'moveTo'](Math.sin(a2) * r, -Math.cos(a2) * r); }
+        ctx.closePath(); ctx.fillStyle = yel; ctx.fill(); lines.forEach((t, k) => g.text(t, 0, (k - (lines.length - 1) / 2) * 14 + 5, an(13), ink, 'center')); ctx.restore();
+      };
+      const ownersOf = (mm, pid) => (mm?.owners?.[mm.p1 === pid ? 'p1' : 'p2'] || []).map(o => userById(o.id)).filter(Boolean);
+      const statOf = (mm, pid) => mm?.stats?.[mm.p1 === pid ? 'p1' : 'p2'] || {};
+
+      if (sp.kind === 'hanba') {
+        // after the black front page of June 2006: five words as wide as the page, red rules, "do not come home"
+        const lost = m[loserSide(m)], by = m[winSide(m)];
+        box(0, 0, W, H, '#0b0b0b'); mast('Wydanie specjalne');
+        const kick = up1(`${surname(lost)} – ${surname(by)} ${m[lost === m.p1 ? 's1' : 's2']}:${m[lost === m.p1 ? 's2' : 's1']}`);
+        g.text(kick, 348, 46, an(g.fit(kick, 120, 15, an)), '#fff', 'right');
+        const words = ['WSTYD', 'ŻENADA', 'KOMPROMITACJA', 'HAŃBA', 'FRAJERSTWO'], rows = [74, 90, 50, 106, 64];
+        let y = 75;
+        words.forEach((w, k) => {
+          ctx.font = an(100); const mt = ctx.measureText(w), asc = mt.actualBoundingBoxAscent, desc = Math.max(0, mt.actualBoundingBoxDescent);
+          const size = Math.min(g.fit(w, 336, 400, an), rows[k] * 100 / (asc + desc));
+          g.text(w, 12, y + asc * size / 100, an(size), '#fff');
+          y += rows[k];
+          if (k < words.length - 1) { box(12, y + 4, 336, 2, red); y += 10; }
+        });
+        y += 40; g.text('NIE WRACAJCIE DO DOMU', 12, y, an(g.fit('NIE WRACAJCIE DO DOMU', 336, 36, an)), orange);
+        y += 13; box(12, y, 336, 1, 'rgba(255,255,255,.25)'); y += 10;
+        const gone = S.players.filter(p => p.country === 'POL').map(p => ({ p, mm: S.matches.find(x => x.done && (x.p1 === p.id || x.p2 === p.id) && x[loserSide(x)] === p.id) })).filter(x => x.mm)
+          .sort((a2, b2) => Date.parse(a2.mm.planned || a2.mm.start) - Date.parse(b2.mm.planned || b2.mm.start)).slice(-3);
+        const cw = 336 / gone.length;
+        gone.forEach(({ p, mm }, k) => {
+          const x = 12 + k * cw, opp = mm.p1 === p.id ? mm.p2 : mm.p1, s2 = mm.p1 === p.id ? `${mm.s1}:${mm.s2}` : `${mm.s2}:${mm.s1}`;
+          photo(p.id, x, y, 34, 40, true, gray);
+          g.text(g.cut(surname(p.id), cw - 44, bc(13)), x + 40, y + 15, bc(13), '#fff');
+          g.text(g.cut(`${s2} z ${shortName(opp)}`, cw - 44, bc(10.5, 600)), x + 40, y + 29, bc(10.5, 600), 'rgba(255,255,255,.6)');
+        });
+        const hurt = new Set(gone.flatMap(({ p, mm }) => ownersOf(mm, p.id).map(u => u.id))).size;
+        return strip([['0', 'POLAKÓW W GRZE'], [String(hurt), `Z ${S.standings.length} W ŻAŁOBIE`], ['∞', 'DNI ŻAŁOBY']]);
+      }
+
+      if (sp.kind === 'final') {
+        // after "Biało-Czerwoni w finale" of October 1973: the joy comes a little early
+        const pid = m[winSide(m)], by = m[loserSide(m)], left = 7 - m.round;
+        box(0, 0, W, H, '#fff'); mast('Wydanie historyczne');
+        photo(pid, 0, 61, W, 280);
+        const fade = ctx.createLinearGradient(0, 241, 0, 341); fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(1, '#fff'); ctx.fillStyle = fade; ctx.fillRect(0, 241, W, 100);
+        star(298, 128, 52, 42, .16, ['HISTO-', 'RYCZNY', 'DZIEŃ!']);
+        let y = big(`${up1(surname(pid))} W FINALE`, 12, 318, 336, 70, red) + 8;
+        y = big('MISTRZOSTW ŚWIATA!*', 12, y, 336, 44, ink) + 12;
+        box(0, y, W, 26, red); g.text(g.cut(up1(`${P(pid).name} – ${P(by).name} ${winScore(m)}`), 336, bc(15)), 12, y + 18.5, bc(15), '#fff'); y += 44;
+        const own = ownersOf(m, pid);
+        y = text(sp.text || `Naród świętuje, Ally Pally w biało-czerwonych barwach. Bukmacherzy zamykają zakłady na mistrza.${own.length ? ` Mieli go: ${own.map(u => u.name).join(', ')}.` : ''}`, bc(15, 700), 12, y, 336, 18, ink, 5);
+        const rn = { 5: 'ćwierćfinału' }[m.round] || `${m.round}. rundy`;
+        text(`* no, prawie: wygrał mecz ${rn}. Do prawdziwego finału brakuje jeszcze ${left} ${plural(left, 'wygranej', 'wygranych', 'wygranych')}. Szczegóły na str. 47.`, bc(10.5, 600), 12, H - 54, 336, 12.5, '#555', 2);
+        const inGame = S.players.filter(p => p.country === 'POL' && !p.out).length;
+        return strip([[String(inGame), plural(inGame, 'POLAK W GRZE', 'POLAKÓW W GRZE', 'POLAKÓW W GRZE')], [String(left), 'MECZE DO TYTUŁU'], ['100%', 'SZANS WG REDAKCJI']]);
+      }
+
+      if (sp.kind === 'kaput') {
+        // after "KAPUT!" of October 2014: one giant word over the winner
+        const pid = m[winSide(m)], by = m[loserSide(m)], st = statOf(m, pid);
+        box(0, 0, W, H, ink); photo(pid, 0, 61, W, H - 87);
+        const top = ctx.createLinearGradient(0, 61, 0, 300); top.addColorStop(0, 'rgba(0,0,0,.6)'); top.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = top; ctx.fillRect(0, 61, W, 240);
+        const bot = ctx.createLinearGradient(0, 400, 0, H - 26); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.92)'); ctx.fillStyle = bot; ctx.fillRect(0, 400, W, H - 426);
+        mast('Wydanie specjalne');
+        ctx.save(); ctx.translate(180, 250); ctx.rotate(-.07);
+        const kf = an(g.fit('KAPUT!', 330, 160, an));
+        g.text('KAPUT!', 4, 4, kf, 'rgba(0,0,0,.55)', 'center'); g.text('KAPUT!', 0, 0, kf, yel, 'center'); ctx.restore();
+        patch([[up1(`${surname(pid)} – ${surname(by)} ${winScore(m)}`), an(17), ink, 0, 19]], 12, 80, -.05, yel);
+        text(sp.text || `Niemcy na kolanach. ${P(by).name} wraca do domu, ${P(pid).name} idzie po tytuł.`, an(22), 12, H - 92, 336, 25, '#fff', 3);
+        return strip([['1:0', 'DLA POLSKI'], [String(st.t180 ?? '–'), 'MAKSÓW'], [st.avg ? fmtPts(st.avg) : '–', 'ŚREDNIA']]);
+      }
+
+      if (sp.kind === 'tarcza') {
+        // after the cut-out dartboard of 1998: the villain as the bull
+        const pid = sp.pid, cx = 180, cy = 318;
+        box(0, 0, W, H, '#f4efe4'); mast('Do wycięcia');
+        let y = big('TARCZA NARODOWA', 12, 74, 336, 48, ink) + 8;
+        big('WYTNIJ, POWIEŚ, RZUCAJ', 12, y, 336, 22, red);
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#666'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, 128, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        g.text('✂', cx - 128 * Math.cos(.7) - 8, cy - 128 * Math.sin(.7) + 6, g.ui(18), '#333');
+        ctx.beginPath(); ctx.arc(cx, cy, 118, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill();
+        const NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+        const ring = (r1, r2, a1, a2, c) => { ctx.beginPath(); ctx.arc(cx, cy, r2, a1, a2); ctx.arc(cx, cy, r1, a2, a1, true); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
+        NUMS.forEach((n, k) => {
+          const a1 = -Math.PI / 2 + (k - .5) * Math.PI / 10, a2 = a1 + Math.PI / 10, dark = k % 2 === 0;
+          ring(16, 100, a1, a2, dark ? '#1b1b1b' : '#efe3c6'); ring(62, 70, a1, a2, dark ? red : '#1a8a3c'); ring(94, 102, a1, a2, dark ? red : '#1a8a3c');
+          const am = (a1 + a2) / 2; g.text(String(n), cx + Math.cos(am) * 110, cy + Math.sin(am) * 110 + 4, bc(11), '#fff', 'center');
+        });
+        ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.fillStyle = '#1a8a3c'; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.clip(); photo(pid, cx - 40, cy - 46, 80, 96, true); ctx.restore();
+        ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.strokeStyle = red; ctx.lineWidth = 3; ctx.stroke();
+        y = big(up1(P(pid).name), 12, 466, 336, 30, ink) + 10;
+        const other = m && (m.p1 === pid ? m.p2 : m.p1);
+        text(sp.text || `${m ? `${winScore(m)} z ${P(other).name}. ` : ''}Wytnij, powieś na drzwiach i rzucaj do skutku. Trafienie w nos liczy się podwójnie.`, bc(14, 600), 12, y + 6, 336, 17, ink, 4);
+        return strip([['50', 'ZA BULL'], ['3', 'LOTKI NA RAZ'], ['∞', 'POWTÓRZEŃ']]);
+      }
+
+      // rzepa: after the turnip of 1992: the manager of the day, from the bottom, as a vegetable
+      const u = userById(sp.uid), pts = seriesOf(u.id).pts[D.i] || 0, rank = seriesOf(u.id).rank[D.i], cx = 180;
+      box(0, 0, W, H, '#eef3e2'); mast('Dział ogrodniczy');
+      big('RZEPA DNIA', cx, 76, 336, 64, red, 'center');
+      ctx.fillStyle = '#3f8f2f';
+      for (const [dx, ang] of [[-26, -.5], [0, 0], [26, .5]]) { ctx.save(); ctx.translate(cx + dx, 252); ctx.rotate(ang); ctx.beginPath(); ctx.ellipse(0, -38, 15, 42, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      ctx.beginPath(); ctx.moveTo(cx - 34, 436); ctx.quadraticCurveTo(cx - 6, 470, cx + 6, 528); ctx.quadraticCurveTo(cx + 12, 470, cx + 34, 436); ctx.closePath(); ctx.fillStyle = '#efe5d6'; ctx.fill(); ctx.strokeStyle = '#8a6d4d'; ctx.lineWidth = 1.5; ctx.stroke();
+      const gr = ctx.createLinearGradient(0, 250, 0, 450); gr.addColorStop(0, '#7d2f86'); gr.addColorStop(.38, '#c48cc6'); gr.addColorStop(.62, '#f6efe6'); gr.addColorStop(1, '#ece2d3');
+      ctx.beginPath(); ctx.ellipse(cx, 350, 104, 100, 0, 0, Math.PI * 2); ctx.fillStyle = gr; ctx.fill(); ctx.stroke();
+      drawAvatar(ctx, u.avatar, cx, 362, 96); ctx.textBaseline = 'alphabetic';
+      const y = big(up1(u.name), cx, 540, 336, 30, ink, 'center') + 8;
+      text(sp.text || `${signed(pts)} pkt w jeden dzień. Liga sadzi go w ogródku do wiosny.`, bc(14, 600), cx, y + 8, 336, 17, '#333', 2, 'center');
+      return strip([[signed(pts), 'PKT DNIA'], [rank ? `${rank}.` : '–', 'MIEJSCE'], ['1', 'RZEPA']]);
     };
     /** A label on a tilted patch, the way a tabloid sticks them on. */
     const patch = (lines, x, y, ang, fill, align = 'left') => {
@@ -4796,6 +4979,8 @@ const DAY_DRAW = {
       let ty = 4; for (const [t, font, col, ls, lh] of lines) { ty += lh; g.text(t, align === 'right' ? -8 : 8, ty - lh * .18, font, col, align, ls || 0); }
       ctx.restore();
     };
+    const sp = specialOf(D);
+    if (sp) return drawSpecial(sp);
     box(0, 0, W, H, '#fff');
     // the strip over the masthead: the number, the date and the price
     box(0, 0, W, 17, ink);
