@@ -4854,7 +4854,7 @@ const DAY_DRAW = {
       ctx.beginPath(); ctx.moveTo(190, ry + .5); ctx.lineTo(348, ry + .5); ctx.stroke();
     }
     ctx.restore();
-    if (ry < 584) g.para(dayPick(D, ['Pogoda na jutro: u góry ciasno, na dole przelotne opady punktów.', 'Horoskop: lider powinien dziś unikać patrzenia w tabelę.', 'Redakcja przypomina: kapitanów się nie zwraca.', 'Pogoda na jutro: front znad Walii, możliwe gradobicie maksów.'], 3), 190, ry + 15, 158, 11.5, bc(10.5, 600), '#444');
+    if (ry < 584) g.para(dayPick(D, ['Pogoda na jutro: u góry ciasno, na dole przelotne opady punktów.', 'Redakcja przypomina: kapitanów się nie zwraca.', 'Pogoda na jutro: front znad Walii, możliwe gradobicie maksów.'], 3), 190, ry + 15, 158, 11.5, bc(10.5, 600), '#444');
     // the numbers of the day along the bottom
     box(0, 614, W, 26, ink);
     const club = S.matches.filter(m => m.done && S.timeline.days.slice(0, D.i + 1).some(d => d.ids.includes(m.id))).length;
