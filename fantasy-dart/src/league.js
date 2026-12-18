@@ -120,7 +120,7 @@ function editorialOf(settings) {
 }
 /** The automatic briefs of the Kurier's front page the editor may leave out (index.html, DAY_DRAW.news). */
 /** The special front pages the night editor may ask for (the automatic ones fire by themselves, see index.html). */
-export const SPECIALS = ['hanba', 'final', 'kaput', 'tarcza', 'rzepa'];
+export const SPECIALS = ['hanba', 'final', 'kaput', 'tarcza'];
 export const ED_SKIP = ['climber', 'lead', 'also', 'poles', 'gem', 'flop', 'mvp', 'co170', 't180', 'none'];
 /**
  * What the night editor may put on a front page, checked and cut to what fits: { kick, head, hi, deck,
@@ -146,14 +146,13 @@ export function cleanEditorial(e, users) {
       if (ed.briefs.some(b => !b[0] || !b[1])) throw new Error('Notka potrzebuje tytułu i treści.');
     }
     if (e.special != null) {
-      // a special front page (index.html, specialsAll): 'none' keeps the day plain; tarcza needs a darter, rzepa a manager
+      // a special front page (index.html, specialsAll): 'none' keeps the day plain; tarcza needs a darter
       const sp = e.special;
       if (sp === 'none') ed.special = 'none';
       else {
         if (!sp || typeof sp !== 'object' || !SPECIALS.includes(sp.kind)) throw new Error(`"special" to "none" albo { kind: ${SPECIALS.join(' | ')} }.`);
         ed.special = { kind: sp.kind, text: str(sp.text, 140, 'special.text') };
         if (sp.kind === 'tarcza') { if (!Object.hasOwn(playersById, String(sp.pid))) throw new Error('"special.pid": nie ma takiego zawodnika.'); ed.special.pid = String(sp.pid); }
-        if (sp.kind === 'rzepa') { if (!users.some(u => u.id === Number(sp.uid))) throw new Error('"special.uid": nie ma takiego gracza.'); ed.special.uid = Number(sp.uid); }
       }
     }
     if (e.skip != null) {

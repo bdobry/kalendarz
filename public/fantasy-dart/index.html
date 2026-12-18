@@ -4607,8 +4607,8 @@ function dayPoles(D) {
 const edOf = D => S.editorial?.[D.rc.key] || null;
 // ---------- Special editions of the Kurier ----------
 // Whole front pages of their own, each at most once in the tournament. Three fire by themselves when their moment comes
-// (the last Pole out in the 1st or 2nd round; a Pole beating a German; the first Polish win), two when the night editor
-// asks for them (S.editorial[day].special = { kind: 'tarcza', pid } or { kind: 'rzepa', uid }); 'none' keeps a day plain.
+// (the last Pole out in the 1st or 2nd round; a Pole beating a German; the first Polish win), one when the night editor
+// asks for it (S.editorial[day].special = { kind: 'tarcza', pid }); 'none' keeps a day plain.
 const SPECIAL_FROM = '2026-12-18';   // the days before stay as they were printed
 const polOf = pid => P(pid)?.country === 'POL';
 const winSide = m => (m.s1 > m.s2 ? 'p1' : 'p2');
@@ -4625,7 +4625,6 @@ function specialsAll() {
     let sp = null;
     if (ed && ed !== 'none') {
       sp = ed.kind === 'tarcza' ? (P(ed.pid) ? { kind: 'tarcza', pid: ed.pid, m: ms.find(m => m.p1 === ed.pid || m.p2 === ed.pid) } : null)
-        : ed.kind === 'rzepa' ? (userById(ed.uid) ? { kind: 'rzepa', uid: ed.uid } : null)
         : pick(ed.kind, ed.kind === 'hanba' ? lose : ed.kind === 'kaput' ? kaput : win);
       if (sp) sp.text = ed.text;
     } else if (!ed && rc.over && rc.key >= SPECIAL_FROM) {
@@ -4648,8 +4647,7 @@ function specialStory(sp) {
   if (sp.kind === 'hanba') return { kick: 'Wydanie specjalne', head: 'Wstyd, żenada, hańba. Nie wracajcie do domu', hi: 'Nie wracajcie do domu' };
   if (sp.kind === 'final') return { kick: 'Historyczny dzień!', head: `${surname(m[winSide(m)])} w finale mistrzostw świata!*`, hi: 'mistrzostw świata!*' };
   if (sp.kind === 'kaput') return { kick: `${surname(m[winSide(m)])} – ${surname(m[loserSide(m)])} ${winScore(m)}`, head: 'Kaput!', hi: 'Kaput!' };
-  if (sp.kind === 'tarcza') return { kick: 'Do wycięcia', head: `Tarcza narodowa: ${surname(sp.pid)}`, hi: surname(sp.pid) };
-  return { kick: 'Dział ogrodniczy', head: `${userById(sp.uid).name}: rzepa dnia`, hi: 'rzepa dnia' };
+  return { kick: 'Do wycięcia', head: `Tarcza narodowa: ${surname(sp.pid)}`, hi: surname(sp.pid) };
 }
 /** The day's front page: the automatic story, with whatever the night editor wrote over it. */
 function dayStory(D) {
@@ -4958,19 +4956,7 @@ const DAY_DRAW = {
         return strip([['50', 'ZA BULL'], ['3', 'LOTKI NA RAZ'], ['∞', 'POWTÓRZEŃ']]);
       }
 
-      // rzepa: after the turnip of 1992: the manager of the day, from the bottom, as a vegetable
-      const u = userById(sp.uid), pts = seriesOf(u.id).pts[D.i] || 0, rank = seriesOf(u.id).rank[D.i], cx = 180;
-      box(0, 0, W, H, '#eef3e2'); mast('Dział ogrodniczy');
-      big('RZEPA DNIA', cx, 76, 336, 64, red, 'center');
-      ctx.fillStyle = '#3f8f2f';
-      for (const [dx, ang] of [[-26, -.5], [0, 0], [26, .5]]) { ctx.save(); ctx.translate(cx + dx, 252); ctx.rotate(ang); ctx.beginPath(); ctx.ellipse(0, -38, 15, 42, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-      ctx.beginPath(); ctx.moveTo(cx - 34, 436); ctx.quadraticCurveTo(cx - 6, 470, cx + 6, 528); ctx.quadraticCurveTo(cx + 12, 470, cx + 34, 436); ctx.closePath(); ctx.fillStyle = '#efe5d6'; ctx.fill(); ctx.strokeStyle = '#8a6d4d'; ctx.lineWidth = 1.5; ctx.stroke();
-      const gr = ctx.createLinearGradient(0, 250, 0, 450); gr.addColorStop(0, '#7d2f86'); gr.addColorStop(.38, '#c48cc6'); gr.addColorStop(.62, '#f6efe6'); gr.addColorStop(1, '#ece2d3');
-      ctx.beginPath(); ctx.ellipse(cx, 350, 104, 100, 0, 0, Math.PI * 2); ctx.fillStyle = gr; ctx.fill(); ctx.stroke();
-      drawAvatar(ctx, u.avatar, cx, 362, 96); ctx.textBaseline = 'alphabetic';
-      const y = big(up1(u.name), cx, 540, 336, 30, ink, 'center') + 8;
-      text(sp.text || `${signed(pts)} pkt w jeden dzień. Liga sadzi go w ogródku do wiosny.`, bc(14, 600), cx, y + 8, 336, 17, '#333', 2, 'center');
-      return strip([[signed(pts), 'PKT DNIA'], [rank ? `${rank}.` : '–', 'MIEJSCE'], ['1', 'RZEPA']]);
+      return null;
     };
     /** A label on a tilted patch, the way a tabloid sticks them on. */
     const patch = (lines, x, y, ang, fill, align = 'left') => {

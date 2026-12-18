@@ -177,9 +177,9 @@ describe('results and corrections', () => {
     expect(rev()).toBeGreaterThan(r0);   // open pages reload
     expect((await state()).editorial).toEqual({ '2026-12-15': ed });
     expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-16', ed: { special: { kind: 'tarcza' } } } })).data.error).toMatch(/special.pid/);
-    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-16', ed: { special: { kind: 'kurier' } } } })).status).toBe(400);
-    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-16', ed: { special: { kind: 'rzepa', uid: 2, text: 'Do ogródka.' } } } })).data.ok).toBe(true);
-    expect((await state()).editorial['2026-12-16']).toEqual({ special: { kind: 'rzepa', uid: 2, text: 'Do ogródka.' } });
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-16', ed: { special: { kind: 'rzepa', uid: 2 } } } })).status).toBe(400);
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-16', ed: { special: { kind: 'tarcza', pid: 'luke-littler', text: 'Wytnij i rzucaj.' } } } })).data.ok).toBe(true);
+    expect((await state()).editorial['2026-12-16']).toEqual({ special: { kind: 'tarcza', pid: 'luke-littler', text: 'Wytnij i rzucaj.' } });
     await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', delete: true } });
     expect(Object.keys((await state()).editorial)).toEqual(['2026-12-16']);
   });
