@@ -7,9 +7,15 @@ binding = "DB"
 database_name = "fantasy-dart"
 database_id = "07bb6d05-dff0-4bc2-8411-56a25ee047c5"
 
-# Push notifications: transfer-window / squad-lock reminders and the daily summary (src/push.js pushCron).
+# */15: push notifications (transfer-window / squad-lock reminders, the daily summary; src/push.js pushCron).
+# every minute: the "a match has just finished" signal that starts the results task (src/signal.js).
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/15 * * * *", "* * * * *"]
+
+# The cloud task that enters results; its API token is the secret ROUTINE_TOKEN (claude.ai/code/routines → the task →
+# Edit → Trigger "+" → API → Generate token; then `npx wrangler secret put ROUTINE_TOKEN`).
+[vars]
+ROUTINE_ID = "trig_018UmQbR68UoV2QYhEqocDF6"
 
 # The deployed version id, so a new deploy never serves a snapshot computed by the old code (src/snapshot.js).
 [version_metadata]

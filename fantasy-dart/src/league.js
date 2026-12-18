@@ -64,7 +64,7 @@ export async function loadLeague(env) {
     env.DB.prepare('SELECT user_id, saved_at, picks, captain, vice FROM squads ORDER BY saved_at, id'),
     // entered_at = when the result was first entered: it decides the match day, so a later correction moves nothing.
     env.DB.prepare('SELECT match_id, s1, s2, stats, COALESCE(entered_at, updated_at) AS entered_at FROM results'),
-    env.DB.prepare("SELECT key, value FROM settings WHERE key NOT LIKE 'push:%'"),
+    env.DB.prepare("SELECT key, value FROM settings WHERE key NOT LIKE 'push:%' AND key NOT LIKE 'sig:%'"),
     env.DB.prepare('SELECT user_id, player FROM champ_picks'),
     env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id <> 0 ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
     env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 ORDER BY id DESC LIMIT ?').bind(CHAT_SHOWN),

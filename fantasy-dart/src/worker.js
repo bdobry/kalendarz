@@ -7,8 +7,10 @@ import {
 import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
 import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial } from './league.js';
 import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
+import { signalCron, probe } from './signal.js';
 
 const MAX_USERS = 60;
+const SIGNAL_CRON = '* * * * *';
 const CHAT_PAGE = 150;
 const MATCH_IDS = new Set(buildMatches(data, {}).map(m => m.id));
 const cleanComment = v => (typeof v === 'string'
@@ -336,6 +338,9 @@ async function handle(req, env, ctx) {
       return json({ ok: true });
     }
 
+    // What the "a match has just finished" signal sees right now (src/signal.js), without starting anything.
+    if (route === 'GET /api/admin/signal') return json(await probe(env, now));
+
     // Everything written in the league (the chat and under the matches) between two moments, with names, for the
     // night editor: GET /api/admin/comments?from=<ISO>&to=<ISO>
     if (route === 'GET /api/admin/comments') {
@@ -365,10 +370,15 @@ export default {
       return fail('Błąd serwera: ' + (err?.message || err), 500);
     }
   },
-  // Every 15 min (wrangler.toml [triggers]): keeps the snapshot current, which also gives the cards of a day that is
-  // over (manager of the day etc.) when nobody has the page open; then push reminders and the daily summary.
+  // Every minute ("* * * * *"): the "a match has just finished" signal that starts the cloud task entering results
+  // (src/signal.js). Every 15 min: keeps the snapshot current, which also gives the cards of a day that is over
+  // (manager of the day etc.) when nobody has the page open; then push reminders and the daily summary.
   async scheduled(event, env, ctx) {
     const now = event.scheduledTime || Date.now();
+    if (event.cron === SIGNAL_CRON) {
+      ctx.waitUntil(signalCron(env, now).then(r => { if (r.fresh?.length || r.fired) console.log('signal', JSON.stringify(r)); }).catch(err => console.error('signal', err)));
+      return;
+    }
     ctx.waitUntil((async () => {
       const live = await readLive(env);
       const snap = await getSnapshot(env, now, live.rev, ctx);

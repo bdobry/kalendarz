@@ -1,0 +1,240 @@
+// The "a match has just finished" signal: every minute during play the Worker looks whether a match that has no
+// result yet is over, and if so starts the cloud task that enters results (its API trigger), instead of that task
+// waking up on a fixed schedule. The result itself is still read from Flashscore by that task; this only says when.
+//
+// Two sources, whichever is first:
+//   - Flashscore's public results page: its HTML carries the list of results (status, end time) for the first view.
+//     It is the very page the task reads, so a signal from it is never early. Cached by Flashscore for up to 5 min.
+//   - Wikipedia's article (MediaWiki API): editors usually add the final score and both averages within a minute or
+//     two of the last dart, sometimes much later. Checked only when the article has a new revision.
+// State lives in settings rows "sig:*" (loadLeague skips them, they never move `rev`).
+import data from './data.json';
+import { buildMatches, ROUNDS } from './scoring.js';
+
+export const FS_RESULTS = 'https://www.flashscore.com/darts/world/pdc-world-championship/results/';
+export const WIKI_TITLE = '2027 PDC World Darts Championship';
+const WIKI_API = 'https://en.wikipedia.org/w/api.php';
+const WIKI_UA = 'fantasy-dart-league-signal/1.0 (private fantasy league; polls once a minute during play)';
+const FS_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const MIN = 60e3;
+const SINCE_START = 20 * MIN;    // no match is over within 20 minutes of its start
+const FS_EVERY = 3;              // Flashscore at most every 3rd minute (its page is cached for 5 anyway)
+const TZ = 'Europe/Warsaw';
+
+/** Minutes since midnight in Warsaw. */
+const warsawMinutes = now => {
+  const [h, m] = new Date(now).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).split(':').map(Number);
+  return h * 60 + m;
+};
+/** Play is from 13:30 (afternoon session) to about 1:00 (evening session, the final); a little margin either side. */
+export const inPlayHours = now => { const m = warsawMinutes(now); return m >= 13 * 60 + 30 || m < 2 * 60 + 30; };
+
+/** Wait before firing again for a match that still has no result: 6 min for the first retries, then 20. */
+export const retryGap = fires => (fires < 3 ? 6 : 20) * MIN;
+
+const norm = s => String(s || '').replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z ]+/g, ' ').trim().replace(/\s+/g, ' ');
+const PLAYERS = data.players.map(p => ({ id: p.id, name: norm(p.name), last: norm(p.name).split(' ').pop(), fsId: p.fs ? p.fs.split('-').pop() : null }));
+const BY_FS = Object.fromEntries(PLAYERS.filter(p => p.fsId).map(p => [p.fsId, p.id]));
+
+/**
+ * Finished matches in the HTML of Flashscore's results page: [{ p1, p2, end }] with our player ids (by the
+ * participant id in each player's `fs` slug) and the end time (ms) Flashscore gives, when it does.
+ */
+export function parseFlashscore(html) {
+  const at = html.indexOf('initialFeeds["summary-results"]');
+  if (at < 0) return [];
+  const open = html.indexOf('`', at), close = html.indexOf('`', open + 1);
+  if (open < 0 || close < 0) return [];
+  const out = [];
+  for (const ev of html.slice(open + 1, close).split('~AA÷').slice(1)) {
+    const f = {};
+    for (const kv of ev.split('¬')) { const i = kv.indexOf('÷'); if (i > 0) f[kv.slice(0, i)] = kv.slice(i + 1); }
+    if (f.AB !== '3') continue;   // 3 = finished
+    const p1 = BY_FS[f.PX], p2 = BY_FS[f.PY];
+    if (p1 && p2) out.push({ p1, p2, end: f.AO ? Number(f.AO) * 1000 : null });
+  }
+  return out;
+}
+
+/** A player id for a name as written in the article ("[[Gemma Hayter (darts player)|Gemma Hayter]]" cleaned up). */
+function playerByName(raw) {
+  const n = norm(raw);
+  if (!n) return null;
+  const exact = PLAYERS.find(p => p.name === n);
+  if (exact) return exact.id;
+  const last = PLAYERS.filter(p => n.endsWith(' ' + p.last) || n === p.last);
+  return last.length === 1 ? last[0].id : null;
+}
+const cellName = cell => cell.replace(/'''?/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, '')
+  .replace(/\d+(?:\.\d+)?/g, '').trim();
+const hasAverage = cell => /\d{2,3}\.\d{1,2}\s*$/.test(cell.replace(/'''?/g, '').trim());
+
+/**
+ * Matches the article shows as finished: [{ p1, p2, s1, s2 }] for each schedule row whose score cell has a side
+ * that reached `target(p1, p2)` sets and both players have an average (added when the match is over).
+ * The first {{dart score|a|b}} of a row is the match score; the player cells are the ones around it.
+ */
+export function parseWikipedia(wikitext, target = () => null) {
+  const out = [];
+  for (const line of wikitext.split('\n')) {
+    if (!/^\|\s*'''\d+'''\s*\|\|/.test(line)) continue;
+    const cells = line.replace(/^\|/, '').split('||');
+    const si = cells.findIndex(c => /\{\{\s*dart score\s*\|/i.test(c));
+    if (si < 2 || si + 1 >= cells.length) continue;
+    const m = cells[si].match(/dart score\s*\|\s*(\d+)\s*\|\s*(\d+)/i);
+    const [p1c, p2c] = [cells[si - 1], cells[si + 1]];
+    if (!m || !hasAverage(p1c) || !hasAverage(p2c)) continue;
+    const p1 = playerByName(cellName(p1c)), p2 = playerByName(cellName(p2c));
+    if (!p1 || !p2) continue;
+    const s1 = Number(m[1]), s2 = Number(m[2]), t = target(p1, p2);
+    if (t && Math.max(s1, s2) === t && Math.min(s1, s2) < t) out.push({ p1, p2, s1, s2 });
+  }
+  return out;
+}
+
+const samePair = (m, a, b) => (m.p1 === a && m.p2 === b) || (m.p1 === b && m.p2 === a);
+
+/**
+ * Matches with both players known, no result and a start at least 20 minutes ago. The start is the session's for the
+ * first round and the round's first session later on (single-match times are estimates or placeholders, so a match
+ * that started earlier than planned would wait for them); a signal still needs evidence that the match is over.
+ */
+export function candidates(results, now) {
+  const done = Object.fromEntries(results.map(r => [r.match_id, { s1: r.s1, s2: r.s2 }]));
+  return buildMatches(data, done).filter(m => m.p1 && m.p2 && !m.done && Date.parse(m.start) <= now - SINCE_START);
+}
+
+async function fetchText(url, headers, ms = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { headers, signal: ctrl.signal });
+    if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+    return await res.text();
+  } finally { clearTimeout(timer); }
+}
+
+const wikiUrl = params => `${WIKI_API}?${new URLSearchParams({ format: 'json', formatversion: '2', titles: WIKI_TITLE, ...params })}`;
+/** The article's latest revision id (a small request), then its wikitext only when that id has moved. */
+async function wikiFinished(set, cands, now) {
+  const info = JSON.parse(await fetchText(wikiUrl({ action: 'query', prop: 'info' }), { 'user-agent': WIKI_UA }));
+  const rev = String(info?.query?.pages?.[0]?.lastrevid || '');
+  if (!rev || rev === set['sig:wikirev']) return { rev: null, found: [] };
+  const page = JSON.parse(await fetchText(wikiUrl({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main' }), { 'user-agent': WIKI_UA }));
+  const text = page?.query?.pages?.[0]?.revisions?.[0]?.slots?.main?.content || '';
+  const target = (a, b) => { const m = cands.find(c => samePair(c, a, b)); return m ? (ROUNDS[m.round].bestOf + 1) / 2 : null; };
+  return { rev, found: parseWikipedia(text, target) };
+}
+
+/** Starts a run of the cloud task. Returns 'ok', 'retry' (try again next minute) or 'stop' (do not hammer). */
+export async function fireRoutine(env, text) {
+  try {
+    const res = await fetch(`https://api.anthropic.com/v1/claude_code/routines/${env.ROUTINE_ID}/fire`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.ROUTINE_TOKEN}`,
+        'anthropic-version': '2023-06-01',
+        'anthropic-beta': 'experimental-cc-routine-2026-04-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ text }),
+    });
+    if (res.ok) return { outcome: 'ok' };
+    const retryAfter = Number(res.headers.get('retry-after')) || 0;
+    console.error('signal fire', res.status, (await res.text()).slice(0, 300));
+    if (res.status === 429) return { outcome: 'wait', until: Date.now() + Math.max(retryAfter, 300) * 1000 };
+    if (res.status === 503 || (res.status >= 500 && res.status !== 504)) return { outcome: 'retry' };
+    return { outcome: 'stop' };
+  } catch (err) {
+    // A timeout may still have started a run (no idempotency key): count it as fired rather than start two.
+    console.error('signal fire', err);
+    return { outcome: 'stop' };
+  }
+}
+
+/** What the signal sees right now, without firing (GET /api/admin/signal): both sources and the stored state. */
+export async function probe(env, now) {
+  const out = { now: new Date(now).toISOString(), playHours: inPlayHours(now) };
+  const { results } = await env.DB.prepare('SELECT match_id, s1, s2 FROM results').all();
+  const cands = candidates(results, now);
+  out.candidates = cands.map(m => m.id);
+  const t0 = Date.now();
+  try {
+    const html = await fetchText(FS_RESULTS, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' });
+    const fin = parseFlashscore(html);
+    out.flashscore = { ok: true, bytes: html.length, finished: fin.length, ms: Date.now() - t0,
+      candidatesFinished: cands.filter(m => fin.some(f => samePair(m, f.p1, f.p2))).map(m => m.id) };
+  } catch (err) { out.flashscore = { ok: false, error: String(err.message || err) }; }
+  try {
+    const w = await wikiFinished({}, cands, now);
+    out.wikipedia = { ok: true, rev: w.rev, candidatesFinished: cands.filter(m => w.found.some(f => samePair(m, f.p1, f.p2))).map(m => m.id) };
+  } catch (err) { out.wikipedia = { ok: false, error: String(err.message || err) }; }
+  out.state = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key LIKE 'sig:%'").all()).results.map(r => [r.key, r.value]));
+  out.token = !!env.ROUTINE_TOKEN;
+  return out;
+}
+
+const put = (env, key, value) => env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, value);
+const hm = ms => new Date(ms).toLocaleTimeString('pl-PL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+
+/**
+ * One minute of the signal (wrangler.toml cron "* * * * *"). `deps` lets tests replace the network.
+ * Returns what it did, for the tests and the log.
+ */
+export async function signalCron(env, now, deps = {}) {
+  if (!inPlayHours(now)) return { skipped: 'hours' };
+  const [results, sig] = await env.DB.batch([
+    env.DB.prepare('SELECT match_id, s1, s2 FROM results'),
+    env.DB.prepare("SELECT key, value FROM settings WHERE key LIKE 'sig:%'"),
+  ]);
+  const cands = candidates(results.results, now);
+  if (!cands.length) return { skipped: 'none' };
+  const set = Object.fromEntries(sig.results.map(r => [r.key, r.value]));
+  const state = id => { try { return JSON.parse(set[`sig:m:${id}`] || 'null'); } catch { return null; } };
+  const writes = [], fresh = [];
+  const mark = (m, src, end) => {
+    if (state(m.id) || fresh.some(f => f.m.id === m.id)) return;
+    fresh.push({ m, src, end });
+  };
+
+  const wiki = deps.wiki || wikiFinished;
+  try {
+    const w = await wiki(set, cands, now);
+    if (w.rev) writes.push(put(env, 'sig:wikirev', w.rev));
+    for (const f of w.found) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'wikipedia', null); }
+  } catch (err) { console.error('signal wikipedia', err.message || err); }
+
+  if (Math.floor(now / MIN) % FS_EVERY === 0) {
+    try {
+      const html = await (deps.flashscore || (() => fetchText(FS_RESULTS, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' })))();
+      for (const f of parseFlashscore(html)) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'flashscore', f.end); }
+    } catch (err) { console.error('signal flashscore', err.message || err); }
+  }
+
+  for (const { m, src, end } of fresh) {
+    const st = { at: new Date(now).toISOString(), src, end: end ? new Date(end).toISOString() : null, fires: 0, last: null };
+    set[`sig:m:${m.id}`] = JSON.stringify(st);
+    writes.push(put(env, `sig:m:${m.id}`, set[`sig:m:${m.id}`]));
+  }
+
+  // Fire when a signalled match is due: never fired, or its last fire is older than the retry gap.
+  const signalled = cands.map(m => ({ m, st: state(m.id) })).filter(x => x.st);
+  const due = signalled.filter(({ st }) => !st.last || now - Date.parse(st.last) >= retryGap(st.fires));
+  let fired = null;
+  const waitUntil = Number(set['sig:wait'] || 0);
+  if (due.length && env.ROUTINE_TOKEN && env.ROUTINE_ID && now >= waitUntil) {
+    const name = id => data.players.find(p => p.id === id)?.name || id;
+    const lines = due.map(({ m, st }) => `- ${m.id}: ${name(m.p1)} – ${name(m.p2)} (sygnał: ${st.src}${st.end ? `, koniec wg Flashscore ${hm(Date.parse(st.end))}` : ''}${st.fires ? `, ponowienie nr ${st.fires}` : ''})`);
+    const text = `Sygnał z Workera ligi (${hm(now)} czasu polskiego): te mecze najpewniej się zakończyły, a ligi nie ma jeszcze ich wyników:\n${lines.join('\n')}`;
+    const r = await (deps.fire || fireRoutine)(env, text);
+    fired = r.outcome;
+    if (r.outcome === 'wait') writes.push(put(env, 'sig:wait', String(r.until)));
+    if (r.outcome === 'ok' || r.outcome === 'stop') {
+      // Every signalled match counts as fired: one run enters all of them.
+      for (const { m, st } of signalled) writes.push(put(env, `sig:m:${m.id}`, JSON.stringify({ ...st, fires: st.fires + 1, last: new Date(now).toISOString() })));
+    }
+  }
+  if (writes.length) await env.DB.batch(writes);
+  return { candidates: cands.map(m => m.id), fresh: fresh.map(f => `${f.m.id}:${f.src}`), due: due.map(d => d.m.id), fired };
+}
