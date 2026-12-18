@@ -91,6 +91,15 @@ describe('signalCron', () => {
     expect(fires).toHaveLength(2);
   });
 
+  it('a minute that parsed a new revision of the article skips Flashscore (one page per minute)', async () => {
+    let fs = 0;
+    await run('2026-12-11T20:03:00Z', { wiki: async () => ({ rev: '9', sec: '13', found: [] }), flashscore: async () => { fs++; return fsPage([]); } });
+    expect(fs).toBe(0);
+    expect(env.DB.sqlite.prepare("SELECT value FROM settings WHERE key = 'sig:wikisec'").get().value).toBe('13');
+    await run('2026-12-11T20:04:00Z', { flashscore: async () => { fs++; return fsPage([]); } });
+    expect(fs).toBe(1);
+  });
+
   it('a Wikipedia signal fires too; the article is read only when its revision moved', async () => {
     let reads = 0;
     const wiki = async set => { reads++; return set['sig:wikirev'] === '7' ? { rev: null, found: [] } : { rev: '7', found: [{ p1: 'christian-kist', p2: 'luke-littler', s1: 0, s2: 3 }] }; };

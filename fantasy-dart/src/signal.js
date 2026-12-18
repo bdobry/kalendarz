@@ -146,16 +146,42 @@ async function fetchText(url, headers, ms = 8000) {
   } finally { clearTimeout(timer); }
 }
 
-const wikiUrl = params => `${WIKI_API}?${new URLSearchParams({ format: 'json', formatversion: '2', titles: WIKI_TITLE, ...params })}`;
-/** The article's latest revision id (a small request), then its wikitext only when that id has moved. */
+const wikiUrl = params => `${WIKI_API}?${new URLSearchParams({ format: 'json', formatversion: '2', ...params })}`;
+const wikiJson = async params => JSON.parse(await fetchText(wikiUrl(params), { 'user-agent': WIKI_UA }));
+const SCHEDULE = /^==\s*Schedule\s*==/;
+/** The wikitext of the article's "Schedule" section (index `sec` if it still is that section, else looked up). */
+async function wikiSchedule(sec) {
+  const read = async i => (await wikiJson({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', rvsection: String(i), titles: WIKI_TITLE }))
+    ?.query?.pages?.[0]?.revisions?.[0]?.slots?.main?.content || '';
+  if (sec) { const text = await read(sec); if (SCHEDULE.test(text)) return { sec, text }; }
+  const sections = (await wikiJson({ action: 'parse', prop: 'sections', page: WIKI_TITLE }))?.parse?.sections || [];
+  const found = sections.find(x => x.level === '2' && /^Schedule$/i.test(x.line));
+  if (!found) return { sec: null, text: '' };
+  return { sec: String(found.index), text: await read(found.index) };
+}
+/**
+ * The article's latest revision id (a small request), then only when that id has moved the "Schedule" section
+ * (a fraction of the article: the CPU limit of a Worker is 10 ms).
+ */
 async function wikiFinished(set, cands, now) {
-  const info = JSON.parse(await fetchText(wikiUrl({ action: 'query', prop: 'info' }), { 'user-agent': WIKI_UA }));
+  const info = await wikiJson({ action: 'query', prop: 'info', titles: WIKI_TITLE });
   const rev = String(info?.query?.pages?.[0]?.lastrevid || '');
   if (!rev || rev === set['sig:wikirev']) return { rev: null, found: [] };
-  const page = JSON.parse(await fetchText(wikiUrl({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main' }), { 'user-agent': WIKI_UA }));
-  const text = page?.query?.pages?.[0]?.revisions?.[0]?.slots?.main?.content || '';
+  const { sec, text } = await wikiSchedule(set['sig:wikisec']);
   const target = (a, b) => { const m = cands.find(c => samePair(c, a, b)); return m ? (ROUNDS[m.round].bestOf + 1) / 2 : null; };
-  return { rev, found: parseWikipedia(text, target) };
+  return { rev, sec, found: parseWikipedia(text, target) };
+}
+
+/**
+ * A Flashscore page, cut down to its results feed. The body is read in one go (res.text() runs natively; reading it
+ * in chunks from JavaScript cost the Worker 2–3× the CPU).
+ */
+async function fetchFeed(url) {
+  const html = await fetchText(url, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' });
+  const at = html.indexOf('initialFeeds["summary-results"]');
+  if (at < 0) return '';
+  const close = html.indexOf('`', html.indexOf('`', at) + 1);
+  return close < 0 ? '' : html.slice(at, close + 1);
 }
 
 /** Starts a run of the cloud task. Returns 'ok', 'retry' (try again next minute) or 'stop' (do not hammer). */
@@ -192,7 +218,7 @@ export async function probe(env, now) {
   out.candidates = cands.map(m => m.id);
   const t0 = Date.now();
   try {
-    const html = await fetchText(FS_RESULTS, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' });
+    const html = await fetchFeed(FS_RESULTS);
     const fin = parseFlashscore(html);
     out.flashscore = { ok: true, bytes: html.length, finished: fin.length, ms: Date.now() - t0,
       candidatesFinished: cands.filter(m => fin.some(f => samePair(m, f.p1, f.p2))).map(m => m.id) };
@@ -230,17 +256,23 @@ export async function signalCron(env, now, deps = {}) {
   };
 
   const wiki = deps.wiki || wikiFinished;
+  let wikiRead = false;
   try {
     const w = await wiki(set, cands, now);
-    if (w.rev) writes.push(put(env, 'sig:wikirev', w.rev));
+    if (w.rev) { wikiRead = true; writes.push(put(env, 'sig:wikirev', w.rev)); }
+    if (w.sec && w.sec !== set['sig:wikisec']) writes.push(put(env, 'sig:wikisec', w.sec));
     for (const f of w.found) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'wikipedia', null); }
   } catch (err) { console.error('signal wikipedia', err.message || err); }
 
+  // One page to parse per minute (10 ms of CPU): a minute that read a new revision of the article leaves Flashscore
+  // to the next one.
   const fsUrl = FS_PAGES[Math.floor(now / MIN) % FS_PAGES.length];
-  try {
-    const html = await (deps.flashscore || (url => fetchText(url, { 'user-agent': FS_UA, 'accept-language': 'en-GB,en;q=0.9' })))(fsUrl);
-    for (const f of parseFlashscore(html)) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'flashscore', f.end); }
-  } catch (err) { console.error('signal flashscore', fsUrl, err.message || err); }
+  if (!wikiRead) {
+    try {
+      const html = await (deps.flashscore || fetchFeed)(fsUrl);
+      for (const f of parseFlashscore(html)) { const m = cands.find(c => samePair(c, f.p1, f.p2)); if (m) mark(m, 'flashscore', f.end); }
+    } catch (err) { console.error('signal flashscore', fsUrl, err.message || err); }
+  }
 
   for (const { m, src, end } of fresh) {
     const st = { at: new Date(now).toISOString(), src, end: end ? new Date(end).toISOString() : null, fires: 0, last: null };
