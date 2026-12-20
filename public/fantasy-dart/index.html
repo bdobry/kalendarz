@@ -907,6 +907,28 @@
   .ps-act .rm { color: var(--bad); }
   .hd-ph .face.plus { display: grid; place-items: center; border: 2px dashed #2f6b52; background: none; color: var(--accent); font-size: 24px; font-weight: 400; }
   .hd .newtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
+  /* came in by a transfer: the round, top left of the photo (top right is the points); in a stage before it, dimmed */
+  .jr { position: absolute; top: -4px; left: -7px; padding: 0 4px; height: 16px; border-radius: 5px; display: grid; place-items: center; background: var(--accent); color: #062018; font: 800 10px/1 system-ui, sans-serif; font-style: normal; box-shadow: 0 0 0 2px var(--bg); }
+  .hd-ph.sm .jr { height: 14px; font-size: 9px; left: -6px; }
+  .hd.later .hd-ph .face { filter: grayscale(1); opacity: .45; } .hd.later .hd-n { opacity: .55; }
+  .bench { border: 1px solid #2a3038; border-radius: 14px; padding: 10px 10px 8px; display: grid; gap: 10px;
+    background: repeating-linear-gradient(90deg, #14181e 0 14px, #161b22 14px 28px); }
+  .bn-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #a8b1bd; }
+  .bn-g { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .bn-g.pend { border-style: dashed; border-color: #2f6b52; }
+  .bn-gt { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 11px; color: var(--muted); background: var(--surface2); }
+  .bn-sum { font-weight: 800; font-size: 11.5px; }
+  .bn-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 9px 10px; border-top: 1px solid var(--line); }
+  .bn-row.solo { grid-template-columns: minmax(0, 1fr); }
+  .bn-p { display: flex; align-items: center; gap: 17px; min-width: 0; text-align: left; } .bn-p.in { justify-content: flex-end; text-align: right; gap: 10px; }
+  .bn-p .pchip { top: -6px; right: -14px; height: 18px; min-width: 26px; font-size: 11px; }
+  .bn-p.out .face { filter: grayscale(1); opacity: .6; }
+  .bn-t { min-width: 0; display: grid; line-height: 1.25; } .bn-t b { font-size: 13.5px; } .bn-t span { font-size: 11px; color: var(--muted); }
+  .bn-p.out b { color: #b9c0ca; font-weight: 600; }
+  .bn-mid { display: grid; justify-items: center; gap: 1px; min-width: 34px; }
+  .bn-arr { color: var(--accent); font-size: 16px; line-height: 1; }
+  .bn-d { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bn-note { margin: 0 2px; font-size: 11px; color: var(--muted); line-height: 1.35; }
   .fc-panel { position: relative; padding: 14px 12px 12px; }
   .fc-share { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
   .ps-grip { display: grid; place-items: center; width: 100%; height: 22px; margin-bottom: -6px; } .ps-grip i { width: 38px; height: 4px; border-radius: 2px; background: var(--line); }
@@ -3439,8 +3461,8 @@ function viewSquad() {
   const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
     <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${lineup(myRow, ui.draft, null, { edit: editable(), baseline: st.mode === 'window' ? st.baseline : null })}
-    <p class="small muted">${editable() ? 'Dotknij zawodnika, żeby dać mu opaskę (C ×2, V ×1,5) albo usunąć go ze składu. „+” dodaje zawodnika z danego koszyka.' : 'Liczba przy głowie to Twoje punkty z tego zawodnika. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.'}</p>
-    ${formerPlayers(myRow, ui.draft.picks)}</div>${save}`;
+    <p class="small muted">${editable() ? 'Dotknij zawodnika, żeby dać mu opaskę (C ×2, V ×1,5) albo usunąć go ze składu. „+” dodaje zawodnika z danego koszyka.' : `Liczba przy głowie to Twoje punkty z tego zawodnika${(myRow.moves || []).length ? ', zielone R2 — w składzie od 2. rundy (transfer)' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.`}</p>
+    ${bench(myRow, ui.draft.picks, null, { baseline: st.mode === 'window' ? st.baseline : null, dirty })}</div>${save}`;
 }
 
 /** Entry point under the ranking: every player and who has them. */
@@ -3501,10 +3523,61 @@ function nextWindowText() {
   return 'Okna transferowe już się skończyły.';
 }
 
-function formerPlayers(row, picks) {
-  const former = Object.keys(row.byPlayer).filter(id => !picks.includes(id));
-  if (!former.length) return '';
-  return `<section><div class="tiny" style="margin:0 2px 6px">Punkty byłych zawodników</div><div class="card list">${former.map(id => `<div class="item row"><span class="grow muted">${esc(P(id).name)}</span><span class="num ${cls(row.byPlayer[id])}">${signed(row.byPlayer[id])}</span></div>`).join('')}</div></section>`;
+/** Rounds a transfer made in the window before round `r` plays for: up to the next window (as the server's windowRounds). */
+const MOVE_ROUNDS = { 2: [2], 3: [3, 4], 5: [5, 6, 7] };
+/** The round a player of the current squad came in by a transfer (the latest one), or null: one of the starting ten. */
+const joinedRound = (u, pid) => (u.moves || []).reduce((r, m) => (m.in === pid ? m.r : r), null);
+/** A player's base points (no captain) in the given rounds; null while none of those matches is played. */
+function basePtsIn(pid, rounds) {
+  let sum = null;
+  for (const m of S.matches) if (m.done && rounds.includes(m.round) && (m.p1 === pid || m.p2 === pid)) sum = (sum || 0) + m.pts[sideOf(m, pid)].total;
+  return sum;
+}
+const roundGen = r => ({ 1: '1. rundy', 2: '2. rundy', 3: '3. rundy', 4: '4. rundy', 5: 'ćwierćfinałów', 6: 'półfinałów', 7: 'finału' }[r]);
+const roundTag = r => `<i class="jr" title="w składzie od ${roundGen(r)}">R${r}</i>`;
+/**
+ * The bench: everybody who left the squad, grouped by the window they left in, each next to who came in for him and
+ * the transfer's balance (base points of the new one minus the old one in the rounds it was for). In one's own open
+ * window also the changes not played yet; first of all the players dropped before the lock who had already scored.
+ */
+function bench(u, picks, scope, opts = {}) {
+  const groups = [];
+  const now = new Set(picks);
+  const pending = opts.baseline ? opts.baseline.filter(id => !now.has(id)) : [];
+  if (pending.length) {
+    const ins = picks.filter(id => !opts.baseline.includes(id)), left = [...ins];
+    const pairs = pending.map(out => { const k = left.findIndex(i => P(i).cat === P(out).cat); return { out, in: k >= 0 ? left.splice(k, 1)[0] : left.shift() || null }; });
+    const r = Object.keys(S.rounds).map(Number).find(k => Date.parse(S.roundStart[k]) > Date.parse(S.now));
+    groups.push({ title: `To okno · ${opts.dirty ? 'zmiany niezapisane' : `wchodzą od ${roundGen(r)}`}`, live: true, rows: pairs.map(x => ({ ...x, r })) });
+  }
+  const byR = {};
+  for (const m of u.moves || []) if (!now.has(m.out)) (byR[m.r] ||= []).push(m);
+  for (const r of Object.keys(byR).map(Number).sort((a, b) => b - a)) {
+    const rows = byR[r].map(m => ({ ...m, delta: ((a, b) => (a == null && b == null ? null : (a || 0) - (b || 0)))(basePtsIn(m.in, MOVE_ROUNDS[r]), basePtsIn(m.out, MOVE_ROUNDS[r])) }));
+    const known = rows.filter(x => x.delta != null);
+    groups.push({ title: `Transfery po ${{ 2: '1. rundzie', 3: '2. rundzie', 5: '4. rundzie' }[r] || roundGen(r - 1)}`, rows, sum: known.length ? known.reduce((t, x) => t + x.delta, 0) : null });
+  }
+  const moved = new Set([...(u.moves || []).map(m => m.out), ...pending]);
+  const early = Object.keys(u.byPlayer).filter(id => !now.has(id) && !moved.has(id));
+  if (early.length) groups.push({ title: 'Zmiany przed blokadą', rows: early.map(out => ({ out, in: null })) });
+  if (!groups.length) return '';
+  const pts = pid => pchip(scope ? userPlayerPts(u, pid, scope) : u.byPlayer[pid] ?? null);
+  const side = (pid, html, cls2) => `<button class="bn-p ${cls2}" data-act="player" data-id="${pid}|${u.id}">${html}</button>`;
+  const row = (x, g) => {
+    const p = P(x.out), q = x.in && P(x.in);
+    const outTxt = g.live ? 'wychodzi' : x.r ? `do ${roundGen(x.r - 1)}` : 'przed blokadą';
+    const left = side(x.out, `<span class="hd-ph sm">${face(p)}${pts(x.out)}${p.out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span>
+      <span class="bn-t"><b class="ellipsis">${esc(shortName(x.out))}</b><span>${outTxt}</span></span>`, 'out');
+    if (!q) return `<div class="bn-row solo">${left}</div>`;
+    const mid = `<span class="bn-mid"><span class="bn-arr" aria-hidden="true">→</span>${x.delta != null ? `<span class="bn-d ${cls(x.delta)}" title="bilans transferu: punkty bazowe nowego minus starego">${x.delta ? signed(x.delta) : '±0'}</span>` : ''}</span>`;
+    const right = side(x.in, `<span class="bn-t r"><b class="ellipsis">${esc(shortName(x.in))}</b><span>${g.live ? 'NOWY' : `od ${roundGen(x.r)}`}</span></span>
+      <span class="hd-ph sm">${face(q)}${x.r ? roundTag(x.r) : ''}</span>`, 'in');
+    return `<div class="bn-row">${left}${mid}${right}</div>`;
+  };
+  const n = groups.reduce((t, g) => t + g.rows.length, 0);
+  return `<section class="bench"><div class="bn-head"><span>🪑 Ławka</span><span class="grow"></span><span class="tiny">${n} ${n === 1 ? 'zmiana' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'zmiany' : 'zmian'}</span></div>
+    ${groups.map(g => `<div class="bn-g ${g.live ? 'pend' : ''}"><div class="bn-gt"><span class="grow">${esc(g.title)}</span>${g.sum != null ? `<span class="bn-sum ${cls(g.sum)}">bilans ${g.sum ? signed(g.sum) : '±0'}</span>` : ''}</div>${g.rows.map(x => row(x, g)).join('')}</div>`).join('')}
+    <p class="bn-note">Liczba przy głowie — punkty, które zawodnik dał temu graczowi. Bilans — punkty bazowe nowego minus starego w rundach, na które był transfer.</p></section>`;
 }
 
 /** Surname only; an initial is added when two players share it (the three Smiths). */
@@ -5637,11 +5710,13 @@ function lineupHead(pid, u, sq, scope, isNew) {
   const p = P(pid);
   const role = sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null;
   const m = headMatch(pid, scope);
-  const res = resultLine(pid, m);
-  const lastDone = scope ? (m && m.done ? m : null) : [...matchesOf(pid)].reverse().find(x => x.done);
+  const jr = isNew ? null : joinedRound(u, pid);
+  const later = scope && jr && scope < jr;
+  const res = later ? { text: `od ${roundGen(jr)}`, soon: false } : resultLine(pid, m);
+  const lastDone = later ? null : scope ? (m && m.done ? m : null) : [...matchesOf(pid)].reverse().find(x => x.done);
   const ev = lastDone ? evPills(lastDone.stats?.[sideOf(lastDone, pid)]) : '';
-  return `<button class="hd" data-act="player" data-id="${pid}|${u.id}"><span class="hd-ph">${face(p)}${pchip(userPlayerPts(u, pid, scope))}${arm(role)}${p.out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span>
-    <span class="hd-n ${p.out ? 'gone' : ''}">${esc(shortName(pid))}</span>${isNew ? '<span class="newtag">NOWY</span>' : ''}${res.text ? `<span class="hd-r ${res.soon && !p.out ? 'soon' : ''}">${esc(res.text)}${role && !res.soon ? ` · ×${role === 'c' ? '2' : '1,5'}` : ''}</span>` : ''}
+  return `<button class="hd ${later ? 'later' : ''}" data-act="player" data-id="${pid}|${u.id}"><span class="hd-ph">${face(p)}${later ? '' : pchip(userPlayerPts(u, pid, scope))}${jr ? roundTag(jr) : ''}${arm(role)}${p.out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span>
+    <span class="hd-n ${p.out ? 'gone' : ''}">${esc(shortName(pid))}</span>${isNew ? '<span class="newtag">NOWY</span>' : ''}${res.text ? `<span class="hd-r ${res.soon && !p.out ? 'soon' : ''}">${esc(res.text)}${role && !res.soon && !later ? ` · ×${role === 'c' ? '2' : '1,5'}` : ''}</span>` : ''}
     ${ev ? `<span class="hd-ev">${ev}</span>` : ''}</button>`;
 }
 /** The squad as a starting line-up: one row per category, the single-pick categories share the last row. */
@@ -5665,8 +5740,8 @@ function userSquadTab(u, sh) {
   const scope = played.includes(String(sh.scope)) ? Number(sh.scope) : null;
   const chips = played.length ? `<div class="chips"><button class="chip" data-act="user-scope" data-id="" aria-pressed="${!scope}">Turniej</button>${played.map(k => `<button class="chip" data-act="user-scope" data-id="${k}" aria-pressed="${scope == k}">${S.rounds[k].name}</button>`).join('')}</div>` : '';
   return `${chips}${lineup(u, sq, scope)}
-    <p class="small muted">Liczba przy głowie to punkty fantasy dla tego gracza (z mnożnikiem kapitana i wice), czerwona kartka — zawodnik odpadł. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.</p>
-    ${formerPlayers(u, sq.picks)}`;
+    <p class="small muted">Liczba przy głowie to punkty fantasy dla tego gracza (z mnożnikiem kapitana i wice), czerwona kartka — zawodnik odpadł${(u.moves || []).length ? ', zielone R2 — w składzie od 2. rundy (transfer)' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.</p>
+    ${bench(u, sq.picks, scope)}`;
 }
 
 /** Me against another user: the score, where the gap comes from, match-style stat bars, then player by player. */
