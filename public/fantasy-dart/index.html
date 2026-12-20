@@ -16,7 +16,7 @@
 <style>
   :root {
     --bg: #0b0d10; --surface: #14171c; --surface2: #1b1f26; --line: #262b33;
-    --text: #e8eaed; --muted: #8b929c; --accent: #34d399; --accent-ink: #052e1f;
+    --text: #e8eaed; --muted: #8b929c; --accent: #34d399; --accent-ink: #052e1f; --sub: #3b8cff;
     --bad: #f87171; --gold: #fbbf24; --silver: #a5b4c4;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -908,14 +908,15 @@
   .hd-ph .face.plus { display: grid; place-items: center; border: 2px dashed #2f6b52; background: none; color: var(--accent); font-size: 24px; font-weight: 400; }
   .hd .newtag { font-size: 9px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
   /* came in by a transfer: the round, top left of the photo (top right is the points); in a stage before it, dimmed */
-  .jr { position: absolute; top: -4px; left: -7px; padding: 0 4px; height: 16px; border-radius: 5px; display: grid; place-items: center; background: var(--accent); color: #062018; font: 800 10px/1 system-ui, sans-serif; font-style: normal; box-shadow: 0 0 0 2px var(--bg); }
-  .hd-ph.sm .jr { height: 14px; font-size: 9px; left: -6px; }
+  .jr { position: absolute; top: -4px; left: -9px; padding: 0 4px 0 3px; height: 17px; border-radius: 6px; display: flex; align-items: center; gap: 2px; background: var(--sub); color: #fff; font: 800 10px/1 system-ui, sans-serif; font-style: normal; box-shadow: 0 0 0 2px var(--bg); }
+  .jr svg { width: 10px; height: 10px; flex: none; }
+  .hd-ph.sm .jr { height: 15px; font-size: 9px; left: -7px; } .hd-ph.sm .jr svg { width: 9px; height: 9px; }
   .hd.later .hd-ph .face { filter: grayscale(1); opacity: .45; } .hd.later .hd-n { opacity: .55; }
   .bench { border: 1px solid #2a3038; border-radius: 14px; padding: 10px 10px 8px; display: grid; gap: 10px;
     background: repeating-linear-gradient(90deg, #14181e 0 14px, #161b22 14px 28px); }
   .bn-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #a8b1bd; }
   .bn-g { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .bn-g.pend { border-style: dashed; border-color: #2f6b52; }
+  .bn-g.pend { border-style: dashed; border-color: #2c5596; }
   .bn-gt { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 11px; color: var(--muted); background: var(--surface2); }
   .bn-sum { font-weight: 800; font-size: 11.5px; }
   .bn-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 9px 10px; border-top: 1px solid var(--line); }
@@ -926,7 +927,8 @@
   .bn-t { min-width: 0; display: grid; line-height: 1.25; } .bn-t b { font-size: 13.5px; } .bn-t span { font-size: 11px; color: var(--muted); }
   .bn-p.out b { color: #b9c0ca; font-weight: 600; }
   .bn-mid { display: grid; justify-items: center; gap: 1px; min-width: 34px; }
-  .bn-arr { color: var(--accent); font-size: 16px; line-height: 1; }
+  .bn-arr { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--sub) 18%, transparent); color: var(--sub); }
+  .bn-arr svg { width: 15px; height: 15px; }
   .bn-d { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .bn-note { margin: 0 2px; font-size: 11px; color: var(--muted); line-height: 1.35; }
   .fc-panel { position: relative; padding: 14px 12px 12px; }
@@ -3461,7 +3463,7 @@ function viewSquad() {
   const save = editable() && (dirty || err) ? `<div class="savebar"><div><button class="btn" data-act="save" ${err || !dirty ? 'disabled' : ''}>${err ? esc(err) : dirty ? 'Zapisz skład' : 'Skład zapisany ✓'}</button></div></div>` : '';
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
     <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${lineup(myRow, ui.draft, null, { edit: editable(), baseline: st.mode === 'window' ? st.baseline : null })}
-    <p class="small muted">${editable() ? 'Dotknij zawodnika, żeby dać mu opaskę (C ×2, V ×1,5) albo usunąć go ze składu. „+” dodaje zawodnika z danego koszyka.' : `Liczba przy głowie to Twoje punkty z tego zawodnika${(myRow.moves || []).length ? ', zielone R2 — w składzie od 2. rundy (transfer)' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.`}</p>
+    <p class="small muted">${editable() ? 'Dotknij zawodnika, żeby dać mu opaskę (C ×2, V ×1,5) albo usunąć go ze składu. „+” dodaje zawodnika z danego koszyka.' : `Liczba przy głowie to Twoje punkty z tego zawodnika${(myRow.moves || []).length ? ', niebieskie R2 ze strzałkami — zmiana, w składzie od 2. rundy' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.`}</p>
     ${bench(myRow, ui.draft.picks, null, { baseline: st.mode === 'window' ? st.baseline : null, dirty })}</div>${save}`;
 }
 
@@ -3534,7 +3536,9 @@ function basePtsIn(pid, rounds) {
   return sum;
 }
 const roundGen = r => ({ 1: '1. rundy', 2: '2. rundy', 3: '3. rundy', 4: '4. rundy', 5: 'ćwierćfinałów', 6: 'półfinałów', 7: 'finału' }[r]);
-const roundTag = r => `<i class="jr" title="w składzie od ${roundGen(r)}">R${r}</i>`;
+/** The substitution sign of football: two arrows going round. */
+const SUB_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a8 8 0 0 1 14.2-3.5"/><path d="M19.5 2.8V7h-4.2"/><path d="M19.5 14a8 8 0 0 1-14.2 3.5"/><path d="M4.5 21.2V17h4.2"/></svg>';
+const roundTag = r => `<i class="jr" title="zmiana: w składzie od ${roundGen(r)}">${SUB_SVG}R${r}</i>`;
 /**
  * The bench: everybody who left the squad, grouped by the window they left in, each next to who came in for him and
  * the transfer's balance (base points of the new one minus the old one in the rounds it was for). In one's own open
@@ -3569,7 +3573,7 @@ function bench(u, picks, scope, opts = {}) {
     const left = side(x.out, `<span class="hd-ph sm">${face(p)}${pts(x.out)}${p.out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span>
       <span class="bn-t"><b class="ellipsis">${esc(shortName(x.out))}</b><span>${outTxt}</span></span>`, 'out');
     if (!q) return `<div class="bn-row solo">${left}</div>`;
-    const mid = `<span class="bn-mid"><span class="bn-arr" aria-hidden="true">→</span>${x.delta != null ? `<span class="bn-d ${cls(x.delta)}" title="bilans transferu: punkty bazowe nowego minus starego">${x.delta ? signed(x.delta) : '±0'}</span>` : ''}</span>`;
+    const mid = `<span class="bn-mid"><span class="bn-arr" title="zmiana">${SUB_SVG}</span>${x.delta != null ? `<span class="bn-d ${cls(x.delta)}" title="bilans transferu: punkty bazowe nowego minus starego">${x.delta ? signed(x.delta) : '±0'}</span>` : ''}</span>`;
     const right = side(x.in, `<span class="bn-t r"><b class="ellipsis">${esc(shortName(x.in))}</b><span>${g.live ? 'NOWY' : `od ${roundGen(x.r)}`}</span></span>
       <span class="hd-ph sm">${face(q)}${x.r ? roundTag(x.r) : ''}</span>`, 'in');
     return `<div class="bn-row">${left}${mid}${right}</div>`;
@@ -5740,7 +5744,7 @@ function userSquadTab(u, sh) {
   const scope = played.includes(String(sh.scope)) ? Number(sh.scope) : null;
   const chips = played.length ? `<div class="chips"><button class="chip" data-act="user-scope" data-id="" aria-pressed="${!scope}">Turniej</button>${played.map(k => `<button class="chip" data-act="user-scope" data-id="${k}" aria-pressed="${scope == k}">${S.rounds[k].name}</button>`).join('')}</div>` : '';
   return `${chips}${lineup(u, sq, scope)}
-    <p class="small muted">Liczba przy głowie to punkty fantasy dla tego gracza (z mnożnikiem kapitana i wice), czerwona kartka — zawodnik odpadł${(u.moves || []).length ? ', zielone R2 — w składzie od 2. rundy (transfer)' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.</p>
+    <p class="small muted">Liczba przy głowie to punkty fantasy dla tego gracza (z mnożnikiem kapitana i wice), czerwona kartka — zawodnik odpadł${(u.moves || []).length ? ', niebieskie R2 ze strzałkami — zmiana, w składzie od 2. rundy' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.</p>
     ${bench(u, sq.picks, scope)}`;
 }
 
