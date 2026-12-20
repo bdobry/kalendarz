@@ -399,6 +399,20 @@ export const pushChat = (env, author, text, now) => safe((async () => {
 })());
 
 /** Test message to my own subscriptions; returns the push services' statuses. */
+/**
+ * A one-off message from the admin to everyone with `cat` switched on (default: the transfer window's category). Only a
+ * link inside the league is allowed; the result lists each subscription's push-service status.
+ */
+export function adminMessage(b) {
+  const title = String(b.title || '').trim(), body = String(b.body || '').trim();
+  const cat = b.cat || 'window', url = b.url || URLS.start;
+  if (!title || !body) return { error: 'Podaj "title" i "body".' };
+  if (title.length > 80 || body.length > 240) return { error: 'Za długi tytuł (80) albo treść (240).' };
+  if (!Object.hasOwn(PREF_DEFAULTS, cat)) return { error: `Nieznana kategoria: ${cat}.` };
+  if (!/^\/fantasy-dart\//.test(url)) return { error: 'Link musi prowadzić do /fantasy-dart/.' };
+  return { cat, msg: { title, body, url, tag: String(b.tag || 'admin').slice(0, 32), ttl: 12 * 3600 } };
+}
+export const pushAdmin = (env, cat, msg) => sendTo(env, null, cat, msg);
 export const pushTest = (env, me) => sendTo(env, [me.id], 'test', { title: 'Fantasy Dart 🎯', body: `Działa! Powiadomienia dla: ${me.name}.`, url: URLS.start, tag: 'test', ttl: 600 });
 
 /** Cron (every 15 min): reminders, and the summary of a match day once it is over. */

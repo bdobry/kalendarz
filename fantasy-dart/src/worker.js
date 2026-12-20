@@ -4,7 +4,7 @@ import {
   ROUNDS, WINDOWS, buildMatches, validSetScore, cleanStats, statsComplete, playerPoints, eliminatedSet, openWindow,
   squadSaveError, championPickError,
 } from './scoring.js';
-import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron } from './push.js';
+import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, adminMessage, pushAdmin } from './push.js';
 import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial } from './league.js';
 import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
 import { signalCron, probe } from './signal.js';
@@ -336,6 +336,14 @@ async function handle(req, env, ctx) {
       }
       await refreshSnapshot(env, now, ctx);
       return json({ ok: true });
+    }
+
+    // A one-off push to the league: { title, body, url?, tag?, cat? } -> each subscription's push-service status.
+    if (route === 'POST /api/admin/push') {
+      const { cat, msg, error } = adminMessage(body);
+      if (error) return fail(error);
+      const sent = (await pushAdmin(env, cat, msg)).filter(Boolean);
+      return json({ ok: true, sent });
     }
 
     // What the "a match has just finished" signal sees right now (src/signal.js), without starting anything.

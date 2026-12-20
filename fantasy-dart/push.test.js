@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import data from './src/data.json';
 import { buildMatches, matchId, ROUNDS, CATS } from './src/scoring.js';
+import { adminMessage } from './src/push.js';
 import {
   b64u, unb64u, encryptPayload, decryptPayload, vapidAuth, reminderPlan, matchMessage, cardMessage, dailyMessages, windowMessage, warsawClock,
   battleOf, battleReminder, battleResultMessage, correctionMessage, chatBody,
@@ -213,5 +214,14 @@ describe('battles', () => {
     expect(battleResultMessage(l3, three.m, bt3, 2)).toBe(l3);
     const two = setup({ 1: 'p1', 2: 'p2' }, { s1: 3, s2: 1, stats: { p1: full, p2: full } }), w2 = matchMessage(two.m, two.versions[1]);
     expect(battleResultMessage(w2, two.m, battleOf(two.m, users, two.versions), 1)).toBe(w2);
+  });
+});
+
+describe('admin push', () => {
+  it('needs a title and a body, a known category and a link inside the league', () => {
+    expect(adminMessage({ title: 'T', body: 'B' })).toMatchObject({ cat: 'window', msg: { title: 'T', body: 'B', url: '/fantasy-dart/#start' } });
+    expect(adminMessage({ title: 'T' }).error).toBeTruthy();
+    expect(adminMessage({ title: 'T', body: 'B', cat: 'nope' }).error).toBeTruthy();
+    expect(adminMessage({ title: 'T', body: 'B', url: 'https://example.com/' }).error).toBeTruthy();
   });
 });
