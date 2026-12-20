@@ -3563,13 +3563,13 @@ function bench(u, picks, scope, opts = {}) {
   }
   const moved = new Set([...(u.moves || []).map(m => m.out), ...pending]);
   const early = Object.keys(u.byPlayer).filter(id => !now.has(id) && !moved.has(id));
-  if (early.length) groups.push({ title: 'Zmiany przed blokadą', rows: early.map(out => ({ out, in: null })) });
+  if (early.length) groups.push({ title: u.moves ? 'Zmiany przed blokadą' : 'Byli zawodnicy', old: !u.moves, rows: early.map(out => ({ out, in: null })) });   // no `moves`: an older Worker
   if (!groups.length) return '';
   const pts = pid => pchip(scope ? userPlayerPts(u, pid, scope) : u.byPlayer[pid] ?? null);
   const side = (pid, html, cls2) => `<button class="bn-p ${cls2}" data-act="player" data-id="${pid}|${u.id}">${html}</button>`;
   const row = (x, g) => {
     const p = P(x.out), q = x.in && P(x.in);
-    const outTxt = g.live ? 'wychodzi' : x.r ? `do ${roundGen(x.r - 1)}` : 'przed blokadą';
+    const outTxt = g.live ? 'wychodzi' : x.r ? `do ${roundGen(x.r - 1)}` : g.old ? 'poza składem' : 'przed blokadą';
     const left = side(x.out, `<span class="hd-ph sm">${face(p)}${pts(x.out)}${p.out ? '<i class="rcard" role="img" aria-label="odpadł"></i>' : ''}</span>
       <span class="bn-t"><b class="ellipsis">${esc(shortName(x.out))}</b><span>${outTxt}</span></span>`, 'out');
     if (!q) return `<div class="bn-row solo">${left}</div>`;
