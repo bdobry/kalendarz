@@ -17,7 +17,7 @@ import data from './data.json';
 import {
   CATS, ROUNDS, WINDOWS, POINTS, buildMatches, statsComplete, playerPoints, versionAt, backdateFirstRound, scoreUser, eliminatedSet,
   openWindow, squadStatus, rank, CHAMP_POINTS, championBonus, championEditable, matchOwners, latestDayIds,
-  leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards, limitedMoments,
+  leagueTimeline, dayRecaps, dayOver, computeBadges, wrapUp, BADGES, specialCards, limitedMoments, userTransfers,
 } from './scoring.js';
 
 export const DEFAULT_LOCK = '2026-12-12T12:30:00Z'; // start of the second session; admin can move it
@@ -277,6 +277,11 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
       id: u.id, name: u.name, avatar: u.avatar, total: score.total + bonus, byPlayer: score.byPlayer, byRound: score.byRound,
       hasSquad: vs.length > 0,
       squad: sq ? { picks: sq.picks, captain: sq.captain, vice: sq.vice } : null,
+      // Transfers of the windows whose next round has started (a squad of that round is visible by then): r = the
+      // first round the incoming player plays for the user. Pending changes of an open window stay hidden.
+      moves: userTransfers(vs, openedAt, data.roundStart, playersById)
+        .filter(t => Date.parse(data.roundStart[t.rounds[0]]) <= lastStart)
+        .flatMap(t => t.pairs.map(p => ({ r: t.rounds[0], in: p.in, out: p.out }))),
       // Champion tips stay hidden from the others until the squads lock.
       champ: champ[u.id] && locked ? champ[u.id] : null, hasChamp: !!champ[u.id], champBonus: bonus,
       gain: prevRank ? score.total + bonus - prevRank[u.id].total : null,

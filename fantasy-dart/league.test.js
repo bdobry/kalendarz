@@ -201,3 +201,20 @@ describe('corrections and the past', () => {
     expect(dayCards(T('2026-12-22T06:00:00Z')).length).toBeGreaterThan(0);
   });
 });
+
+describe('transfers in the standings', () => {
+  it('show only once the round after the window has started; an open window stays hidden, from everyone', () => {
+    const inWindow = f.opened.w1 + 2 * H, after = T(data.roundStart[2]) + 60e3;
+    expect(inWindow).toBeLessThan(T(data.roundStart[2]));
+    const st = t => { const league = f.leagueAt(t); return view(buildSnapshot(league, t), league, meOf(league, 1), t); };
+    expect(st(inWindow).standings.every(s => s.moves.length === 0)).toBe(true);
+    const later = st(after);
+    const m1 = later.standings.find(s => s.id === 1);
+    expect(m1.moves.length).toBeGreaterThan(0);
+    for (const mv of m1.moves) {
+      expect(mv.r).toBe(2);
+      expect(m1.squad.picks).toContain(mv.in);
+      expect(m1.squad.picks).not.toContain(mv.out);
+    }
+  });
+});
