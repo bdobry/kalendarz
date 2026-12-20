@@ -3777,12 +3777,10 @@ function windowKurier() {
   const r = newsWindow();
   if (!r) return '';
   const st = windowStory(r);
-  const left = Date.parse(S.roundStart[r]) + SHOW_WINDOW_NEWS - Date.now(), days = Math.floor(left / 864e5);
-  const until = days >= 1 ? `${days} ${days === 1 ? 'dzień' : 'dni'}` : timeLeft(new Date(Date.parse(S.roundStart[r]) + SHOW_WINDOW_NEWS).toISOString());
   const ph = (h, k) => (h ? `<span class="kt-${k} ${h.gone ? 'gone' : ''}">${face(P(h.pid))}<i>${esc(h.tag)}</i></span>` : '');
-  return `<button class="kt" data-act="tr-open" data-id="${r}" aria-label="Kurier Dartowy: podsumowanie okna transferowego"><span class="kt-m"><b>Kurier Dartowy</b><span>okno · jeszcze ${until}</span></span>
+  return `<button class="kt" data-act="tr-open" data-id="${r}" aria-label="Kurier Dartowy: podsumowanie okna transferowego"><span class="kt-m"><b>Kurier Dartowy</b><span>Wydanie specjalne</span></span>
     <span class="kt-b">${st.hero ? `<span class="kt-ph">${ph(st.hero, 'f1')}${ph(st.second, 'f2')}</span>` : ''}
-    <span class="kt-t"><span class="kt-k">Po ${WIN_AFTER[r]}</span><span class="kt-h">${st.head}</span>${st.items.length ? `<span class="kt-l">${st.items.map(t => `<span>${t}</span>`).join('')}</span>` : ''}</span></span>
+    <span class="kt-t"><span class="kt-k">Okno transferowe po ${WIN_AFTER[r]}</span><span class="kt-h">${st.head}</span>${st.items.length ? `<span class="kt-l">${st.items.map(t => `<span>${t}</span>`).join('')}</span>` : ''}</span></span>
     <span class="kt-f"><span class="grow">${st.nTr} ${plural(st.nTr, 'transfer', 'transfery', 'transferów')} · ${st.nCap} ${plural(st.nCap, 'nowy kapitan', 'nowych kapitanów', 'nowych kapitanów')}</span><span>Całe okno ›</span></span></button>`;
 }
 
