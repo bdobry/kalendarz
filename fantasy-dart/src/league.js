@@ -237,6 +237,23 @@ function roundDays(timeline) {
   return out;
 }
 
+/**
+ * The armband round by round: { r, c, v } for each round that has started, from the squad in force at its start (the
+ * first squad of a user who came in during the round otherwise). Only started rounds, so a window's pending captain
+ * stays hidden like its transfers.
+ */
+export function roundCaps(versions, lastStart) {
+  const out = [];
+  for (const r of Object.keys(ROUNDS).map(Number).sort((a, b) => a - b)) {
+    const start = Date.parse(data.roundStart[r]);
+    if (!(start <= lastStart)) continue;
+    const next = data.roundStart[r + 1] ? Date.parse(data.roundStart[r + 1]) - 1 : Infinity;
+    const v = versionAt(versions, start) || versionAt(versions, Math.min(lastStart, next));
+    if (v) out.push({ r, c: v.captain, v: v.vice });
+  }
+  return out;
+}
+
 export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(league), recaps = dayRecaps(timeline, league.matches), maxAge = MAX_AGE } = {}) {
   const { users, versions, matches, prevMatches, champ, lock, openedAt } = league;
   const window = openWindow(matches, data, openedAt, now);
@@ -282,6 +299,7 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
       moves: userTransfers(vs, openedAt, data.roundStart, playersById)
         .filter(t => Date.parse(data.roundStart[t.rounds[0]]) <= lastStart)
         .flatMap(t => t.pairs.map(p => ({ r: t.rounds[0], in: p.in, out: p.out }))),
+      caps: roundCaps(vs, lastStart),
       // Champion tips stay hidden from the others until the squads lock.
       champ: champ[u.id] && locked ? champ[u.id] : null, hasChamp: !!champ[u.id], champBonus: bonus,
       gain: prevRank ? score.total + bonus - prevRank[u.id].total : null,

@@ -931,6 +931,88 @@
   .bn-arr svg { width: 15px; height: 15px; }
   .bn-d { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .bn-note { margin: 0 2px; font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+  /* the armband round by round */
+  .capstrip { padding: 11px 10px 10px; display: grid; gap: 8px; }
+  .cs-k { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); } .cs-k i { height: 12px; border-left: 1px dashed #5a6472; }
+  .cs-g { display: grid; grid-template-columns: 20px repeat(7, minmax(0, 1fr)); align-items: start; row-gap: 6px; }
+  .cs-h { font-size: 10px; color: var(--muted); text-align: center; letter-spacing: .03em; }
+  .cs-h.now { color: var(--accent); font-weight: 800; }
+  .cs-g > .win { position: relative; }
+  .cs-g > .win::before { content: ''; position: absolute; left: 0; top: -3px; bottom: -3px; border-left: 1px dashed #3a4350; }
+  .cs-l { margin-top: 7px; font-size: 11px; font-weight: 900; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; }
+  .cs-l.c { background: var(--gold); color: #2a1f00; } .cs-l.v { background: var(--silver); color: #10161d; }
+  .cs-c { position: relative; display: grid; justify-items: center; gap: 2px; padding: 2px 0; min-height: 32px; }
+  .cs-c .face { width: 32px; height: 32px; border: 2px solid var(--gold); font-size: 10px; }
+  .cs-c.v .face { border-color: var(--silver); }
+  .cs-c.fut .face { opacity: .3; border-style: dashed; filter: grayscale(1); }
+  .cs-p { font-size: 10.5px; line-height: 1.2; font-variant-numeric: tabular-nums; min-height: 13px; } .cs-p b { font-weight: 800; } .cs-p span { color: var(--muted); }
+  .cs-sw { position: absolute; top: -3px; left: 50%; margin-left: 7px; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); color: #2a1f00; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--surface); }
+  .cs-c.v .cs-sw { background: var(--silver); color: #10161d; }
+  .cs-sw svg { width: 9px; height: 9px; }
+  .cs-sum { font-size: 11.5px; color: var(--muted); } .cs-sum b { font-weight: 800; }
+
+  /* the window's Kurier on the start screen */
+  .kt { display: block; width: 100%; text-align: left; background: #fff; color: #111; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .kt-m { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 6px; border-bottom: 3px solid #e2001a; }
+  .kt-m b { font: 400 17px/1 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; color: #e2001a; letter-spacing: .02em; white-space: nowrap; }
+  .kt-m span { font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #666; text-align: right; }
+  .kt-b { display: flex; gap: 12px; padding: 10px 12px 8px; }
+  .kt-ph { position: relative; flex: none; width: 108px; height: 128px; }
+  .kt-ph > span { position: absolute; display: block; }
+  .kt-ph .face { width: 100%; height: 100%; border-radius: 4px; object-position: 50% 12%; font-size: 20px; }
+  .kt-f1 { left: 0; top: 0; width: 92px; height: 112px; } .kt-f1 .face { border: 2px solid #111; }
+  .kt-f1.gone .face { filter: grayscale(1) contrast(1.15); opacity: 1; }
+  .kt-f2 { right: -2px; bottom: 0; width: 54px; height: 64px; } .kt-f2 .face { border: 2px solid #fff; box-shadow: 0 0 0 2px #e2001a; }
+  .kt-ph i { position: absolute; white-space: nowrap; font-style: normal; font: 400 12px/1 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; padding: 3px 5px; }
+  .kt-f1 i { left: -6px; top: 10px; background: #e2001a; color: #fff; transform: rotate(-8deg); }
+  .kt-f1:not(.gone) i { background: #ffe100; color: #111; }
+  .kt-f2 i { right: -6px; top: -14px; background: #ffe100; color: #111; transform: rotate(5deg); font-size: 11px; }
+  .kt-t { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .kt-k { background: #ffe100; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; padding: 3px 5px; text-transform: uppercase; }
+  .kt-h { font: 400 24px/1.03 Anton, 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; margin: 5px 0 6px; overflow-wrap: anywhere; }
+  .kt-h em { font-style: normal; color: #e2001a; }
+  .kt-l { display: grid; gap: 3px; font-size: 12px; line-height: 1.25; color: #333; }
+  .kt-l span::before { content: '■ '; color: #e2001a; font-size: 9px; }
+  .kt-f { display: flex; align-items: center; gap: 8px; padding: 7px 12px 9px; border-top: 1px solid #e5e5e5; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #e2001a; }
+  .kt-f .grow { color: #777; font-weight: 700; }
+
+  /* the league's transfers under the bench */
+  .trl { display: grid; }
+  .trl-h { display: flex; align-items: center; gap: 8px; padding: 11px 12px 9px; } .trl-h b { font-size: 15px; }
+  .trl-ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--sub) 18%, transparent); color: var(--sub); } .trl-ico svg { width: 14px; height: 14px; }
+  .trl-seg { margin: 0 12px 8px; }
+  .trl-chips { padding: 0 12px 6px; }
+  .trl-note { padding: 8px 12px 10px; margin: 0; border-top: 1px solid var(--line); }
+  .ww-r { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); width: 100%; text-align: left; }
+  .ww-r .avatar { width: 30px; height: 30px; font-size: 18px; }
+  .ww-r.me { background: rgba(52,211,153,.05); }
+  .ww-m { min-width: 0; display: grid; }
+  .ww-n { font-size: 13px; font-weight: 700; }
+  .ww-sw { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+  .sw1 { display: inline-flex; align-items: center; gap: 3px; }
+  .sw1 .face { width: 24px; height: 24px; font-size: 8px; border-width: 1.5px; }
+  .sw1 .face.o { filter: grayscale(1); opacity: .45; }
+  .sw1 .ar { color: var(--sub); font-size: 11px; font-weight: 900; }
+  .sw1.cap .face { border: 1.5px solid var(--gold); } .sw1.vic .face { border: 1.5px solid var(--silver); }
+  .sw1.cap .ar { color: var(--gold); } .sw1.vic .ar { color: var(--silver); }
+  .sw1 .lab { font-size: 9px; font-weight: 900; padding: 1px 3px; border-radius: 4px; background: var(--gold); color: #2a1f00; line-height: 1.2; }
+  .sw1.vic .lab { background: var(--silver); color: #10161d; }
+  .ww-none { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .ww-b { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
+  .ww-b small { display: block; font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .gx { display: grid; grid-template-columns: 30px minmax(0, 1fr) 92px; gap: 9px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); width: 100%; text-align: left; }
+  .gx.gx-head { padding-top: 2px; padding-bottom: 4px; }
+  .gx .face { width: 30px; height: 30px; font-size: 10px; }
+  .gx-t { min-width: 0; display: grid; } .gx-t b { font-size: 13px; } .gx-t .small { font-size: 11px; line-height: 1.3; }
+  .gx-bar { display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: 22px; position: relative; }
+  .gx-bar::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid #3a414d; }
+  .gx-bar i { height: 10px; border-radius: 3px; display: block; }
+  .gx-bar .s { justify-self: end; background: var(--bad); } .gx-bar .k { justify-self: start; background: var(--accent); }
+  .gx-n { font-size: 10px; display: flex; justify-content: space-between; gap: 6px; }
+  .trl-sub { padding: 10px 12px 6px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; }
+  .rk { display: grid; grid-template-columns: 18px 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 13px; width: 100%; text-align: left; }
+  .rk .avatar { width: 24px; height: 24px; font-size: 14px; }
   .fc-panel { position: relative; padding: 14px 12px 12px; }
   .fc-share { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); color: var(--text); }
   .ps-grip { display: grid; place-items: center; width: 100%; height: 22px; margin-bottom: -6px; } .ps-grip i { width: 38px; height: 4px; border-radius: 2px; background: var(--line); }
@@ -2112,7 +2194,7 @@ function viewHome() {
   const me = S.standings.find(s => s.id === S.me.id), watched = battlesWatched();   // battles already watched go to the very bottom
   return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
-      ${wrapBanner(me)}
+      ${wrapBanner(me)}${windowKurier()}
       ${watched ? '' : battleCard()}${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${raceCard(me)}${watched ? battleCard() : ''}</div>${versionLine()}`;
 }
 
@@ -3464,7 +3546,7 @@ function viewSquad() {
   return `<header class="top"><h1>Mój skład</h1><span class="num">${fmtPts(myRow.total)} pkt</span></header>
     <div class="stack" style="padding-bottom:${save ? 64 : 0}px">${banner}${champCard(S.me.champ, { edit: S.me.champEditable, bonus: myRow.champBonus })}${lineup(myRow, ui.draft, null, { edit: editable(), baseline: st.mode === 'window' ? st.baseline : null })}
     <p class="small muted">${editable() ? 'Dotknij zawodnika, żeby dać mu opaskę (C ×2, V ×1,5) albo usunąć go ze składu. „+” dodaje zawodnika z danego koszyka.' : `Liczba przy głowie to Twoje punkty z tego zawodnika${(myRow.moves || []).length ? ', niebieskie R2 ze strzałkami — zmiana, w składzie od 2. rundy' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.`}</p>
-    ${bench(myRow, ui.draft.picks, null, { baseline: st.mode === 'window' ? st.baseline : null, dirty })}</div>${save}`;
+    ${capStrip(myRow, ui.draft)}${bench(myRow, ui.draft.picks, null, { baseline: st.mode === 'window' ? st.baseline : null, dirty })}${leagueTransfers()}</div>${save}`;
 }
 
 /** Entry point under the ranking: every player and who has them. */
@@ -3582,6 +3664,168 @@ function bench(u, picks, scope, opts = {}) {
   return `<section class="bench"><div class="bn-head"><span>🪑 Ławka</span><span class="grow"></span><span class="tiny">${n} ${n === 1 ? 'zmiana' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'zmiany' : 'zmian'}</span></div>
     ${groups.map(g => `<div class="bn-g ${g.live ? 'pend' : ''}"><div class="bn-gt"><span class="grow">${esc(g.title)}</span>${g.sum != null ? `<span class="bn-sum ${cls(g.sum)}">bilans ${g.sum ? signed(g.sum) : '±0'}</span>` : ''}</div>${g.rows.map(x => row(x, g)).join('')}</div>`).join('')}
     <p class="bn-note">Liczba przy głowie — punkty, które zawodnik dał temu graczowi. Bilans — punkty bazowe nowego minus starego w rundach, na które był transfer.</p></section>`;
+}
+
+// ---------- the armband round by round, the window's Kurier, the league's transfers ----------
+/** The windows by the round they lead into; the round before them. */
+const WIN_R = [2, 3, 5], WIN_PREV = { 2: 1, 3: 2, 5: 4 };
+const WIN_AFTER = { 2: '1. rundzie', 3: '2. rundzie', 5: '4. rundzie' };
+const RLAB = { 1: 'R1', 2: 'R2', 3: 'R3', 4: 'R4', 5: 'ĆF', 6: 'PF', 7: 'F' };
+const capAt = (u, r) => (u.caps || []).find(c => c.r === r) || null;
+/**
+ * Captain and vice of one user, a column per round: the one in force (with the points he gave with the multiplier)
+ * for a started round, the current one faded for the rounds to come (the draft's one in my own open window). A swap
+ * gets the substitution sign; dashed lines are the windows.
+ */
+function capStrip(u, sq) {
+  const caps = u.caps;
+  if (!caps || !caps.length || !sq) return '';
+  const cur = Math.max(...caps.map(c => c.r));
+  const rs = Object.keys(S.rounds).map(Number).sort((a, b) => a - b);
+  const sum = { c: 0, v: 0 };
+  const cell = (k, r) => {
+    const c = capAt(u, r), fut = !c;
+    const pid = c ? c[k] : r > cur ? sq[k === 'c' ? 'captain' : 'vice'] : null;
+    if (!pid || !P(pid)) return `<span class="cs-c ${k} ${WIN_PREV[r] ? 'win' : ''}"></span>`;
+    const before = fut ? (r === cur + 1 ? capAt(u, cur) : null) : capAt(u, r - 1);
+    const chg = before && before[k] !== pid;
+    let pts = '';
+    if (!fut) {
+      const v = userPlayerPts(u, pid, r);
+      if (v != null) sum[k] += v;
+      pts = v != null ? `<b class="${cls(v)}">${v ? signed(v) : '0'}</b>` : r === cur && !P(pid).out ? '<span>gra</span>' : '<span>–</span>';
+    }
+    return `<button class="cs-c ${k} ${fut ? 'fut' : ''} ${r === cur ? 'now' : ''} ${WIN_PREV[r] ? 'win' : ''}" data-act="player" data-id="${pid}|${u.id}" title="${esc(P(pid).name)}">${face(P(pid))}${chg ? `<i class="cs-sw">${SUB_SVG}</i>` : ''}<span class="cs-p">${pts}</span></button>`;
+  };
+  const row = k => `<span class="cs-l ${k}">${k.toUpperCase()}</span>${rs.map(r => cell(k, r)).join('')}`;
+  const grid = `<span></span>${rs.map(r => `<span class="cs-h ${r === cur ? 'now' : ''} ${WIN_PREV[r] ? 'win' : ''}">${RLAB[r]}</span>`).join('')}${row('c')}${row('v')}`;
+  return `<section class="card capstrip"><div class="row"><span class="tiny grow">Opaska runda po rundzie</span><span class="cs-k"><i></i>okno</span></div>
+    <div class="cs-g">${grid}</div>
+    <div class="cs-sum">Z opaski: C <b class="${cls(sum.c)}">${sum.c ? signed(sum.c) : '0'}</b> · V <b class="${cls(sum.v)}">${sum.v ? signed(sum.v) : '0'}</b> pkt (z mnożnikiem)</div></section>`;
+}
+
+const balOf = (a, b) => (a == null && b == null ? null : (a || 0) - (b || 0));
+/**
+ * One window, user by user: transfers, a new captain / vice, and the balance — base points of the new minus the old in
+ * the rounds the window was for; for the armband the extra of the multiplier (captain ×1 more, vice half).
+ */
+function windowRows(r) {
+  const rounds = MOVE_ROUNDS[r];
+  return S.standings.filter(u => capAt(u, r)).map(u => {
+    const was = capAt(u, WIN_PREV[r]), now = capAt(u, r);
+    const pairs = (u.moves || []).filter(m => m.r === r);
+    const cap = was && was.c !== now.c ? { out: was.c, in: now.c } : null;
+    const vic = was && was.v !== now.v ? { out: was.v, in: now.v } : null;
+    const parts = pairs.map(m => balOf(basePtsIn(m.in, rounds), basePtsIn(m.out, rounds)));
+    if (cap) parts.push(balOf(basePtsIn(cap.in, rounds), basePtsIn(cap.out, rounds)));
+    if (vic) { const b = balOf(basePtsIn(vic.in, rounds), basePtsIn(vic.out, rounds)); parts.push(b == null ? null : b / 2); }
+    const known = parts.filter(x => x != null);
+    return { u, pairs, cap, vic, fresh: !was, changed: !!(pairs.length || cap || vic), bal: known.length ? known.reduce((t, x) => t + x, 0) : null };
+  });
+}
+/** Players bought and sold in the given windows: { pid: [userId…] }. */
+function marketOf(rs) {
+  const bought = {}, sold = {};
+  for (const r of rs) for (const x of windowRows(r)) for (const m of x.pairs) { (bought[m.in] ||= []).push(x.u.id); if (m.out) (sold[m.out] ||= []).push(x.u.id); }
+  return { bought, sold };
+}
+const topOf = o => Object.entries(o).sort((a, b) => b[1].length - a[1].length || (P(a[0]).seed || 99) - (P(b[0]).seed || 99))[0] || null;
+const NUM_GEN = { 2: 'dwóch', 3: 'trzech', 4: 'czterech', 5: 'pięciu', 6: 'sześciu', 7: 'siedmiu', 8: 'ośmiu', 9: 'dziewięciu', 10: 'dziesięciu' };
+const numGen = n => NUM_GEN[n] || String(n);
+const SHOW_WINDOW_NEWS = 2 * 864e5;
+/** The window whose round started less than two days ago, for the Kurier on the start screen. */
+function newsWindow() {
+  const now = Date.parse(S.now);
+  return [...WIN_R].reverse().find(r => now >= Date.parse(S.roundStart[r]) && now < Date.parse(S.roundStart[r]) + SHOW_WINDOW_NEWS && S.standings.some(u => capAt(u, r))) || null;
+}
+/** The Kurier on a closed window: the headline and three items, all from rules (names as in the league). */
+function windowStory(r) {
+  const rows = windowRows(r), { bought, sold } = marketOf([r]);
+  const name = id => userById(id)?.name || '?';
+  const topS = topOf(sold), topB = topOf(bought);
+  const capCount = {};
+  for (const x of rows) { const c = capAt(x.u, r).c; capCount[c] = (capCount[c] || 0) + 1; }
+  const topC = Object.entries(capCount).sort((a, b) => b[1] - a[1])[0];
+  const nTr = rows.reduce((t, x) => t + x.pairs.length, 0), capCh = rows.filter(x => x.cap);
+  const sur = id => shortName(id).toUpperCase();
+  let head, hero = null, lead = null;
+  if (topS && topS[1].length >= 2) { head = `Exodus! ${sur(topS[0])} wylatuje <em>z ${numGen(topS[1].length)} składów</em>`; hero = { pid: topS[0], tag: `Wyrzucony ×${topS[1].length}`, gone: true }; lead = 'sold'; }
+  else if (topB && topB[1].length >= 2) { head = `${sur(topB[0])} hitem okna! <em>Kupiło go ${numGen(topB[1].length)}</em> managerów`; hero = { pid: topB[0], tag: `Kupiony ×${topB[1].length}` }; lead = 'bought'; }
+  else if (capCh.length >= 2) head = `Wojna o opaskę! <em>${capCh.length} nowych kapitanów</em>`;
+  else if (nTr) head = `<em>${nTr} ${plural(nTr, 'transfer', 'transfery', 'transferów')}</em> w oknie`;
+  else head = 'Cisza na rynku! <em>Nikt nic nie zmienił</em>';
+  const capHero = topC && { pid: topC[0], tag: `Opaska ×${topC[1]}` };
+  if (!hero) { hero = capHero; }
+  const second = capHero && capHero.pid !== hero?.pid ? capHero : null;
+  const items = [];
+  // the one against the crowd: everybody but one has the same captain
+  const odd = topC && rows.length >= 3 && topC[1] === rows.length - 1 ? rows.find(x => capAt(x.u, r).c !== topC[0]) : null;
+  if (odd) items.push(`${esc(name(odd.u.id))} pod prąd: kapitanem ${esc(shortName(capAt(odd.u, r).c))}, nie ${esc(shortName(topC[0]))}`);
+  else if (capCh.length === 1) items.push(`Nowy kapitan u ${esc(name(capCh[0].u.id))}: ${esc(shortName(capCh[0].cap.in))}`);
+  else if (capCh.length > 1) items.push(`Nowa opaska u: ${esc(capCh.map(x => name(x.u.id)).join(', '))}`);
+  // a Pole in the window: the Kurier's stars
+  const pole = [...Object.keys(bought).map(id => [id, 'w składzie', bought[id]]), ...Object.keys(sold).map(id => [id, 'poza składem', sold[id]])].find(([id]) => P(id).country === 'POL');
+  if (pole) items.push(`Polski akcent: ${esc(P(pole[0]).name)} ${pole[1]} ${esc(pole[2].map(name).join(', '))}`);
+  if (lead !== 'bought' && topB) items.push(`Hit okna: ${esc(shortName(topB[0]))}${topB[1].length > 1 ? ` (×${topB[1].length})` : ''}`);
+  else if (lead === 'bought' && topS) items.push(`Najczęściej wyrzucany: ${esc(shortName(topS[0]))}${topS[1].length > 1 ? ` (×${topS[1].length})` : ''}`);
+  const still = rows.filter(x => !x.changed && !x.fresh);
+  if (still.length === 1) items.push(`${esc(name(still[0].u.id))} bez jednej zmiany`);
+  else if (still.length > 1) items.push(`Bez zmian: ${esc(still.map(x => name(x.u.id)).join(', '))}`);
+  return { head, hero, second, items: items.slice(0, 3), nTr, nCap: capCh.length };
+}
+function windowKurier() {
+  const r = newsWindow();
+  if (!r) return '';
+  const st = windowStory(r);
+  const left = Date.parse(S.roundStart[r]) + SHOW_WINDOW_NEWS - Date.now(), days = Math.floor(left / 864e5);
+  const until = days >= 1 ? `${days} ${days === 1 ? 'dzień' : 'dni'}` : timeLeft(new Date(Date.parse(S.roundStart[r]) + SHOW_WINDOW_NEWS).toISOString());
+  const ph = (h, k) => (h ? `<span class="kt-${k} ${h.gone ? 'gone' : ''}">${face(P(h.pid))}<i>${esc(h.tag)}</i></span>` : '');
+  return `<button class="kt" data-act="tr-open" data-id="${r}" aria-label="Kurier Dartowy: podsumowanie okna transferowego"><span class="kt-m"><b>Kurier Dartowy</b><span>okno · jeszcze ${until}</span></span>
+    <span class="kt-b">${st.hero ? `<span class="kt-ph">${ph(st.hero, 'f1')}${ph(st.second, 'f2')}</span>` : ''}
+    <span class="kt-t"><span class="kt-k">Po ${WIN_AFTER[r]}</span><span class="kt-h">${st.head}</span>${st.items.length ? `<span class="kt-l">${st.items.map(t => `<span>${t}</span>`).join('')}</span>` : ''}</span></span>
+    <span class="kt-f"><span class="grow">${st.nTr} ${plural(st.nTr, 'transfer', 'transfery', 'transferów')} · ${st.nCap} ${plural(st.nCap, 'nowy kapitan', 'nowych kapitanów', 'nowych kapitanów')}</span><span>Całe okno ›</span></span></button>`;
+}
+
+/** Under the bench: the league's transfers, manager by manager or player by player, window by window. */
+function leagueTransfers() {
+  const wins = WIN_R.filter(r => S.standings.some(u => capAt(u, r)));
+  if (!wins.length) return '';
+  const view = ui.trView === 'pl' ? 'pl' : 'mgr';
+  let w = ui.trWin === 'all' && view === 'pl' ? 'all' : wins.includes(ui.trWin) ? ui.trWin : wins[wins.length - 1];
+  const chip = (id, label) => `<button class="chip" data-act="tr-win" data-id="${id}" aria-pressed="${w === id}">${label}</button>`;
+  const chips = `<div class="chips trl-chips">${view === 'pl' ? chip('all', 'Cały turniej') : ''}${wins.map(r => chip(r, `Po ${WIN_AFTER[r]}`)).join('')}</div>`;
+  const seg = `<div class="seg trl-seg"><button data-act="tr-view" data-id="mgr" aria-pressed="${view === 'mgr'}">Managerowie</button><button data-act="tr-view" data-id="pl" aria-pressed="${view === 'pl'}">Zawodnicy</button></div>`;
+  const fc = (pid, o) => face(P(pid)).replace('class="face', `class="face${o ? ' o' : ''}`);
+  const sw = (x, k, lab) => `<span class="sw1 ${k || ''}">${lab ? `<span class="lab">${lab}</span>` : ''}${x.out ? fc(x.out, true) : ''}<span class="ar">›</span>${fc(x.in)}</span>`;
+  const balTxt = b => (b == null ? '<span class="muted">gra</span>' : b ? signed(b) : '±0');
+  let body;
+  if (view === 'mgr') {
+    const rows = windowRows(w).sort((a, b) => (b.changed - a.changed) || ((b.bal ?? -1e9) - (a.bal ?? -1e9)) || a.u.rank - b.u.rank);
+    body = rows.map(x => {
+      const swaps = [...x.pairs.map(m => sw(m)), x.cap && sw(x.cap, 'cap', 'C'), x.vic && sw(x.vic, 'vic', 'V')].filter(Boolean);
+      return `<button class="ww-r ${x.u.id === S.me.id ? 'me' : ''}" data-act="user" data-id="${x.u.id}"><span class="avatar">${av(x.u.avatar)}</span>
+        <span class="ww-m"><span class="ww-n ellipsis">${esc(uname(x.u.id))}</span>${swaps.length ? `<span class="ww-sw">${swaps.join('')}</span>` : `<span class="ww-none">${x.fresh ? 'skład od tej rundy' : 'bez zmian — wierny skład'}</span>`}</span>
+        <span class="ww-b ${x.changed && x.bal != null ? cls(x.bal) : 'muted'}">${x.changed ? balTxt(x.bal) : '–'}<small>bilans</small></span></button>`;
+    }).join('');
+    body += '<p class="bn-note trl-note">Bilans — punkty nowych minus starych w rundach, na które było okno; za opaskę to, co dał mnożnik nowemu, minus to, co dałby staremu (wice połowa).</p>';
+  } else {
+    const { bought, sold } = marketOf(w === 'all' ? wins : [w]);
+    const ids = [...new Set([...Object.keys(bought), ...Object.keys(sold)])].map(id => ({ id, k: (bought[id] || []).length, s: (sold[id] || []).length }))
+      .sort((a, b) => Math.abs(b.k - b.s) - Math.abs(a.k - a.s) || (b.k + b.s) - (a.k + a.s) || P(a.id).name.localeCompare(P(b.id).name, 'pl'));
+    const mx = Math.max(1, ...ids.map(x => Math.max(x.k, x.s)));
+    const who = (lab, list) => (list ? `${lab}: ${esc(list.map(uname).join(', '))}` : '');
+    body = ids.length ? `<div class="gx gx-head"><span></span><span></span><span class="gx-n"><span class="neg">sprzedany</span><span class="pos">kupiony</span></span></div>
+      ${ids.map(x => `<button class="gx" data-act="player" data-id="${x.id}">${face(P(x.id))}<span class="gx-t"><b class="ellipsis">${esc(shortName(x.id))}</b><span class="small muted">${[who('kupili', bought[x.id]), who('sprzedali', sold[x.id])].filter(Boolean).join(' · ')}</span></span>
+        <span class="gx-bar"><i class="s" style="width:${(x.s / mx) * 100}%"></i><i class="k" style="width:${(x.k / mx) * 100}%"></i></span></button>`).join('')}`
+      : '<p class="pad muted small center">W tym oknie nikt nikogo nie wymienił.</p>';
+    const tot = S.standings.map(u => {
+      const xs = wins.map(r => windowRows(r).find(x => x.u.id === u.id)).filter(x => x && x.changed);
+      const known = xs.filter(x => x.bal != null);
+      return { u, any: xs.length > 0, known: known.length > 0, b: known.reduce((t, x) => t + x.bal, 0) };
+    }).sort((a, b) => b.any - a.any || b.b - a.b || a.u.rank - b.u.rank);
+    body += `<div class="trl-sub">Ranking handlarzy · cały turniej</div>${tot.map((t, i) => `<button class="rk" data-act="user" data-id="${t.u.id}"><span class="muted">${i + 1}.</span><span class="avatar">${av(t.u.avatar)}</span><span class="ellipsis ${t.u.id === S.me.id ? 'pl-mine' : ''}">${esc(uname(t.u.id))}</span><b class="${t.any && t.known ? cls(t.b) : 'muted'}">${!t.any ? '–' : !t.known ? 'gra' : t.b ? signed(t.b) : '±0'}</b></button>`).join('')}`;
+  }
+  return `<section class="card trl" id="trl"><div class="trl-h"><span class="trl-ico">${SUB_SVG}</span><b class="grow">Transfery ligi</b></div>${seg}${chips}<div class="trl-list">${body}</div></section>`;
 }
 
 /** Surname only; an initial is added when two players share it (the three Smiths). */
@@ -5745,7 +5989,7 @@ function userSquadTab(u, sh) {
   const chips = played.length ? `<div class="chips"><button class="chip" data-act="user-scope" data-id="" aria-pressed="${!scope}">Turniej</button>${played.map(k => `<button class="chip" data-act="user-scope" data-id="${k}" aria-pressed="${scope == k}">${S.rounds[k].name}</button>`).join('')}</div>` : '';
   return `${chips}${lineup(u, sq, scope)}
     <p class="small muted">Liczba przy głowie to punkty fantasy dla tego gracza (z mnożnikiem kapitana i wice), czerwona kartka — zawodnik odpadł${(u.moves || []).length ? ', niebieskie R2 ze strzałkami — zmiana, w składzie od 2. rundy' : ''}. Dotknij głowy, żeby zobaczyć mecz i rozbicie punktów.</p>
-    ${bench(u, sq.picks, scope)}`;
+    ${capStrip(u, sq)}${bench(u, sq.picks, scope)}`;
 }
 
 /** Me against another user: the score, where the gap comes from, match-style stat bars, then player by player. */
@@ -6009,6 +6253,9 @@ const actions = {
   'share-close': () => closeShare(),
   reload: () => load(),
   tab: id => { goTab(id); ui.editProfile = false; window.scrollTo(0, 0); render(); },
+  'tr-open': id => { goTab('squad'); ui.trView = 'mgr'; ui.trWin = Number(id); render(); requestAnimationFrame(() => $('#trl')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' })); },
+  'tr-view': id => { ui.trView = id; render(); },
+  'tr-win': id => { ui.trWin = id === 'all' ? 'all' : Number(id); render(); },
   auth: id => { ui.auth = id; render(); },
   avatar: id => { const n = document.querySelector('form [name=name]'); if (n) ui.nameInput = n.value; ui.avatar = id; render(); },
   copy: async id => { try { await navigator.clipboard.writeText(id); toast('Skopiowano kod'); } catch { toast('Zaznacz i skopiuj kod ręcznie', true); } },

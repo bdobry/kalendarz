@@ -217,4 +217,14 @@ describe('transfers in the standings', () => {
       expect(m1.squad.picks).not.toContain(mv.out);
     }
   });
+  it('the armband round by round: only started rounds, the current one as the shown squad', () => {
+    const inWindow = f.opened.w1 + 2 * H, after = T(data.roundStart[2]) + 60e3;
+    const st = t => { const league = f.leagueAt(t); return view(buildSnapshot(league, t), league, meOf(league, 1), t); };
+    for (const s of st(inWindow).standings.filter(x => x.squad)) expect(s.caps.map(c => c.r)).toEqual([1]);
+    for (const s of st(after).standings.filter(x => x.squad)) {
+      expect(s.caps.map(c => c.r)).toEqual([1, 2]);
+      expect(s.caps[1]).toEqual({ r: 2, c: s.squad.captain, v: s.squad.vice });
+      for (const c of s.caps) expect(c.c).not.toBe(c.v);
+    }
+  });
 });
