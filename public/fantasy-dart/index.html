@@ -420,7 +420,7 @@
   .h2-mid { display: grid; justify-items: center; min-width: 64px; }
   .h2-sc { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
   .h2-mid .when { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-  .h2-sum { align-items: center; }
+  .h2-sum { align-items: center; } .h2-sum .rxs { justify-content: center; }
   .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; scroll-snap-type: x proximity; }
   .strip::-webkit-scrollbar { display: none; }
   .rtile { flex: none; width: 132px; scroll-snap-align: start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; align-content: start; }
@@ -3926,8 +3926,9 @@ function viewMatches() {
     const detail = open ? btOpen + (m.done ? matchDetail(m) : '') + socialBlock(m) : '';
     const by = reactionsOf('m' + m.id);
     const nC = S.comments.filter(c => c.m === m.id).length, fresh = unseen(m.id);
-    const rx = S.reactionEmoji.filter(e => by[e]).map(e => `${emo(e)} ${by[e].length}`).join('  ');
-    const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? replies(m.id, nC, fresh) : ''}</div>` : '';
+    // pills like on Slack, most popular first; spans, not buttons, since the whole row is a button: a tap toggles mine, hover / holding shows who
+    const rx = S.reactionEmoji.filter(e => by[e]).sort((x, y) => by[y].length - by[x].length).map(e => `<span class="rx sm ${by[e].includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="m${m.id}|${e}" aria-label="${esc(rxNames(by[e]))}">${emo(e)}<b>${by[e].length}</b></span>`).join('');
+    const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span class="rxs">${rx}</span>` : ''}${nC ? replies(m.id, nC, fresh) : ''}</div>` : '';
     const partial = m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : '';
     const when = whenOf(m), live = liveId.has(m.id) ? 'now' : '';
     if (wide) {
