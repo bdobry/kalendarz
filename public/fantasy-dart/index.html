@@ -298,6 +298,15 @@
   .pl-mine { color: var(--accent); }
   .msum { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
   .new { color: var(--accent); font-weight: 600; }
+  .cmt-prof { padding: 0; border: 0; cursor: pointer; } .cmt-prof:hover { box-shadow: 0 0 0 2px var(--line); }
+  .cmt-who { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; } .cmt-who:hover { text-decoration: underline; }
+  /* replies under a match in the list, like a thread on Slack: who wrote (latest first) and how many */
+  .mrep { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .mrep-av { display: inline-flex; gap: 3px; flex: none; }
+  .mrep-av i { width: 24px; height: 24px; border-radius: 7px; background: var(--surface2); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; font: normal 15px/1 system-ui, sans-serif; }
+  .mrep-av .emote { height: 18px; border-radius: 0; } .mrep-av .cemo { font-size: 15px; } .mrep-av .a80 { font-size: 11px; }
+  .mrep b { color: var(--accent); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .mrep-new { padding: 1px 7px; border-radius: 9px; background: var(--accent); color: var(--bg); font-size: 11px; font-weight: 700; white-space: nowrap; }
   nav.tabs button { position: relative; }
   .tabdot { position: absolute; top: 7px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
@@ -1783,8 +1792,10 @@ function commentHtml(c, cont, bubbles) {
   }
   const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}${cont && (mine || adminKey) ? x : ''}</span>`;
   const del = mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : '';
-  return `<div class="cmt ${cont ? 'cont' : ''}" data-cid="${c.id}"><span class="avatar">${av(u?.avatar)}</span><div class="grow">
-    ${cont ? '' : `<div class="small"><b>${mine ? 'Ty' : esc(u?.name || '?')}</b> <span class="muted cmt-when">${fmtAgo(c.at)}</span>${del}</div>`}
+  // under a match the face and the name open that player's profile
+  const prof = u ? `data-act="user" data-id="${u.id}" aria-label="Profil: ${esc(u.name)}"` : '';
+  return `<div class="cmt ${cont ? 'cont' : ''}" data-cid="${c.id}"><button class="avatar cmt-prof" ${prof}>${av(u?.avatar)}</button><div class="grow">
+    ${cont ? '' : `<div class="small"><button class="cmt-who" ${prof}>${mine ? 'Ty' : esc(u?.name || '?')}</button> <span class="muted cmt-when">${fmtAgo(c.at)}</span>${del}</div>`}
     <div class="cmt-text" title="${fmtAgo(c.at)}">${richText(c.text, true)}${tail}</div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
 }
 const GROUP_GAP = 5 * 60e3;   // messages of one author closer than this share one header
@@ -3901,6 +3912,12 @@ function viewMatches() {
   const whenOf = m => (liveId.has(m.id) ? '<span class="live"></span> trwa' : !m.done && m.planned ? plannedLabel(m, false) : '');
   // Head to head with photos on a day of at most four matches (the later rounds).
   const wide = shown.length <= 4;
+  // Slack-style replies: the faces of up to three people who wrote, latest first, then "5 odpowiedzi" and how many are new.
+  const replies = (mid, n, fresh) => {
+    const ids = [...new Set(S.comments.filter(c => c.m === mid).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(c => c.u))].slice(0, 3);
+    const faces = ids.map(id => `<i title="${esc(userById(id)?.name || '?')}">${av(userById(id)?.avatar)}</i>`).join('');
+    return `<span class="mrep"><span class="mrep-av">${faces}</span><b>${n} ${plural(n, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')}</b>${fresh ? `<span class="mrep-new">${fresh} ${plural(fresh, 'nowa', 'nowe', 'nowych')}</span>` : ''}</span>`;
+  };
   const card = m => {
     const open = ui.openMatch === m.id;
     const b = battleOf(m), bc = b ? ` bt bt${b.tier}` : '', bem = b && b.tier >= 3 && !m.done ? btEmbers(b.tier === 4 ? 12 : 6) : '', bv = b && m.done ? btVerdict(b) : null;
@@ -3909,7 +3926,7 @@ function viewMatches() {
     const by = reactionsOf('m' + m.id);
     const nC = S.comments.filter(c => c.m === m.id).length, fresh = unseen(m.id);
     const rx = S.reactionEmoji.filter(e => by[e]).map(e => `${emo(e)} ${by[e].length}`).join('  ');
-    const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? `<span class="${fresh ? 'new' : ''}">💬 ${nC}${fresh ? ` · ${newLabel(fresh)}` : ''}</span>` : ''}</div>` : '';
+    const sum = !open && (rx || nC) ? `<div class="msum">${rx ? `<span>${rx}</span>` : ''}${nC ? replies(m.id, nC, fresh) : ''}</div>` : '';
     const partial = m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : '';
     const when = whenOf(m), live = liveId.has(m.id) ? 'now' : '';
     if (wide) {
