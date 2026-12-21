@@ -159,7 +159,9 @@
   .vs-foot { border-top: 1px solid var(--line); padding: 9px 12px; font-size: 13px; }
   .role.mini { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; font-size: 10px; font-style: normal; vertical-align: 1px; }
   .rxsep { width: 1px; height: 20px; background: var(--muted); opacity: .5; margin: 0 3px; flex: none; }
-  .rxtip { position: fixed; z-index: 40; max-width: min(280px, 92vw); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: pre-wrap; box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; }
+  .rxtip { position: fixed; z-index: 40; max-width: min(240px, 92vw); padding: 10px 14px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; display: grid; justify-items: center; gap: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.45); pointer-events: none; animation: rxtip-in .12s ease-out; }
+  .rxtip-e { font-size: 30px; line-height: 1; display: grid; place-items: center; min-height: 34px; } .rxtip-e .emote { height: 34px; } .rxtip-e .cemo { font-size: 30px; }
+  @keyframes rxtip-in { from { opacity: 0; transform: translateY(3px); } }
   .rx.on { border-color: var(--accent); background: #10261e; color: var(--accent); }
   .rx.sm { height: 24px; min-width: 0; padding: 0 7px; font-size: 12px; }
   .cmt { display: flex; gap: 8px; align-items: flex-start; }
@@ -1725,6 +1727,11 @@ function xCard(id) {
   const text = (t.text || '').trim();
   return `<div class="xpost" data-x="${id}"><a class="xp-head" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t.author?.avatar_url ? `<img src="${esc(t.author.avatar_url)}" alt="" loading="lazy">` : ''}<b>${esc(t.author?.name || '')}</b><span>@${esc(t.author?.screen_name || '')}</span><i>𝕏</i></a>${text ? `<div class="xp-text">${esc(text)}</div>` : '<div style="height:8px"></div>'}${items ? `<div class="xp-media n${media.length}">${items}</div>` : ''}<a class="xp-foot" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Otwórz na X ↗</a></div>`;
 }
+/** "Ty, Ania i Kuba": who gave a reaction, me first. */
+function rxNames(ids) {
+  const n = [...ids].sort((a, b) => (b === S.me.id) - (a === S.me.id)).map(id => (id === S.me.id ? 'Ty' : userById(id)?.name || '?'));
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} i ${n[n.length - 1]}` : n.join('');
+}
 /** emoji -> ids of the players who reacted, for a match ("m101") or a comment ("c5") */
 function reactionsOf(target) {
   const out = {};
@@ -1737,7 +1744,7 @@ function reactBar(target, compact, noPlus) {
   const by = reactionsOf(target);
   const pills = S.reactionEmoji.filter(e => by[e]).sort((x, y) => by[y].length - by[x].length).map(e => {
     const who = by[e];
-    return `<button class="rx ${compact ? 'sm' : ''} ${who.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}" title="${esc(who.map(id => userById(id)?.name || '?').join(', '))}">${emo(e)}<b>${who.length}</b></button>`;
+    return `<button class="rx ${compact ? 'sm' : ''} ${who.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}" aria-label="${esc(rxNames(who))}">${emo(e)}<b>${who.length}</b></button>`;
   }).join('');
   if (noPlus) return pills ? `<div class="rxs">${pills}</div>` : '';
   return `<div class="rxs">${pills}${plusBtn(target, compact)}</div>`;
@@ -1794,11 +1801,9 @@ const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="em
   <textarea name="text" rows="1" maxlength="${S.maxComment - (mid === 0 && ui.dayAtt ? dayChatUrl(ui.dayAtt).length + 1 : 0)}" placeholder="${mid === 0 && ui.dayAtt ? 'Dodaj coś od siebie (nie trzeba)…' : placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="cmt-send" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
 /** Reactions and comments under an opened match. */
 function socialBlock(m) {
-  const by = reactionsOf('m' + m.id);
-  const who = S.reactionEmoji.filter(e => by[e]).map(e => `${emo(e)} ${by[e].map(id => (id === S.me.id ? 'Ty' : esc(userById(id)?.name || '?'))).join(', ')}`).join(' · ');
   const a = P(m.p1), b = P(m.p2);
   const fs = a?.fs && b?.fs ? `<a class="fs-link" href="https://www.flashscore.pl/mecz/dart/${a.fs}/${b.fs}/" target="_blank" rel="noopener">Flashscore ↗</a>` : '';
-  return `<div class="pad social"><div class="social-top">${reactBar('m' + m.id)}${fs}</div>${who ? `<div class="small muted">${who}</div>` : ''}
+  return `<div class="pad social"><div class="social-top">${reactBar('m' + m.id)}${fs}</div>
     ${commentsHtml(thread(m.id))}${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
 }
 const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
@@ -6468,25 +6473,39 @@ async function run(fn) {
   try { await fn(); } catch (e) { toast(e.message || 'Coś poszło nie tak', true); if (e.status === 401 && !String(e.message).includes('admina')) load(); }
   finally { ui.loading = false; }
 }
-// Holding a reaction shows who gave it (a tap still toggles my own).
+// Who gave a reaction shows only on demand, like on Slack: hovering with a mouse, or holding it on a phone (a tap still toggles my own).
 let pressTimer, pressAt, pressed = false;
 function hideRxTip() { document.querySelector('.rxtip')?.remove(); }
-function showRxTip(el) {
+function showRxTip(el, hover) {
   const [target, emoji] = el.dataset.id.split('|');
   const who = reactionsOf(target)[emoji] || [];
   if (!who.length) return false;
   hideRxTip();
   const tip = document.createElement('div');
   tip.className = 'rxtip';
-  tip.innerHTML = `${emo(emoji)}  ${esc(who.map(id => (id === S.me.id ? 'Ty' : userById(id)?.name || '?')).join(', '))}`;
+  tip.innerHTML = `<span class="rxtip-e">${emo(emoji)}</span><span>${esc(rxNames(who))}</span>`;
   document.body.append(tip);
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
   tip.style.top = `${r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8}px`;
   clearTimeout(showRxTip.t);
-  showRxTip.t = setTimeout(hideRxTip, 3500);
+  if (!hover) showRxTip.t = setTimeout(hideRxTip, 3500);
   return true;
 }
+let hoverTimer;
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest('.rx[data-act="react"]');
+  if (!el || el.contains(e.relatedTarget)) return;
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(() => { if (el.isConnected && el.matches(':hover')) showRxTip(el, true); }, 250);
+});
+document.addEventListener('pointerout', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest('.rx[data-act="react"]');
+  if (!el || el.contains(e.relatedTarget)) return;
+  clearTimeout(hoverTimer); hideRxTip();
+});
 const cancelPress = () => clearTimeout(pressTimer);
 document.addEventListener('pointerdown', e => {
   cancelPress(); pressed = false; hideRxTip();
