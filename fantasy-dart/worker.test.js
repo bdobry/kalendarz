@@ -166,11 +166,12 @@ describe('results and corrections', () => {
   it('the night editor: POST /api/admin/editorial checks the words, stores them and puts them in the state', async () => {
     at('2026-12-15T09:00:00Z');
     f.seed(env.DB, Date.now());
-    const ed = { kick: 'Szok!', head: 'Jedna 180 wystarczyła na Claytona', hi: 'na Claytona', smak: { label: 'Złote dziecko', title: 'Wyczytał go w internecie', body: 'Miał go tylko jeden.', pid: 'luke-littler' }, briefs: [['Rekord', 'Dużo maksów.']], skip: ['t180'] };
+    const ed = { kick: 'Szok!', head: 'Jedna 180 wystarczyła na Claytona', hi: 'na Claytona', pid: 'luke-littler', smak: { label: 'Złote dziecko', title: 'Wyczytał go w internecie', body: 'Miał go tylko jeden.', pid: 'luke-littler' }, briefs: [['Rekord', 'Dużo maksów.']], skip: ['t180'] };
     expect((await call('/api/admin/editorial', { body: { day: '2026-12-15', ed } })).status).toBe(401);
     expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { ...ed, hi: 'Clayton' } } })).data.error).toMatch(/końcówką/);
     expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { ...ed, skip: ['x'] } } })).status).toBe(400);
     expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { head: 'x'.repeat(71) } } })).data.error).toMatch(/najwyżej 70/);
+    expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { ...ed, pid: 'nikt' } } })).data.error).toMatch(/"pid"/);
     expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed: { smak: { label: 'a', title: 'b', who: 999 } } } })).status).toBe(400);
     const r0 = rev();
     expect((await call('/api/admin/editorial', { admin: true, body: { day: '2026-12-15', ed } })).data.ok).toBe(true);

@@ -4903,19 +4903,15 @@ function genitive(name) {
   return [...parts, g].join(' ');
 }
 const loserSide = m => (m.s1 > m.s2 ? 'p2' : 'p1');
-/** The upset of the day: the best seed who went out to someone well below him, and the club of the eliminated he joins
- *  (the league's own Poles first, then whoever the most of the league had). */
+/** The upset of the day: the best seed who went out to someone well below him. (It no longer "joins Białecki and Herberg"
+ *  every day: the owner found the club of the eliminated boring, 21 Dec.) */
 function dayUpset(D) {
   const up = D.ms.map(m => { const l = loserSide(m), w = l === 'p1' ? 'p2' : 'p1'; return { m, l, pid: m[l], by: m[w] }; })
     .filter(x => P(x.pid)?.seed && (!P(x.by)?.seed || P(x.by).seed > P(x.pid).seed + 4))
     .sort((a, b) => P(a.pid).seed - P(b.pid).seed)[0];
   if (!up) return null;
-  const before = new Set(S.timeline.days.slice(0, D.i).flatMap(d => d.ids));
-  const gone = S.matches.filter(m => m.done && before.has(m.id)).map(m => ({ pid: m[loserSide(m)], own: m.owners?.[loserSide(m)]?.length || 0, t: Date.parse(m.planned || m.start) }));
-  const pol = x => P(x.pid)?.country === 'POL';
-  const club = gone.filter(x => pol(x) || x.own).sort((a, b) => pol(b) - pol(a) || b.own - a.own || b.t - a.t).slice(0, 2).sort((a, b) => a.t - b.t).map(x => x.pid);
   const owners = up.m.owners?.[up.l] || [];
-  return { ...up, club, owners, caps: owners.filter(o => o.role === 'c').length, members: gone.length + D.ms.length, score: `${up.m[up.l === 'p1' ? 's1' : 's2']}:${up.m[up.l === 'p1' ? 's2' : 's1']}` };
+  return { ...up, owners, caps: owners.filter(o => o.role === 'c').length, score: `${up.m[up.l === 'p1' ? 's1' : 's2']}:${up.m[up.l === 'p1' ? 's2' : 's1']}` };
 }
 /** One line out of a few that say the same: the day's number picks it, so a page reads the same every time it is drawn. */
 const dayPick = (D, lines, salt = 0) => lines[(D.i * 7 + salt) % lines.length];
@@ -5009,7 +5005,9 @@ function dayStory(D) {
   if (sp) return Object.assign(dayStoryAuto(D), specialStory(sp));
   const st = dayStoryAuto(D), ed = edOf(D);
   if (!ed) return st;
-  for (const k of ['kick', 'head', 'hi', 'deck']) if (ed[k]) st[k] = ed[k];
+  for (const k of ['kick', 'head', 'hi', 'deck', 'pid']) if (ed[k]) st[k] = ed[k];
+  // another face over the headline: the editor's story is not the upset, so the strip shows the day's best earners
+  if (ed.pid && st.up && ed.pid !== st.up.pid) delete st.up;
   if (ed.head && !ed.hi) st.hi = '';
   return st;
 }
@@ -5040,11 +5038,11 @@ function dayStoryAuto(D) {
   }
   const up = dayUpset(D);
   if (up) {
-    const who = shortName(up.pid), n = up.owners.length, hi = up.club.length ? up.club.map(id => genitive(shortName(id))).join(' i ') : 'za burtą';
+    const who = shortName(up.pid), n = up.owners.length, hi = dayPick(D, ['sensacyjnie za burtą', 'pakuje walizki', 'leci do domu']), by = P(up.by)?.seed;
     const had = n > 1 ? `${n} z ${N} managerów w żałobie${up.caps ? `, ${up.caps} ${plural(up.caps, 'pochował', 'pochowało', 'pochowało')} kapitana` : ''}.`
       : n ? `W żałobie tylko ${mgrName(up.owners[0].id)}${up.caps ? ', i to po kapitanie' : ''}.` : 'Nie miał go nikt, więc redakcja może się śmiać.';
-    return { kick: 'Szok w Ally Pally!', up, pid: up.pid, hi, head: up.club.length ? `${who} sensacyjnie dołącza do ${hi}` : `${who} sensacyjnie ${hi}`,
-      deck: `${up.club.length ? `Najpierw ${up.club.map(shortName).join(', potem ')}, teraz on: nr` : 'Nr'} ${P(up.pid).seed} turnieju przegrywa ${up.score}. ${had}` };
+    return { kick: 'Szok w Ally Pally!', up, pid: up.pid, hi, head: `${who} ${hi}`,
+      deck: `Nr ${P(up.pid).seed} turnieju przegrywa ${up.score} z rywalem ${by ? `z numerem ${by}` : 'spoza rozstawienia'}. ${had}` };
   }
   // and a Pole going through is the next biggest thing that can happen
   const hero = D.ms.filter(m => pol(m[loserSide(m) === 'p1' ? 'p2' : 'p1'])).map(m => { const w = loserSide(m) === 'p1' ? 'p2' : 'p1'; return { pid: m[w], by: m[loserSide(m)], score: scoreOf(m, w) }; })[0];
@@ -5110,7 +5108,7 @@ async function dayCanvas(i, what, scale = 3) {
   for (const x of D.rows) { const a = avatarSrc(x.s.avatar); if (a) want.set(a[0], a[1]); }
   for (const pid of [...D.aw.map(a => a.pid), ...D.mine.map(x => x.pid)]) { const p = P(pid); if (p?.img) want.set(p.img, true); }
   if (D.rc.mvp && P(D.rc.mvp.pid)?.img) want.set(bigPhoto(P(D.rc.mvp.pid).img), true);
-  if (what === 'news') { const up = dayUpset(D), sp = specialOf(D); for (const pid of [...(sp ? [sp.pid, sp.m?.p1, sp.m?.p2].filter(Boolean) : []), ...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(daySection(D)?.pid ? [daySection(D).pid] : []), ...(up ? [up.pid, ...up.club] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
+  if (what === 'news') { const up = dayUpset(D), sp = specialOf(D); for (const pid of [...(sp ? [sp.pid, sp.m?.p1, sp.m?.p2].filter(Boolean) : []), ...(edOf(D)?.smak?.pid ? [edOf(D).smak.pid] : []), ...(daySection(D)?.pid ? [daySection(D).pid] : []), ...(up ? [up.pid] : []), ...(edOf(D)?.pid ? [edOf(D).pid] : []), ...D.rc.nine.map(n => n.pid), ...S.players.filter(q => q.country === 'POL').map(q => q.id)]) if (P(pid)?.img) want.set(bigPhoto(P(pid).img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`, ...(what === 'news' ? ['400 40px Anton', `500 12px 'Barlow Condensed'`, `600 12px 'Barlow Condensed'`] : [])].map(f => document.fonts.load(f, 'AaĄąŁłŻż').catch(() => {}));
   await Promise.all([...fonts, ...[...want].filter(([src]) => !(src in dayPicCache)).map(([src, cors]) => loadPic(src, cors).then(im => { dayPicCache[src] = im; }))]);
   const [cw, ch] = dayDims(D, what), cv = document.createElement('canvas'); cv.width = cw * scale; cv.height = ch * scale;
@@ -5522,9 +5520,9 @@ const DAY_DRAW = {
     };
     const polGone = st.fallen ? S.matches.filter(m => m.done && S.timeline.days.slice(0, D.i).some(d => d.ids.includes(m.id)) && P(m[loserSide(m)])?.country === 'POL').map(m => m[loserSide(m)]) : [];
     const fresh = new Map(st.fallen ? st.fallen.map(x => [x.pid, x]) : up ? [[up.pid, up]] : []);
-    const mugs = st.fallen ? [...polGone.slice(-Math.max(0, 3 - st.fallen.length)), ...st.fallen.map(x => x.pid)] : up && up.club.length ? [...up.club, up.pid] : null;
+    const mugs = st.fallen ? [...polGone.slice(-Math.max(0, 3 - st.fallen.length)), ...st.fallen.map(x => x.pid)] : null;
     if (mugs) {
-      // the club of the eliminated in a row of mug shots: its older members, every one of them a shock, and the new ones
+      // the Poles gone so far in a row of mug shots, every one of them a shock, and the new ones
       const row = mugs, gap = 8, w = (336 - gap * (row.length - 1)) / row.length, py = headline(336, 124, 40, 3, 84) + 2, ph = 290 - py;
       const outDay = pid => S.timeline.days.findIndex(d => S.matches.some(m => d.ids.includes(m.id) && m.done && m[loserSide(m)] === pid));
       row.forEach((pid, k) => {

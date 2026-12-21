@@ -123,7 +123,8 @@ function editorialOf(settings) {
 export const SPECIALS = ['hanba', 'dziekujemy', 'final', 'kaput', 'tarcza'];
 export const ED_SKIP = ['climber', 'lead', 'also', 'poles', 'gem', 'flop', 'mvp', 'co170', 't180', 'none'];
 /**
- * What the night editor may put on a front page, checked and cut to what fits: { kick, head, hi, deck,
+ * What the night editor may put on a front page, checked and cut to what fits: { kick, head, hi, deck, pid (the face next to
+ * the headline, a player id),
  * smak: { label, title, body, src, who (a user id) | pid (a player id) }, briefs: [[title, body], …], skip: [keys] }.
  * Every part is optional. Returns { ed } or { error }.
  */
@@ -132,6 +133,7 @@ export function cleanEditorial(e, users) {
   const str = (v, max, name) => { if (v == null || v === '') return undefined; if (typeof v !== 'string') throw new Error(`"${name}" musi być tekstem.`); const t = v.trim().replace(/\s+/g, ' '); if (t.length > max) throw new Error(`"${name}" ma ${t.length} znaków, najwyżej ${max}.`); return t; };
   try {
     const ed = { kick: str(e.kick, 28, 'kick'), head: str(e.head, 70, 'head'), hi: str(e.hi, 40, 'hi'), deck: str(e.deck, 170, 'deck') };
+    if (e.pid != null) { if (!Object.hasOwn(playersById, String(e.pid))) throw new Error('"pid": nie ma takiego zawodnika.'); ed.pid = String(e.pid); }
     if (ed.hi && !(ed.head || '').toUpperCase().endsWith(ed.hi.toUpperCase())) throw new Error('"hi" musi być końcówką "head" (te słowa idą na żółto).');
     if (e.smak) {
       const s = e.smak, who = s.who == null ? undefined : Number(s.who), pid = s.pid == null ? undefined : String(s.pid);
