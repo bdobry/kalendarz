@@ -3722,7 +3722,7 @@ function marketOf(rs) {
 const topOf = o => Object.entries(o).sort((a, b) => b[1].length - a[1].length || (P(a[0]).seed || 99) - (P(b[0]).seed || 99))[0] || null;
 const NUM_GEN = { 2: 'dwóch', 3: 'trzech', 4: 'czterech', 5: 'pięciu', 6: 'sześciu', 7: 'siedmiu', 8: 'ośmiu', 9: 'dziewięciu', 10: 'dziesięciu' };
 const numGen = n => NUM_GEN[n] || String(n);
-const SHOW_WINDOW_NEWS = 2 * 864e5;
+const SHOW_WINDOW_NEWS = 864e5;
 /** The window whose round started less than two days ago, for the Kurier on the start screen. */
 function newsWindow() {
   const now = Date.parse(S.now);
