@@ -138,7 +138,7 @@
   .emo-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .emo-pick button { height: 34px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); display: inline-flex; align-items: center; }
   .emo-pick .emote { height: 24px; } .emo-pick .cemo { font-size: 24px; }
-  .rxpop { position: fixed; z-index: 35; width: min(318px, calc(100vw - 16px)); padding: 10px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0,0,0,.6); max-height: min(420px, calc(100vh - 140px)); overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rxpop { overscroll-behavior: contain; position: fixed; z-index: 35; width: min(318px, calc(100vw - 16px)); padding: 10px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0,0,0,.6); max-height: min(420px, calc(100vh - 140px)); overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; }
   .rxpop .rx { min-width: 42px; height: 36px; }
   .rxpop-del { flex: 1 0 100%; margin-top: 2px; padding: 9px 0 3px; border-top: 1px solid var(--line); color: var(--red, #f87171); font-size: 14px; font-weight: 600; text-align: center; }
   @media (pointer: coarse) { .chat-box .cmt-line > .cmt-text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
@@ -6544,7 +6544,8 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => { if (pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 10) cancelPress(); });
 document.addEventListener('pointerup', cancelPress);
 document.addEventListener('pointercancel', cancelPress);
-document.addEventListener('scroll', () => { cancelPress(); hideRxTip(); hideRxPop(); }, true);
+// Scrolling the page closes the reaction picker (it floats at a fixed spot); scrolling inside the picker does not.
+document.addEventListener('scroll', e => { cancelPress(); hideRxTip(); if (!e.target.closest?.('.rxpop')) hideRxPop(); }, true);
 window.addEventListener('popstate', hideRxPop);
 // Android opens a context menu on a long press: show the names instead.
 document.addEventListener('contextmenu', e => {
