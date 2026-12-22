@@ -1475,7 +1475,7 @@ function applyRoute(hash) {
     else if (s === 'admin') ui.sheet = { type: 'admin' };
   }
 }
-const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, adminMatch: ui.adminMatch || null });
+const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, adminMatch: ui.adminMatch || null, kread: kread && { key: S.recaps[kread.day].key, what: kread.what } });
 const navUrl = h => location.pathname + location.search + h;
 /** A new history entry for what `ui` shows now. */
 function navPush() { const st = navState(); st.d = (history.state?.d || 0) + 1; history.pushState(st, '', navUrl(st.h)); }
@@ -1488,7 +1488,7 @@ function applyState(st) {
 /** Restores the view of the current history entry, or reads it from the address when the entry is not ours. */
 function syncFromHistory() {
   const st = history.state;
-  if (st && st.h === location.hash) applyState(st);
+  if (st && st.h === location.hash) { applyState(st); if (st.kread) showKurier(st.kread.key, st.kread.what); }
   else { applyRoute(location.hash); navReplace(); }
 }
 /** Step back to the previous view: through history when there is an entry of the app behind this one, else in place. */
@@ -1503,6 +1503,10 @@ function openSheet(sheet) { ui.sheet = sheet; ui.adminMatch = null; navPush(); }
 function closeSheet() { if (!ui.sheet) return; navBack(() => { ui.sheet = null; ui.player = null; ui.adminMatch = null; }); }
 function onNav() {
   if (!S || !navReady) return;
+  // back from a picture on the whole screen: the view below it stays exactly as it was (no redraw, no scrolling)
+  const below = kread && history.state?.h === location.hash && history.state.d === kread.d - 1;
+  kread = null; renderKread();
+  if (below) return closeShare();
   syncFromHistory();
   ui.editProfile = false; ui.reactFor = null; ui.emoFor = null; closeShare();
   if (S.me && ui.tab === 'chat' && !ui.sheet) { chatStick = true; markChatSeen(); }
@@ -1674,18 +1678,24 @@ function dayAttached() {
   const date = dayDate(a.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return `<div class="katt">${dayThumb(i, a.what)}<div class="grow"><b>${DAY_CHAT[a.what].name}${a.what === 'news' ? ` · nr ${i + 1}` : ''}</b><span class="small muted">${date}</span></div><button type="button" class="katt-x" data-act="kurier-detach" aria-label="Nie wysyłaj">✕</button></div>`;
 }
-/** A day's picture on the whole screen, to read, save or send on. */
+/** A day's picture on the whole screen, to read, save or send on; an entry of its own in the history, so back closes it. */
 function openKurier(key, what = 'news') {
+  if (dayIdx(key) < 0) return toast('Nie ma takiego dnia', true);
+  kread = { day: dayIdx(key), what }; navPush();
+  showKurier(key, what);
+}
+/** Shows the picture of the current history entry. */
+function showKurier(key, what) {
   const i = dayIdx(key);
-  if (i < 0) return toast('Nie ma takiego dnia', true);
-  kread = { day: i, what, url: null }; renderKread();
+  if (i < 0) return;
+  kread = { day: i, what, url: null, d: history.state?.d || 0 }; renderKread();
   dayCanvas(i, what, 3).then(cv => { if (kread && kread.day === i && kread.what === what) { kread.url = cv.toDataURL('image/jpeg', .92); renderKread(); } }).catch(() => {});
 }
 /** The picture on the whole screen; sharing it is one button away. */
-let kread = null;   // { day, what, url }
+let kread = null;   // { day, what, url, d: its place in the history, closing }
 function renderKread() {
   const el = $('#kread');
-  if (!kread) { el.innerHTML = ''; return; }
+  if (!kread || kread.closing) { el.innerHTML = ''; return; }
   const k = dayThumbOf(kread.day, kread.what), src = kread.url || (typeof k.thumb === 'string' ? k.thumb : '');
   const a = { what: kread.what, key: S.recaps[kread.day].key }, alt = kread.what === 'news' ? kurierOf(kread.day).story.head : dayChatLabel(a);
   const [kw, kh] = dayDims(dayModel(kread.day), kread.what);
@@ -6292,10 +6302,17 @@ const actions = {
   },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
-  'share-chat': () => { if (!share) return; kread = null; renderKread(); ui.dayAtt = { what: share.what, key: S.recaps[share.day].key }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare(); actions.chat(); pinChat(); },
+  'share-chat': () => { if (!share) return;
+    const over = !!kread; kread = null; renderKread();
+    ui.dayAtt = { what: share.what, key: S.recaps[share.day].key }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare();
+    // the picture's history entry goes away: back to the chat below it, or it becomes the chat
+    if (over && ui.tab === 'chat' && !ui.sheet && !ui.player) history.back();
+    else if (over) { ui.tab = 'chat'; ui.sheet = ui.player = ui.adminMatch = null; navReplace(); }
+    actions.chat(); pinChat();
+  },
   'kurier-detach': () => { ui.dayAtt = null; render(); },
   'kurier-open': id => { const [what, key] = id.includes('|') ? id.split('|') : ['news', id]; openKurier(key, what); },
-  'kurier-close': () => { kread = null; renderKread(); },
+  'kurier-close': () => { if (!kread || kread.closing) return; kread.closing = true; renderKread(); history.back(); },
   'kurier-share': () => { if (!kread) return; share = { kind: 'day', uid: S.me.id, day: kread.day, what: kread.what, fmt: 'story', url: null, file: null, only: true }; renderShare(); buildShare(); },
   'chat-write': () => { ui.chatFilter = ui.chatFilter === 'match' ? 'all' : ui.chatFilter; actions.chat(); document.querySelector('[data-input="comment"][data-id="0"]')?.focus(); },
   mday: id => goDay(id),
