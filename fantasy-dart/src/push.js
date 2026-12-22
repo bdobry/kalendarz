@@ -381,6 +381,8 @@ const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca'
 /** A chat message as a notification: a shared picture of a match day (a link to its day) reads as its title, not as an address. */
 const DAY_PIC = { kurier: '📰 Kurier Dartowy', punkty: '🏆 Punkty dnia', wyroznienia: '🏅 Wyróżnienia dnia' };
 export const chatBody = text => {
+  const tape = text.match(/https?:\/\/\S*#czat\/tasma-\d+/);
+  if (tape) { const rest = text.replace(tape[0], '').trim(); return `📈 Przebieg meczu${rest ? ` · ${rest}` : ''}`.slice(0, 140); }
   const m = text.match(/https?:\/\/\S*#czat\/(kurier|punkty|wyroznienia)-(\d{4})-(\d\d)-(\d\d)/);
   if (!m) return text.slice(0, 140);
   const rest = text.replace(m[0], '').trim();

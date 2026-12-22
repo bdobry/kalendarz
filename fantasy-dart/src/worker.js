@@ -8,6 +8,7 @@ import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, adminMessa
 import { AVATARS, REACTIONS, MAX_COMMENT, COMMENT_SQL, LIVE_SQL, readsOf, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial, cleanWrapText } from './league.js';
 import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
 import { signalCron, probe } from './signal.js';
+import { cleanTape } from './tape.js';
 
 const MAX_USERS = 60;
 const SIGNAL_CRON = '* * * * *';
@@ -74,6 +75,12 @@ async function handle(req, env, ctx) {
     if (live.me) ctx.waitUntil(touch(env, bearer(req), now).run());
     const snap = await getSnapshot(env, now, live.rev, ctx);
     return new Response(renderState(snap, live.me, live, now), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
+  }
+
+  // How one match went, leg by leg (null when nobody has read it): GET /api/tape?m=<match id>
+  if (route === 'GET /api/tape') {
+    const row = await env.DB.prepare('SELECT legs FROM tapes WHERE match_id = ?').bind(Number(url.searchParams.get('m')) || 0).first();
+    return json({ legs: row && row.legs !== '[]' ? JSON.parse(row.legs) : null });
   }
 
   // Which deploy of the Worker answers (wrangler.toml [version_metadata]): shown at the bottom of the start screen.
@@ -267,13 +274,32 @@ async function handle(req, env, ctx) {
       // Saving a result again: the owners hear about it only when the score or the points changed (as a correction).
       const pts = x => [playerPoints(x, 1).total, playerPoints(x, 2).total].join('/');
       const again = m.done ? (m.s1 === saved.s1 && m.s2 === saved.s2 && pts(m) === pts(saved) ? 'same' : 'fix') : null;
+      if (again === 'fix') await env.DB.prepare('DELETE FROM tapes WHERE match_id = ?').bind(m.id).run();   // it was checked against the old numbers
       ctx.waitUntil(pushResult(env, after, saved, again));
       return json({ ok: true, match: m.id, winner: saved.winner, points: { [m.p1]: playerPoints(saved, 1), [m.p2]: playerPoints(saved, 2) }, complete: statsComplete(st1) && statsComplete(st2) });
     }
 
     if (route === 'POST /api/admin/result/delete') {
-      await env.DB.batch([env.DB.prepare('DELETE FROM results WHERE match_id = ?').bind(body.id), bumpRev(env)]);
+      await env.DB.batch([env.DB.prepare('DELETE FROM results WHERE match_id = ?').bind(body.id), env.DB.prepare('DELETE FROM tapes WHERE match_id = ?').bind(body.id), bumpRev(env)]);
       return json({ ok: true });
+    }
+
+    // The tapes (src/tape.js). GET: the finished matches still without one, newest first. POST: { id, left, sets } or { id, none: true }.
+    if (route === 'GET /api/admin/tape') {
+      const league = await loadLeague(env);
+      const { results } = await env.DB.prepare('SELECT match_id FROM tapes').all();
+      const has = new Set(results.map(r => r.match_id));
+      const missing = league.matches.filter(m => m.done && !has.has(m.id)).sort((a, b) => b.id - a.id);
+      return json({ missing: missing.map(m => ({ id: m.id, p1: m.p1, p2: m.p2, n1: playersById[m.p1].name, n2: playersById[m.p2].name, s1: m.s1, s2: m.s2 })) });
+    }
+    if (route === 'POST /api/admin/tape') {
+      const m = (await loadLeague(env)).matches.find(x => x.id === body.id);
+      if (!m) return fail('Nie ma meczu o takim id.');
+      const { legs, error } = body.none === true ? { legs: [] } : cleanTape(body, m);
+      if (error) return fail(error);
+      await env.DB.prepare('INSERT INTO tapes (match_id, legs, saved_at) VALUES (?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET legs = excluded.legs, saved_at = excluded.saved_at')
+        .bind(m.id, JSON.stringify(legs), new Date(now).toISOString()).run();
+      return json({ ok: true, legs: legs.length });
     }
 
     if (route === 'POST /api/admin/settings') {

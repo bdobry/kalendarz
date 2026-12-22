@@ -638,6 +638,17 @@
   .story-end { position: absolute; left: 6.6%; right: 6.6%; bottom: 8%; z-index: 4; display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
   .story-end .btn { background: #fff; color: #0b0d10; }
   .story-end .btn.ghost { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #fff; }
+  .tape, .kc-tape { --tp-a: #3987e5; --tp-b: #d95926; }
+  .tp-open { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; text-align: left; background: var(--surface2); border-top: 1px solid var(--line); } .tp-open .small { display: block; }
+  .tp-mini { display: block; width: 100%; height: 54px; } .tp-mini svg { display: block; width: 100%; height: 100%; }
+  .tape svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 8px auto 0; overflow: visible; }
+  .tape svg text { fill: var(--muted); font-size: 12px; } .tape svg .tp-nm, .tape svg .tp-v { fill: var(--text); font-weight: 600; } .tape svg .tp-no { fill: #111; font-weight: 800; }
+  .tp-line { touch-action: pan-y; cursor: crosshair; }
+  .tp-say { min-height: 42px; margin: 10px 0 4px; line-height: 1.45; }
+  .tp-m { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; width: 100%; padding: 10px 0; text-align: left; align-items: start; border-top: 1px solid var(--line); }
+  .tp-m i { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #111; font: 800 13px/24px system-ui, sans-serif; text-align: center; } .tp-m span span { display: block; line-height: 1.4; } .tp-m em { font-style: normal; font-weight: 700; }
+  .tp-t th { white-space: nowrap; text-align: left; padding-right: 12px; } .tp-t td:nth-child(2) { width: 100%; font-size: 13px; line-height: 1.4; } .tp-t td:last-child { white-space: nowrap; text-align: right; }
+  .tp-who { padding: 10px 0 0; background: none; }
   #case-slot { position: absolute; inset: 0; }
   .case { position: absolute; inset: 0; background: #07080b; }
   .case canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; } .case canvas:active { cursor: grabbing; }
@@ -1482,6 +1493,7 @@ function routeHash() {
     else if (sh.type === 'admin') { seg.push('admin'); if (ui.adminMatch) seg.push('mecz-' + ui.adminMatch); }
     else if (sh.type === 'battle') seg.push('bitwa-' + sh.id);
     else if (sh.type === 'case') seg.push('gablota-' + sh.id);
+    else if (sh.type === 'tape') seg.push('tasma-' + sh.id);
     else seg.push({ settings: 'ustawienia', rules: 'zasady', wrap: 'podsumowanie', half: 'polmetek', all: 'zawodnicy', champ: 'mistrz' }[sh.type]);
   }
   if (ui.player) seg.push('zawodnik-' + ui.player.pid);
@@ -1519,6 +1531,7 @@ function applyRoute(hash) {
     else if (s === 'podsumowanie' && S.wrap?.me) ui.sheet = { type: 'wrap', slide: 0 };
     else if (s === 'polmetek' && userById(S.me.id)?.hasSquad && (halfOpen() || adminKey)) ui.sheet = { type: 'half', slide: 0 };
     else if (/^bitwa-\d+$/.test(s) && battleOf(S.matches.find(m => m.id === num(s)))) ui.sheet = { type: 'battle', id: num(s), slide: 0 };
+    else if (/^tasma-\d+$/.test(s) && S.matches.some(m => m.id === num(s) && m.done)) ui.sheet = { type: 'tape', id: num(s) };
     else if (/^gablota-\d+$/.test(s) && userById(num(s))) ui.sheet = { type: 'case', id: num(s) };
     else if (s === 'ustawienia') ui.sheet = { type: 'settings' };
     else if (s === 'zasady') ui.sheet = { type: 'rules' };
@@ -1734,7 +1747,7 @@ function richText(t, links) {
   for (const m of t.matchAll(URL_RE)) {
     out += emoText(t.slice(last, m.index));
     const a = dayChatOf(m[0]);
-    if (a && dayIdx(a.key) >= 0) { if (!ks.some(x => x.what === a.what && x.key === a.key)) ks.push(a); last = m.index + m[0].length; continue; }   // only the card stands for it
+    if (a && dayChatHas(a)) { if (!ks.some(x => x.what === a.what && x.key === a.key)) ks.push(a); last = m.index + m[0].length; continue; }   // only the card stands for it
     out += `<a class="cmt-link" href="${esc(m[0])}" target="_blank" rel="noopener noreferrer">${esc(m[0])}</a>`;
     last = m.index + m[0].length;
     const id = ytId(m[0]);
@@ -1747,12 +1760,15 @@ function richText(t, links) {
 // ---------- A match day's pictures in the chat (Kurier Dartowy, points, awards) ----------
 // A message carries only a link to the day's picture (…/fantasy-dart/#czat/kurier-2026-12-17, punkty-…, wyroznienia-…),
 // put before what one wrote. Every phone draws the picture itself from the league state it already has: nothing but the link is stored or sent.
-const DAY_CHAT = { news: { slug: 'kurier', name: 'Kurier Dartowy', ico: '📰' }, pts: { slug: 'punkty', name: 'Punkty dnia', ico: '🏆' }, aw: { slug: 'wyroznienia', name: 'Wyróżnienia dnia', ico: '🏅' } };
-const DAY_CHAT_RE = /\/fantasy-dart\/#czat\/(kurier|punkty|wyroznienia)-(\d{4}-\d\d-\d\d)$/;
+const DAY_CHAT = { news: { slug: 'kurier', name: 'Kurier Dartowy', ico: '📰' }, pts: { slug: 'punkty', name: 'Punkty dnia', ico: '🏆' }, aw: { slug: 'wyroznienia', name: 'Wyróżnienia dnia', ico: '🏅' },
+  tape: { slug: 'tasma', name: 'Przebieg meczu', ico: '📈' } };   // of a match: its key is the match's id
+const DAY_CHAT_RE = /\/fantasy-dart\/#czat\/(?:(kurier|punkty|wyroznienia)-(\d{4}-\d\d-\d\d)|(tasma)-(\d+))$/;
 const dayChatUrl = a => `${location.origin}${location.pathname}#czat/${DAY_CHAT[a.what].slug}-${a.key}`;
-const dayChatOf = u => { const m = u.match(DAY_CHAT_RE); return m ? { what: Object.keys(DAY_CHAT).find(w => DAY_CHAT[w].slug === m[1]), key: m[2] } : null; };
+const dayChatOf = u => { const m = u.match(DAY_CHAT_RE); return m ? { what: Object.keys(DAY_CHAT).find(w => DAY_CHAT[w].slug === (m[1] || m[3])), key: m[2] || m[4] } : null; };
+/** Is what the link names still there (the day, the finished match)? */
+const dayChatHas = a => (a.what === 'tape' ? S.matches.some(m => m.id === Number(a.key) && m.done) : dayIdx(a.key) >= 0);
 const kurierDate = key => { const d = dayDate(key); return `${d.getUTCDate()}.${d.getUTCMonth() + 1}`; };
-const dayChatLabel = a => `${DAY_CHAT[a.what].ico} ${DAY_CHAT[a.what].name} · ${kurierDate(a.key)}`;
+const dayChatLabel = a => a.what === 'tape' ? `📈 Przebieg meczu${dayChatHas(a) ? ` · ${tapeName(S.matches.find(m => m.id === Number(a.key)))}` : ''}` : `${DAY_CHAT[a.what].ico} ${DAY_CHAT[a.what].name} · ${kurierDate(a.key)}`;
 const dayIdx = key => S.recaps.findIndex(r => r.key === key);
 const dayThumbs = new Map();   // "what:day key" -> { at, thumb: data URL | promise, story }, until the day's results change
 function dayThumbOf(i, what) {
@@ -1776,6 +1792,7 @@ function kurierCard(key) {
 }
 /** The card of a day's picture in a message: the Kurier as a tabloid, the points and the awards with their first three. */
 function dayCard(a) {
+  if (a.what === 'tape') return tapeCard(a.key);
   if (a.what === 'news') return kurierCard(a.key);
   const i = dayIdx(a.key), who = s => (s.id === S.me.id ? 'Ty' : esc(s.name));
   const lines = a.what === 'pts'
@@ -1786,10 +1803,11 @@ function dayCard(a) {
 }
 /** The day's picture waiting above the chat field, to go out with the next message. */
 function dayAttached() {
-  const a = ui.dayAtt, i = dayIdx(a.key);
+  const a = ui.dayAtt, i = dayIdx(a.key), x = '<button type="button" class="katt-x" data-act="kurier-detach" aria-label="Nie wysyłaj">✕</button>';
+  if (a.what === 'tape') { const m = dayChatHas(a) && S.matches.find(y => y.id === Number(a.key)); return m ? `<div class="katt"><span style="font-size:22px">📈</span><div class="grow"><b>Przebieg meczu</b><span class="small muted">${esc(tapeName(m))} ${m.s1}:${m.s2}</span></div>${x}</div>` : ''; }
   if (i < 0) return '';
   const date = dayDate(a.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  return `<div class="katt">${dayThumb(i, a.what)}<div class="grow"><b>${DAY_CHAT[a.what].name}${a.what === 'news' ? ` · nr ${i + 1}` : ''}</b><span class="small muted">${date}</span></div><button type="button" class="katt-x" data-act="kurier-detach" aria-label="Nie wysyłaj">✕</button></div>`;
+  return `<div class="katt">${dayThumb(i, a.what)}<div class="grow"><b>${DAY_CHAT[a.what].name}${a.what === 'news' ? ` · nr ${i + 1}` : ''}</b><span class="small muted">${date}</span></div>${x}</div>`;
 }
 /** A day's picture on the whole screen, to read, save or send on; an entry of its own in the history, so back closes it. */
 function openKurier(key, what = 'news') {
@@ -4853,8 +4871,86 @@ function matchDetail(m) {
     const pts = m.pts[side];
     return `<div><button class="small link" style="font-weight:600;margin-bottom:4px;text-decoration:none" data-act="player" data-id="${m[side]}">${esc(P(m[side]).name)} ›</button><table>${pts.items.map(i => `<tr><td>${esc(i.label)}</td><td class="num ${cls(i.pts)}">${signed(i.pts)}</td></tr>`).join('')}<tr><th>Razem</th><th class="num">${signed(pts.total)}</th></tr></table></div>`;
   };
-  return `<div class="pad" style="background:var(--surface2)"><div class="grid2">${col('p1')}${col('p2')}</div><div style="text-align:right;margin-top:8px"><button class="more-link small muted" data-act="rules">Jak liczymy punkty ›</button></div></div>`;
+  return `<div class="pad" style="background:var(--surface2)"><div class="grid2">${col('p1')}${col('p2')}</div><div style="text-align:right;margin-top:8px"><button class="more-link small muted" data-act="rules">Jak liczymy punkty ›</button></div></div>${tapeRow(m)}`;
 }
+
+// ---------- how a match went (tape.js, from GET /api/tape): the chance after every visit and the points set by set ----------
+let tapeLib = null;
+const tapes = {};   // match id → { legs, line, marks } once read, { at } = nobody has read it yet (asked again after a while)
+async function tapeLoad(id) {
+  const had = tapes[id];
+  if (had && (had.line || had.busy || Date.now() - had.at < 3 * 60e3)) return;
+  tapes[id] = { busy: true, at: Date.now() };
+  try {
+    const [lib, { legs }] = await Promise.all([tapeLib || import('/fantasy-dart/tape.js?v=' + encodeURIComponent(PAGE_REV)), api('/api/tape?m=' + id)]);
+    tapeLib = lib;
+    const m = S.matches.find(x => x.id === id), line = legs && lib.chances(legs, (S.rounds[m.round].bestOf + 1) / 2, m.round > 1);
+    tapes[id] = line ? { legs, line, marks: lib.moments(line), key: `${m.s1}:${m.s2}` } : { at: Date.now() };
+    if (line && (ui.openMatch === id || ui.sheet?.type === 'tape')) render();
+    if (line) document.querySelectorAll(`.kc[data-tape="${id}"]`).forEach(el => { el.outerHTML = tapeCard(id); });
+  } catch { tapes[id] = { at: Date.now() }; }
+  if (!tapes[id].line && ui.sheet?.type === 'tape' && ui.sheet.id === id) render();
+}
+/** What happened at one point of the line, in words. */
+function tapeSay(m, line, i) {
+  const x = line[i], n = [shortName(m.p1), shortName(m.p2)], f = x.p >= .5 ? 0 : 1, c = Math.round((f ? 1 - x.p : x.p) * 100);
+  const what = x.end ? `${n[x.w]} zamyka ${x.co}, w legach ${x.legs.join(':')}` : x.start ? `Nowy leg, w legach ${x.legs.join(':')}` : `${n[x.side]} rzuca ${x.sc}, zostało ${x.left.join(' i ')}`;
+  return `<b>${esc(n[f])} ${c}%</b> <span class="muted">· set ${x.set}<br>${esc(what)}</span>`;
+}
+/** The tape of a match when it is here; otherwise null, and it is being fetched. */
+function tapeOf(m) {
+  if (tapes[m.id]?.line && tapes[m.id].key !== `${m.s1}:${m.s2}`) delete tapes[m.id];
+  if (tapes[m.id]?.line) return tapes[m.id];
+  tapeLoad(m.id); return null;
+}
+const tapeName = m => `${shortName(m.p1)} – ${shortName(m.p2)}`;
+const tapeRow = m => (tapeOf(m) ? `<button class="tp-open" data-act="tape" data-id="${m.id}"><span class="grow"><b>Przebieg meczu</b><span class="small muted">szansa na wygraną i skąd te punkty</span></span><span style="font-size:18px">›</span></button>` : '');
+/** The card of a match's tape in a chat message (the link …/#czat/tasma-<match id>). */
+function tapeCard(id) {
+  const m = S.matches.find(x => x.id === Number(id)), T = tapeOf(m);
+  return `<button type="button" class="kc kc-app kc-tape" data-tape="${m.id}" data-act="tape" data-id="${m.id}" aria-label="Przebieg meczu ${esc(tapeName(m))}"><span class="kc-txt"><span class="kc-mast">Przebieg meczu</span><span class="kc-row"><span class="ellipsis">${esc(tapeName(m))}</span><b>${m.s1}:${m.s2}</b></span><span class="tp-mini">${T ? tapeLib.miniSvg(T.line) : ''}</span><span class="kc-more">Zobacz ›</span></span></button>`;
+}
+function tapeSheet(sh) {
+  const m = S.matches.find(x => x.id === sh.id);
+  if (!m?.done) return sheetWrap('Przebieg meczu', '<p class="pad muted">Ten mecz jeszcze się nie skończył.</p>');
+  const T = tapeOf(m), title = `${esc(tapeName(m))} <span class="num">${m.s1}:${m.s2}</span>`;
+  return sheetWrap(title, T ? tapeView(m, T) : `<p class="pad muted">${tapes[m.id]?.busy ? 'Wczytuję przebieg meczu…' : 'Nie ma przebiegu tego meczu.'}</p>`, '', T ? `<button class="btn sm" data-act="tape-chat" data-id="${m.id}">Na czat</button>` : '');
+}
+function tapeView(m, T) {
+  const { line, marks, legs } = T, n = [shortName(m.p1), shortName(m.p2)], st = ui.tape?.m === m.id ? ui.tape : {};
+  const mine = ['p1', 'p2'].findIndex(s => m.owners?.[s]?.some(o => o.id === S.me?.id)), side = st.side ?? (mine >= 0 ? mine : m.s1 > m.s2 ? 0 : 1), k = side ? 'p2' : 'p1';
+  const moment = ({ i, d }, j) => {
+    const x = line[i];
+    return `<button class="tp-m" data-act="tape-at" data-id="${m.id}|${i}"><i>${j + 1}</i><span><b>${esc(n[x.w])} zamyka ${x.co}</b><span class="small muted">${x.set}. set, w legach ${x.before.join(':')}. ${esc(n[1 - x.w])}: zostało ${x.opp}.${x.broke ? ' Przełamanie.' : ''}${x.sets ? ` W setach ${x.sets.join(':')}.` : ''}</span></span><em>+${Math.round(d * 100)} pp.</em></button>`;
+  };
+  const steps = m.partial ? null : tapeLib.pointSteps(legs, side, m.pts[k], S.points, signed), total = m.pts[k].total;
+  const who = (m.owners?.[k] || []).map(o => `<span><i class="own ${o.role || ''}">${av(userById(o.id)?.avatar)}</i>${o.id === S.me?.id ? 'Ty' : esc(userById(o.id)?.name || '?')} <b class="num ${cls(total)}">${signed(total * roleMult(o.role)) || '0'}</b>${o.role ? ` <span class="muted">×${o.role === 'c' ? '2' : '1,5'}</span>` : ''}</span>`).join('');
+  return `<div class="tape" data-m="${m.id}"><div class="tiny">Szansa na wygraną po każdej wizycie</div>${tapeLib.chanceSvg(line, n.map(esc), marks, esc(`Szansa na wygraną: ${n[0]} od ${Math.round(line[0].p * 100)}%, najwięcej ${Math.round(Math.max(...line.map(x => x.p)) * 100)}%, na końcu ${line[line.length - 1].p * 100}%`), st.at)}
+    <div class="tp-say small" aria-live="polite">${st.at != null ? tapeSay(m, line, st.at) : '<span class="muted">Przesuń palcem po wykresie albo dotknij momentu poniżej. To prosty model, w którym obaj gracze są równi.</span>'}</div>
+    ${marks.map(moment).join('')}
+    ${steps ? `<div class="tiny" style="margin:18px 0 8px">Skąd te punkty</div><div class="seg">${n.map((x, i) => `<button data-act="tape-side" data-id="${m.id}|${i}" aria-pressed="${i === side}">${esc(x)}</button>`).join('')}</div>
+    <div style="margin-top:12px">${tapeLib.stepsSvg(steps, total, signed)}</div>
+    <table class="tp-t">${steps.map(s => `<tr><th>${s.set ? 'Set ' + s.set : 'Mecz'}</th><td class="muted">${esc(s.text)}</td><td class="num ${cls(s.d)}">${signed(s.d) || '0'}</td></tr>`).join('')}</table>
+    ${who ? `<div class="pl-who tp-who">${who}</div>` : ''}` : ''}</div>`;
+}
+function tapePoint(box, i) {
+  const id = Number(box.dataset.m), T = tapes[id], m = S.matches.find(x => x.id === id);
+  if (!T?.line) return;
+  i = Math.max(0, Math.min(T.line.length - 1, i));
+  ui.tape = { ...(ui.tape?.m === id ? ui.tape : {}), m: id, at: i };
+  box.querySelector('.tp-cur').setAttribute('d', tapeLib.curPath(T.line, i));
+  box.querySelector('.tp-say').innerHTML = tapeSay(m, T.line, i);
+}
+for (const type of ['pointerdown', 'pointermove']) document.addEventListener(type, e => {
+  const svg = e.target.closest?.('.tp-line'), box = svg?.closest('.tape');
+  if (!box || !tapes[box.dataset.m]?.line) return;
+  const b = svg.getBoundingClientRect();
+  tapePoint(box, Math.round(((e.clientX - b.left) / b.width) * (tapes[box.dataset.m].line.length - 1)));
+});
+document.addEventListener('keydown', e => {
+  const box = e.target.closest?.('.tp-line')?.closest('.tape'), d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (box && d) { e.preventDefault(); tapePoint(box, (ui.tape?.m === Number(box.dataset.m) && ui.tape.at != null ? ui.tape.at : 0) + d); }
+});
 
 /** Profile, code, notifications, rules, admin and credits: the settings behind the gear on my card. */
 function moreContent() {
@@ -6862,6 +6958,7 @@ function renderSheet() {
   if (sh.type === 'wrap') return wrapSheet(sh);
   if (sh.type === 'half') return halfSheet(sh);
   if (sh.type === 'case') return userById(sh.id) ? '<div class="story"><div id="case-slot"></div></div>' : '';
+  if (sh.type === 'tape') return tapeSheet(sh);
   if (sh.type === 'battle') return battleSheet(sh);
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
@@ -6929,6 +7026,11 @@ const actions = {
     ui.round = Number(id); ui.openMatch = null; ui.dayAnim = ui.round > prev ? 'l' : ui.round < prev ? 'r' : null;
     navReplace(); render(); glidePills(was, null);
   },
+  tape: id => { openSheet({ type: 'tape', id: Number(id) }); render(); },
+  // like a day's picture: it waits above the chat field and goes out with the next message
+  'tape-chat': id => { ui.dayAtt = { what: 'tape', key: id }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; actions.chat(); pinChat(); },
+  'tape-at': ref => { const [id, i] = ref.split('|').map(Number), box = document.querySelector(`.tape[data-m="${id}"]`); if (box) tapePoint(box, i); },
+  'tape-side': ref => { const [m, side] = ref.split('|').map(Number); ui.tape = { ...(ui.tape?.m === m ? ui.tape : {}), m, side }; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'share-chat': () => { if (!share) return;
@@ -7114,7 +7216,7 @@ function focusComment(mid) {
 const forms = {
   // The message shows at once and the field stays ready for the next one; deliver() sends it.
   comment: f => {
-    const mid = Number(f.match.value), att = mid === 0 && ui.dayAtt && dayIdx(ui.dayAtt.key) >= 0 ? ui.dayAtt : null;
+    const mid = Number(f.match.value), att = mid === 0 && ui.dayAtt && dayChatHas(ui.dayAtt) ? ui.dayAtt : null;
     const text = (att ? `${dayChatUrl(att)} ${f.text.value.trim()}` : f.text.value).trim();
     if (!text) return toast('Napisz coś najpierw', true);
     const re = replyOf(mid), last = thread(mid).pop();

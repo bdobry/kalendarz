@@ -96,3 +96,9 @@ CREATE TABLE IF NOT EXISTS snapshot (
   body TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+-- How a match went, leg by leg (src/tape.js). "[]" = looked for, not to be had. Never used for points.
+CREATE TABLE IF NOT EXISTS tapes (
+  match_id INTEGER PRIMARY KEY,
+  legs TEXT NOT NULL,
+  saved_at TEXT NOT NULL
+);

@@ -9,6 +9,7 @@ import { pushLeaderCard, pushResult } from './src/push.js';
 import { dropL1, storeCards, refreshSnapshot } from './src/snapshot.js';
 import { loadLeague, timelineOf, MAX_AGE } from './src/league.js';
 import { FakeD1 } from './test/d1.js';
+import { SETS, STATS } from './test/tape-sample.js';
 import { tournament } from './test/fixture.js';
 
 const H = 3600e3;
@@ -251,6 +252,28 @@ describe('results and corrections', () => {
     expect(all.data.users.find(u => u.id === 1).wrap.text).toEqual(text);
     await post({ user: 1, delete: true });
     expect((await state('tok1')).wrap.me.text).toBeUndefined();
+  });
+
+  it('the tape of a match: missing, refused, stored, and dropped with a corrected result', async () => {
+    at('2026-12-21T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const m = (await state()).matches.find(x => x.done && x.round === 1);
+    const sum = { [m.p1]: 2, [m.p2]: 3 }, stats = { [m.p1]: STATS.p1, [m.p2]: STATS.p2 };
+    const tape = body => call('/api/admin/tape', { admin: true, body }), get = async () => (await call(`/api/tape?m=${m.id}`)).data.legs;
+    const missing = async () => (await call('/api/admin/tape', { admin: true })).data.missing.some(x => x.id === m.id);
+    await call('/api/admin/result', { admin: true, body: { id: m.id, sets: sum, stats } });
+    expect((await call('/api/admin/tape')).status).toBe(401);
+    expect(await missing()).toBe(true);
+    expect(await get()).toBe(null);
+    expect((await tape({ id: m.id, left: m.p2, sets: SETS })).status).toBe(400);
+    expect((await tape({ id: m.id, left: m.p1, sets: SETS })).data).toEqual({ ok: true, legs: 22 });
+    expect(await missing()).toBe(false);
+    expect((await get()).length).toBe(22);
+    await call('/api/admin/result', { admin: true, body: { id: m.id, sets: sum, stats: { ...stats, [m.p1]: { ...STATS.p1, t180: 4 } } } });
+    expect(await get()).toBe(null);
+    expect((await tape({ id: m.id, none: true })).data.ok).toBe(true);
+    expect(await missing()).toBe(false);
+    expect(await get()).toBe(null);
   });
 
   it('GET /api/admin/comments gives the night editor what was written between two moments', async () => {

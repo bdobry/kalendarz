@@ -65,6 +65,7 @@ curl -X POST …/api/admin/cards -H 'x-admin-key: …' -H 'content-type: applica
 
 Zmiany schematu na istniejącej bazie: pliki w `migrations/` (każdy raz, przed wdrożeniem kodu, który go potrzebuje):
 `npx wrangler d1 execute fantasy-dart --remote --file=migrations/001-snapshot.sql`.
+`migrations/002-tapes.sql` dodaje przebieg meczów (`src/tape.js`): zapisuje go zadanie w chmurze przez `POST /api/admin/tape`.
 
 Testy: `npx vitest run fantasy-dart` (z katalogu repo). `league.test.js` sprawdza na symulowanym turnieju, że snapshot
 daje dokładnie to samo co liczenie od zera — dla każdego widza i w każdej chwili, w której jest używany. Nowa funkcja
