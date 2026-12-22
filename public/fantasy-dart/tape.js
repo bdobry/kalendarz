@@ -2,37 +2,57 @@
 // fantasy points came from, set by set. Pure functions giving numbers and SVG text; index.html loads it when a finished
 // match is opened. Side 0 = p1, 1 = p2.
 //
-// The chance is a simple model with two equal players: whoever starts a leg wins it 6 times in 10, and during a leg what
-// is left to both decides. In the deciding set two clear legs are needed (up to 5:5) from the 2nd round on.
-const HOLD = .6;
-const visitsLeft = r => (r <= 40 ? 1.55 : 1.55 + (r - 40) / 105);
-function legChance(a, b, next) {
-  const d = visitsLeft(b) - visitsLeft(a) + (next === 0 ? .5 : -.5), k = .81 + .95 * (1 - Math.min(a, b) / 501);
-  return 1 / (1 + Math.exp(-k * d));
+// The chance is a simple model, fitted on the first 79 tapes of this championship (1225 legs). During a leg the
+// darter who is nearer and throws next is ahead, a little more so on a double. The players differ by two things known at
+// that moment: the seeding, and how they have scored in this match so far, pulled hard towards the average.
+const START = .53, NEAR = .68, ON_DOUBLE = .28, SEED = .086, FORM = .065, AVG = 97.5, SHRINK = 60;
+const chance = x => 1 / (1 + Math.exp(-x));
+/** Log-odds that the darter to throw wins the leg against an equal one: x left to him, o left to the other. */
+function edge(x, o) {
+  const a = Math.max(x, 40), b = Math.max(o, 40);   // from 40 down every score is one double away
+  return (2 * START + NEAR * (1 - Math.min(a, b) / 501)) * ((b - a) / 105 + .5) + (x <= 40 ? ON_DOUBLE : 0);
+}
+/** Chances of side 0 in a race to n from every score a:b with s to start (read with `at`); one[s] = its chance in one
+ *  leg or set, last[s] = in the deciding one. `clear`: the deciding set, over with two clear legs from 3 up, or at 6. */
+const at = (n, a, b, s) => (a * (n + 1) + b) * 2 + s;
+function race(n, one, last, clear) {
+  const g = new Float64Array(at(n, n, n, 1) + 1);
+  for (let a = n; a >= 0; a--) for (let b = n; b >= 0; b--) for (let s = 0; s < 2; s++) {
+    if (a === n || b === n || (clear && Math.max(a, b) >= 3 && Math.abs(a - b) >= 2)) { g[at(n, a, b, s)] = a > b ? 1 : 0; continue; }
+    const q = (a === n - 1 && b === n - 1 ? last : one)[s];
+    g[at(n, a, b, s)] = q * g[at(n, a + 1, b, 1 - s)] + (1 - q) * g[at(n, a, b + 1, 1 - s)];
+  }
+  return g;
 }
 
-/** legs of the tape, `need` = sets to win the match → the points of the line: { p: chance of p1, set, leg, … }. */
-export function chances(legs, need, clear = true) {
-  const memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
-  const setP = (a, b, s, last) => {
-    const over = Math.max(a, b) >= 3 && (!last || Math.abs(a - b) >= 2 || Math.max(a, b) >= 6);
-    if (over && a !== b) return a > b ? 1 : 0;
-    return once(`s${a}.${b}.${s}.${last}`, () => { const p = s ? 1 - HOLD : HOLD; return p * setP(a + 1, b, 1 - s, last) + (1 - p) * setP(a, b + 1, 1 - s, last); });
-  };
-  const lastSet = (A, B) => clear && A === need - 1 && B === need - 1;
-  const matchP = (A, B, s) => {
-    if (A >= need || B >= need) return A >= need ? 1 : 0;
-    return once(`m${A}.${B}.${s}`, () => { const p = setP(0, 0, s, lastSet(A, B)); return p * matchP(A + 1, B, 1 - s) + (1 - p) * matchP(A, B + 1, 1 - s); });
-  };
-  const out = [], S = [0, 0];
+/** legs of the tape, `need` = sets to win the match, `seeds` = [p1, p2], empty for the unseeded → the points of the line:
+ *  { p: chance of p1, set, leg, … }. In every round the deciding set needs two clear legs, up to 5:5. */
+export function chances(legs, need, seeds = []) {
+  const rank = i => Math.log2(seeds[i] || 64), pts = [0, 0], n = [0, 0];
+  const form = i => (pts[i] - AVG * n[i]) / (n[i] + SHRINK);   // only visits from above 170: below, a low score is often a lay-up
+  const out = [], S = [0, 0], h0 = edge(501, 501);
   let L = [0, 0], start = legs[0].first;
   legs.forEach((g, gi) => {
     if (gi && legs[gi - 1].set !== g.set) { L = [0, 0]; start = g.first; }
-    const after = w => { const q = setP(L[0] + (w === 0), L[1] + (w === 1), 1 - g.first, lastSet(...S)); return q * matchP(S[0] + 1, S[1], 1 - start) + (1 - q) * matchP(S[0], S[1] + 1, 1 - start); };
-    const win = after(0), lose = after(1), at = (a, b, next) => lose + (win - lose) * legChance(a, b, next);
+    let better, win, lose;   // p1 over p2 in log-odds of a leg; the chance of the match once this leg is won or lost
+    const weigh = () => {
+      better = SEED * (rank(1) - rank(0)) + FORM * (form(0) - form(1));
+      const h = [chance(better + h0), chance(better - h0)], set = race(3, h, h), dec = race(6, h, h, true), match = race(need, set, dec);
+      const after = w => {
+        const a = L[0] + (w === 0), b = L[1] + (w === 1), q = S[0] === need - 1 && S[1] === need - 1 ? dec[at(6, a, b, 1 - g.first)] : set[at(3, a, b, 1 - g.first)];
+        return q * match[at(need, S[0] + 1, S[1], 1 - start)] + (1 - q) * match[at(need, S[0], S[1] + 1, 1 - start)];
+      };
+      win = after(0); lose = after(1);
+    };
+    const now = (a, b, next) => lose + (win - lose) * chance(better + (next ? -edge(b, a) : edge(a, b)));
     let left = [501, 501], turn = g.first;
-    out.push({ gi, set: g.set, start: true, legs: [...L], p: at(501, 501, turn) });
-    for (const v of g.v) { const side = turn, sc = left[turn] - v[turn]; turn = 1 - turn; left = v; out.push({ gi, set: g.set, side, sc, left: v, p: at(v[0], v[1], turn) }); }
+    weigh();
+    out.push({ gi, set: g.set, start: true, legs: [...L], p: now(501, 501, turn) });
+    for (const v of g.v) {
+      const side = turn, sc = left[turn] - v[turn];
+      if (left[turn] > 170) { pts[turn] += sc; n[turn]++; weigh(); }
+      turn = 1 - turn; left = v; out.push({ gi, set: g.set, side, sc, left: v, p: now(v[0], v[1], turn) });
+    }
     const before = [...L]; L[g.w]++;
     const e = { gi, set: g.set, end: true, w: g.w, co: g.co, opp: left[1 - g.w], broke: g.w !== g.first, before, legs: [...L], p: g.w === 0 ? win : lose };
     if (!legs[gi + 1] || legs[gi + 1].set !== g.set) { S[g.w]++; e.sets = [...S]; }
@@ -43,7 +63,7 @@ export function chances(legs, need, clear = true) {
 
 /** The three finishes that moved the chance the most, in the order they happened: { i (index in the line), d }. */
 export function moments(line) {
-  return line.map((x, i) => (x.end ? { i, d: Math.abs(x.p - line[i - 1].p) } : null)).filter(x => x && x.d >= .04).sort((a, b) => b.d - a.d).slice(0, 3).sort((a, b) => a.i - b.i);
+  return line.map((x, i) => (x.end ? { i, d: Math.abs(x.p - line[i - 1].p) } : null)).filter(x => x && x.d >= .02).sort((a, b) => b.d - a.d).slice(0, 3).sort((a, b) => a.i - b.i);
 }
 
 /** Where the points of one side came from: a step per set, then what belongs to the whole match. The steps add up to pts.total. */
@@ -74,11 +94,12 @@ export function chanceSvg(line, names, marks, label, at = null) {
     ${half('tp-up', 0, mid, A)}${half('tp-dn', mid, H, B)}<text class="tp-nm" x="2" y="16">${names[0]}</text><text class="tp-nm" x="2" y="${H - 6}">${names[1]}</text>
     ${marks.map(({ i }, k) => `<g><circle cx="${X(i)}" cy="${Y(line[i].p).toFixed(1)}" r="9" fill="#fff" stroke="var(--surface2)" stroke-width="2"/><text class="tp-no" x="${X(i)}" y="${(Y(line[i].p) + 4).toFixed(1)}" text-anchor="middle">${k + 1}</text></g>`).join('')}<path class="tp-cur" d="${at == null ? '' : curPath(line, at)}" stroke="#fff"/></svg>`;
 }
-/** What kind of match it was, in a few words: from how low the winner's chance fell and how the sets went. */
+/** What kind of match it was, in a few words: from how low the winner's chance fell and how the sets went. A comeback is a
+ *  fall well below the chance before the match: an outsider who was never behind has not come back from anything. */
 export function storyOf(line) {
-  const last = line[line.length - 1], w = last.w, [a, b] = last.sets, lost = w ? a : b, low = Math.round(Math.min(...line.map(x => (w ? 1 - x.p : x.p))) * 100);
-  if (low <= 25) return `Powrót z ${Math.max(1, low)}% szans`;
+  const last = line[line.length - 1], w = last.w, [a, b] = last.sets, lost = w ? a : b, own = x => Math.round((w ? 1 - x.p : x.p) * 100), low = Math.min(...line.map(own));
   if (!lost) return 'Bez straty seta';
+  if (low <= 25 && own(line[0]) - low >= 10) return `Powrót z ${Math.max(1, low)}% szans`;
   return Math.abs(a - b) === 1 ? 'Zdecydował ostatni set' : low >= 40 ? 'Pod pełną kontrolą' : `Od ${low}% szans do wygranej`;
 }
 /** The same line, small and without words, for the card in the chat; a dot on the point `at`; `fill`: stretched to its box. */

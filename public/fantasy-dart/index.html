@@ -4895,7 +4895,7 @@ async function tapeLoad(id) {
   try {
     const [lib, { legs }] = await Promise.all([tapeLib || import('/fantasy-dart/tape.js?v=' + encodeURIComponent(PAGE_REV)), api('/api/tape?m=' + id)]);
     tapeLib = lib;
-    const m = S.matches.find(x => x.id === id), line = legs && lib.chances(legs, (S.rounds[m.round].bestOf + 1) / 2, m.round > 1);
+    const m = S.matches.find(x => x.id === id), line = legs && lib.chances(legs, (S.rounds[m.round].bestOf + 1) / 2, [P(m.p1)?.seed, P(m.p2)?.seed]);
     tapes[id] = line ? { legs, line, marks: lib.moments(line), key: `${m.s1}:${m.s2}` } : { at: Date.now() };
     if (line && (ui.openMatch === id || ui.sheet?.type === 'tape')) render();
     if (line) document.querySelectorAll(`.kc[data-tape="${id}"]`).forEach(el => { el.outerHTML = tapeCard(id); });
@@ -4958,7 +4958,7 @@ function tapeView(m, T) {
     <table class="tp-t">${steps.map(s => `<tr><th>${s.set ? 'Set ' + s.set : 'Mecz'}</th><td class="muted">${esc(s.text)}</td><td class="num ${cls(s.d)}">${signed(s.d) || '0'}</td></tr>`).join('')}</table>` : '';
   return `<div class="tape" data-m="${m.id}">${tapeHead(m)}${points}
     <div class="tiny tp-h">Szansa na wygraną po każdej wizycie</div>${tapeLib.chanceSvg(line, n.map(esc), marks, esc(`Szansa na wygraną: ${n[0]} od ${Math.round(line[0].p * 100)}%, najwięcej ${Math.round(Math.max(...line.map(x => x.p)) * 100)}%, na końcu ${line[line.length - 1].p * 100}%`), st.at)}
-    <div class="tp-say small" aria-live="polite">${st.at != null ? tapeSay(m, line, st.at) : '<span class="muted">Przesuń palcem po wykresie albo dotknij momentu poniżej. To prosty model, w którym obaj gracze są równi.</span>'}</div>
+    <div class="tp-say small" aria-live="polite">${st.at != null ? tapeSay(m, line, st.at) : '<span class="muted">Przesuń palcem po wykresie albo dotknij momentu poniżej. To prosty model: zna rozstawienie graczy i to, jak dotąd punktowali w tym meczu.</span>'}</div>
     ${marks.map(moment).join('')}
     <button class="btn" style="margin-top:18px" data-act="tape-chat" data-id="${m.id}"><span class="tp-shr">${SHARE_SVG}Udostępnij na czacie ligi</span></button></div>`;
 }
