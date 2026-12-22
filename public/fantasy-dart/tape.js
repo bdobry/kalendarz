@@ -81,10 +81,10 @@ export function storyOf(line) {
   if (!lost) return 'Bez straty seta';
   return Math.abs(a - b) === 1 ? 'Zdecydował ostatni set' : low >= 40 ? 'Pod pełną kontrolą' : `Od ${low}% szans do wygranej`;
 }
-/** The same line, small and without words, for the card in the chat; a dot on the point `at`. */
-export function miniSvg(line, at) {
+/** The same line, small and without words, for the card in the chat; a dot on the point `at`; `fill`: stretched to its box. */
+export function miniSvg(line, at, fill) {
   const h = 74, y = p => 5 + (1 - p) * (h - 10), path = line.map((x, i) => `${xOf(line, i).toFixed(1)} ${y(x.p).toFixed(1)}`).join('L');
-  return `<svg viewBox="0 0 ${W} ${h}" aria-hidden="true"><path d="M0 ${h / 2}H${W}" stroke="#46505e"/>${[[0, A], [h / 2, B]].map(([t, c]) => `<svg y="${t}" width="${W}" height="${h / 2}" viewBox="0 ${t} ${W} ${h / 2}" style="overflow:hidden"><path d="M0 ${h / 2}L${path}V${h / 2}Z" fill="${c}" opacity=".3"/><path d="M${path}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/></svg>`).join('')}${at == null ? '' : `<circle cx="${xOf(line, at).toFixed(1)}" cy="${y(line[at].p).toFixed(1)}" r="5.5" fill="#fff" stroke="#11161c" stroke-width="2"/>`}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${h}" aria-hidden="true"${fill ? ' preserveAspectRatio="none"' : ''}><path d="M0 ${h / 2}H${W}" stroke="#46505e"/>${[[0, A], [h / 2, B]].map(([t, c]) => `<svg y="${t}" width="${W}" height="${h / 2}" viewBox="0 ${t} ${W} ${h / 2}" style="overflow:hidden"><path d="M0 ${h / 2}L${path}V${h / 2}Z" fill="${c}" opacity=".3"/><path d="M${path}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`).join('')}${at == null ? '' : `<circle cx="${xOf(line, at).toFixed(1)}" cy="${y(line[at].p).toFixed(1)}" r="5.5" fill="#fff" stroke="#11161c" stroke-width="2"/>`}</svg>`;
 }
 export function stepsSvg(steps, total, fmt) {
   let at = 0;
