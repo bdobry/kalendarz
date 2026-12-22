@@ -585,6 +585,19 @@
   .chat-view .seg { flex: none; }
   .chat-view .chat-box { flex: 1 1 auto; }
   .mc-item { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 10px; border: 1px dashed var(--line); background: var(--surface); }
+  /* the chances of the league (ranking, "%") */
+  .od-row { display: grid; grid-template-columns: 34px 1fr 48px; gap: 10px; align-items: center; padding: 9px 14px; width: 100%; text-align: left; }
+  .od-row.mine { background: #101a16; }
+  .od-row > b { text-align: right; font-variant-numeric: tabular-nums; }
+  .od-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 5px; }
+  .od-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+  .od-heat { display: grid; gap: 2px; align-items: center; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .od-heat .avatar { width: 28px; height: 28px; font-size: 15px; }
+  .od-heat .c { height: 36px; display: grid; place-items: center; border-radius: 4px; font-weight: 600; }
+  .od-sw { display: grid; grid-template-columns: 1fr 28px 58px 58px; gap: 8px; align-items: center; padding: 10px 14px; width: 100%; text-align: left; }
+  .od-sw .avatar { width: 28px; height: 28px; font-size: 15px; }
+  .od-sw .q { text-align: center; font-size: 10.5px; line-height: 1.25; color: var(--muted); min-width: 0; }
+  .od-sw .q b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
   /* tournament wrap-up (stories): each slide is a canvas in a 9:16 box, as large as the screen allows */
   .story { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #050607; color: #fff; overflow: hidden; }
   .story-box { position: relative; height: min(100dvh, 177.78vw); aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #0b0d10; }
@@ -1411,9 +1424,9 @@ function currentRound() {
 // ---------- routing: the address says what is on screen ----------
 // Every view has its own address after "#", so a refresh, a link from a notification and the browser's back/forward
 // (or the swipe on a phone) land on the same view:
-//   #start (or nothing)  #sklad  #czat  #ranking[/runda-N]  #mecze[/runda-N | /mecz-ID]
+//   #start (or nothing)  #sklad  #czat  #ranking[/runda-N | /szanse]  #mecze[/runda-N | /mecz-ID]
 //   then, for a sheet on top of the tab: /konto[/pojedynek|/odznaki]  /gracz-ID[/…]  /ustawienia  /zasady
-//   /dzien-YYYY-MM-DD  /podsumowanie  /admin[/mecz-ID]  /wybor-KAT  /zawodnicy  /mistrz
+//   /dzien-YYYY-MM-DD  /podsumowanie  /polmetek  /admin[/mecz-ID]  /wybor-KAT  /zawodnicy  /mistrz
 //   and last, for a darter's drawer: /zawodnik-ID        e.g. #ranking/gracz-5/zawodnik-luke-littler
 // Opening something is a new history entry; a filter or an inner tab only rewrites the current one. Every entry keeps
 // the full view in history.state (with `d`, how many entries of the app lie behind it), so "Zamknij" can step back
@@ -1423,7 +1436,8 @@ const USER_TAB_SLUG = { duel: 'pojedynek', more: 'odznaki' };
 let navReady = false;
 function routeHash() {
   const seg = [];
-  if (ui.tab === 'rank' && ui.rankRound) seg.push('runda-' + ui.rankRound);
+  if (ui.tab === 'rank' && ui.rankOdds) seg.push('szanse');
+  else if (ui.tab === 'rank' && ui.rankRound) seg.push('runda-' + ui.rankRound);
   if (ui.tab === 'matches') {
     if (ui.openMatch) seg.push('mecz-' + ui.openMatch);
     else if (ui.round != null && ui.round !== currentRound()) seg.push('runda-' + ui.round);
@@ -1435,7 +1449,7 @@ function routeHash() {
     else if (sh.type === 'pick') seg.push('wybor-' + sh.cat);
     else if (sh.type === 'admin') { seg.push('admin'); if (ui.adminMatch) seg.push('mecz-' + ui.adminMatch); }
     else if (sh.type === 'battle') seg.push('bitwa-' + sh.id);
-    else seg.push({ settings: 'ustawienia', rules: 'zasady', wrap: 'podsumowanie', all: 'zawodnicy', champ: 'mistrz' }[sh.type]);
+    else seg.push({ settings: 'ustawienia', rules: 'zasady', wrap: 'podsumowanie', half: 'polmetek', all: 'zawodnicy', champ: 'mistrz' }[sh.type]);
   }
   if (ui.player) seg.push('zawodnik-' + ui.player.pid);
   if (ui.tab !== 'home' || seg.length) seg.unshift(TAB_SLUG[ui.tab]);
@@ -1448,12 +1462,13 @@ function applyRoute(hash) {
   const tab = Object.keys(TAB_SLUG).find(k => TAB_SLUG[k] === seg[0]);
   if (tab) seg.shift();
   ui.tab = tab || 'home'; ui.sheet = null; ui.player = null; ui.adminMatch = null;
-  if (ui.tab === 'rank') ui.rankRound = null;
+  if (ui.tab === 'rank') { ui.rankRound = null; ui.rankOdds = false; }
   if (ui.tab === 'matches') { ui.openMatch = null; ui.round = currentRound(); ui.day = null; }
   const num = s => Number(s.split('-').pop());
   for (const s of seg) {
     const sh = ui.sheet;
     if (/^runda-\d+$/.test(s) && !sh && S.rounds[num(s)]) { if (ui.tab === 'rank') ui.rankRound = num(s); if (ui.tab === 'matches') ui.round = num(s); }
+    else if (s === 'szanse' && ui.tab === 'rank' && !sh) ui.rankOdds = true;
     else if (/^mecz-\d+$/.test(s) && S.matches.some(m => m.id === num(s))) {
       if (sh?.type === 'admin') ui.adminMatch = num(s);
       else if (!sh && ui.tab === 'matches') { ui.openMatch = num(s); ui.round = Math.floor(num(s) / 100); }
@@ -1469,13 +1484,14 @@ function applyRoute(hash) {
     else if (s === 'zawodnicy') ui.sheet = { type: 'all', q: '', f: 'all' };
     else if (s === 'mistrz') ui.sheet = { type: 'champ', q: '' };
     else if (s === 'podsumowanie' && S.wrap?.me) ui.sheet = { type: 'wrap', slide: 0 };
+    else if (s === 'polmetek' && userById(S.me.id)?.hasSquad && (halfOpen() || adminKey)) ui.sheet = { type: 'half', slide: 0 };
     else if (/^bitwa-\d+$/.test(s) && battleOf(S.matches.find(m => m.id === num(s)))) ui.sheet = { type: 'battle', id: num(s), slide: 0 };
     else if (s === 'ustawienia') ui.sheet = { type: 'settings' };
     else if (s === 'zasady') ui.sheet = { type: 'rules' };
     else if (s === 'admin') ui.sheet = { type: 'admin' };
   }
 }
-const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, adminMatch: ui.adminMatch || null, kread: kread && { key: S.recaps[kread.day].key, what: kread.what } });
+const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, rankOdds: !!ui.rankOdds, adminMatch: ui.adminMatch || null, kread: kread && { key: S.recaps[kread.day].key, what: kread.what } });
 const navUrl = h => location.pathname + location.search + h;
 /** A new history entry for what `ui` shows now. */
 function navPush() { const st = navState(); st.d = (history.state?.d || 0) + 1; history.pushState(st, '', navUrl(st.h)); }
@@ -1483,7 +1499,7 @@ function navPush() { const st = navState(); st.d = (history.state?.d || 0) + 1; 
 function navReplace() { const st = navState(); st.d = history.state?.d || 0; history.replaceState(st, '', navUrl(st.h)); }
 function applyState(st) {
   ui.tab = TAB_SLUG[st.tab] ? st.tab : 'home'; ui.sheet = st.sheet || null; ui.player = st.player || null; ui.adminMatch = st.adminMatch || null;
-  if ('round' in st) { ui.round = st.round ?? ui.round; ui.openMatch = st.openMatch ?? null; ui.rankRound = st.rankRound ?? null; }
+  if ('round' in st) { ui.round = st.round ?? ui.round; ui.openMatch = st.openMatch ?? null; ui.rankRound = st.rankRound ?? null; ui.rankOdds = !!st.rankOdds; }
 }
 /** Restores the view of the current history entry, or reads it from the address when the entry is not ours. */
 function syncFromHistory() {
@@ -1936,6 +1952,7 @@ function render() {
   // put each started video back in place of its fresh copy, in the same task, so it does not stop or restart
   for (const v of videos) { const n = document.querySelector(`video.xv[data-k="${v.dataset.k}"]`); if (n && n !== v) n.replaceWith(v); }
   wrapPaint();
+  halfPaint();
   btPaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) {
@@ -2131,7 +2148,17 @@ function rankLegend(r, withMove, byAvg) {
   ].filter(Boolean);
   return `<div class="card rlegend">${rows.map(([mark, text]) => `<div class="lg-mark">${mark}</div><div class="lg-text">${text}</div>`).join('')}<button class="btn ghost sm" data-act="rank-help" style="position:absolute;top:8px;right:8px">Zamknij</button></div>`;
 }
+/** Table, chart or the chances: the switch at the top of the ranking. */
+function rankSeg() {
+  if (!S.timeline.days.length) return '';
+  const on = ui.rankOdds && oddsOn() ? 'odds' : ui.rankChart ? 'chart' : 'table';
+  const icoT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>';
+  const icoC = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12.5l4-5 3 2.5 5-6.5"/></svg>';
+  const b = (id, ico, label) => `<button data-act="rank-view" data-id="${id}" aria-pressed="${on === id}" aria-label="${label}" title="${label}">${ico}</button>`;
+  return `<div class="seg ico">${b('table', icoT, 'Tabela')}${b('chart', icoC, 'Wykres')}${oddsOn() ? b('odds', '<b style="font-size:14px;line-height:1">%</b>', 'Szanse') : ''}</div>`;
+}
 function viewRank() {
+  if (ui.rankOdds && oddsOn()) return viewOdds();
   const r = ui.rankRound; // null = whole tournament
   const byAvg = ui.rankSort === 'avg';
   const now = roundNow(), dots = now || r ? roundDots(r || now.r) : new Map(), cnt = playedCounts();
@@ -2146,9 +2173,7 @@ function viewRank() {
   const played = Object.keys(S.rounds).filter(k => S.matches.some(m => m.round == k && m.done));
   const chips = played.length
     ? `<div class="chips"><button class="chip" data-act="rank-round" data-id="" aria-pressed="${!r}">Ogółem</button>${played.map(k => `<button class="chip" data-act="rank-round" data-id="${k}" aria-pressed="${r == k}">${S.rounds[k].name}</button>`).join('')}</div>` : '';
-  const icoT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>';
-  const icoC = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12.5l4-5 3 2.5 5-6.5"/></svg>';
-  const seg = S.timeline.days.length ? `<div class="seg ico"><button data-act="rank-view" data-id="table" aria-pressed="${!ui.rankChart}" aria-label="Tabela" title="Tabela">${icoT}</button><button data-act="rank-view" data-id="chart" aria-pressed="${!!ui.rankChart}" aria-label="Wykres" title="Wykres">${icoC}</button></div>` : '';
+  const seg = rankSeg();
   const helpBtn = `<button class="help-btn" data-act="rank-help" aria-pressed="${!!ui.rankHelp}" aria-label="Legenda">?</button>`;
   const sortSeg = rows.some(s => nOf(s))
     ? `<div class="seg sort"><button data-act="rank-sort" data-id="pts" aria-pressed="${!byAvg}" title="Sortuj po punktach">Pkt</button><button data-act="rank-sort" data-id="avg" aria-pressed="${byAvg}" title="Sortuj po średniej punktów na mecz">Śr.</button></div>` : '';
@@ -2193,6 +2218,62 @@ function viewRank() {
     </div>`;
 }
 
+// ---------- the chances: the rest of the tournament played thousands of times (odds.js, in a worker) ----------
+/** While something is still to be played, and there is somebody to compare with. */
+const oddsOn = () => S.matches.some(m => m.done) && S.matches.some(m => !m.done) && S.standings.filter(s => s.hasSquad && s.squad).length > 1;
+let oddsBox = null;          // { S, key, odds (the last ones known), busy, failed }
+const oddsUrl = () => '/fantasy-dart/odds.js?v=' + encodeURIComponent(PAGE_REV);
+/** The chances for the state on the screen; starts counting when it has changed anything they depend on. */
+function oddsLoad() {
+  if (!oddsOn()) return { odds: null, busy: false, failed: true };
+  if (oddsBox && oddsBox.S === S) return oddsBox;
+  const box = oddsBox = { S, key: oddsBox?.key, odds: oddsBox?.odds || null, busy: true, failed: false };
+  const done = odds => {
+    if (oddsBox !== box) return;
+    box.busy = false; if (odds) box.odds = odds; else { box.failed = true; box.odds = null; }
+    if (halfAssets) { halfAssets.cv = {}; halfPaint(); }
+    if (ui.tab === 'rank' && ui.rankOdds && !ui.sheet && !ui.player) render();
+  };
+  import(oddsUrl()).then(mod => {
+    if (oddsBox !== box) return;
+    const input = mod.oddsInput(S, Date.parse(S.now)), key = mod.hashOf(input);
+    if (key === box.key && box.odds) return done(box.odds);   // only a comment or a reaction: the same chances
+    box.key = key;
+    let w = null;
+    const here = () => setTimeout(() => { try { done(mod.runOdds(input, 2000)); } catch (e) { console.error(e); done(null); } });   // no module workers: a shorter run on the page
+    try { w = new Worker(oddsUrl(), { type: 'module' }); } catch { return here(); }
+    w.onmessage = e => { w.terminate(); done(e.data.odds); };
+    w.onerror = e => { e.preventDefault?.(); w.terminate(); here(); };
+    w.postMessage({ key, input });
+  }).catch(e => { console.error(e); done(null); });
+  return box;
+}
+const pct = p => (p < .005 ? '&lt;1%' : p > .995 ? '&gt;99%' : Math.round(p * 100) + '%');
+function viewOdds() {
+  const box = oddsLoad(), O = box.odds, n = S.matches.length, played = S.matches.filter(m => m.done).length;
+  const head = `<header class="top"><h1>Ranking</h1><span class="muted small">po ${played} z ${n} meczów</span></header>
+    <div class="stack"><div class="tools"><b class="grow" style="font-size:17px">Kto wygra ligę</b>${rankSeg()}</div>`;
+  if (!O) return `${head}<div class="card pad muted">${box.failed ? 'Nie udało się policzyć szans.' : 'Rozgrywam resztę turnieju…'}</div></div>`;
+  const us = S.standings.filter(s => O.users[s.id]), title = s => O.users[s.id].place[0];
+  const rows = [...us].sort((a, b) => title(b) - title(a) || a.rank - b.rank).map(s => `<button class="od-row ${s.id === S.me.id ? 'mine' : ''}" data-act="user" data-id="${s.id}"><span class="avatar">${av(s.avatar)}</span>
+      <span style="min-width:0"><span class="ellipsis" style="display:block">${s.id === S.me.id ? 'Ty' : esc(s.name)}</span><span class="od-bar"><i style="width:${(title(s) * 100).toFixed(1)}%"></i></span></span><b>${pct(title(s))}</b></button>`).join('');
+  const cell = (p, s, i) => `<span class="c" title="${esc(s.name)}: ${i + 1}. miejsce ${Math.round(p * 100)}%" style="background:rgba(52,211,153,${(p * .85).toFixed(2)});color:${p >= .8 ? 'var(--accent-ink)' : p >= .005 ? 'var(--text)' : '#59606b'}">${p >= .005 ? Math.round(p * 100) + '%' : '·'}</span>`;
+  const heat = `<div class="card pad"><div class="tiny" style="margin-bottom:8px">Miejsce na koniec</div><div class="od-heat" style="grid-template-columns:34px repeat(${us.length},minmax(0,1fr))"><span></span>${us.map((_, i) => `<span class="muted">${i + 1}.</span>`).join('')}
+    ${us.map(s => `<span class="avatar" title="${esc(s.name)}">${av(s.avatar)}</span>${O.users[s.id].place.map((p, i) => cell(p, s, i)).join('')}`).join('')}</div></div>`;
+  // the matches after which somebody's chance of winning the league differs the most; a side that hardly ever wins says little
+  const sw = O.swings.filter(x => Math.min(...x.win) >= O.n * .05).map(x => {
+    const u = us.reduce((b, s) => { const [p, q] = x.title[s.id], d = Math.abs(p - q); return !b || d > b.d ? { s, d, p, q } : b; }, null);
+    return { ...x, u };
+  }).filter(x => x.u.d >= .04).sort((a, b) => b.u.d - a.u.d).slice(0, 4).map(x => {
+    const { s, p, q } = x.u, m = S.matches.find(y => y.id === x.id), one = (v, w, pid) => `<span class="q"><b class="${v > w ? 'pos' : 'neg'}">${pct(v)}</b><span class="ellipsis" style="display:block">${esc(shortName(pid))}</span></span>`;
+    return `<button class="od-sw" data-act="goto-match" data-id="${x.id}"><span style="min-width:0"><b class="ellipsis" style="display:block">${s.id === S.me.id ? 'Ty' : esc(s.name)}</b><span class="small muted ellipsis" style="display:block">${S.rounds[m.round].name}${m.planned ? ' · ' + plannedLabel(m, true) : ''}</span></span>
+      <span class="avatar">${av(s.avatar)}</span>${one(p, q, x.p1)}${one(q, p, x.p2)}</button>`;
+  }).join('');
+  return `${head}<div class="card list">${rows}</div>${heat}
+    ${sw ? `<section><div class="tiny" style="margin:0 2px 6px">Mecze, które zmienią najwięcej</div><div class="card list">${sw}</div><p class="small muted" style="margin:6px 2px 0">Szansa na wygranie ligi, zależnie od tego, kto wygra mecz.</p></section>` : ''}
+    <p class="small muted">Reszta turnieju rozegrana ${fmtPts(O.n)} razy. Siła zawodników: rozstawienie i ich mecze na tych mistrzostwach. W kolejnych oknach każdy robi rozsądne transfery, a kto nie zrobił dotąd żadnego, gra dalej tym samym składem.${box.busy ? ' <b>Przeliczam po ostatnich zmianach…</b>' : ''}</p></div>`;
+}
+
 // ---------- season story: start screen, day recaps, badges, chart, wrap-up ----------
 const dayDate = key => new Date(key + 'T12:00:00Z');
 const dayShort = key => { const d = dayDate(key); return `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
@@ -2227,7 +2308,7 @@ function viewHome() {
   const me = S.standings.find(s => s.id === S.me.id), watched = battlesWatched();   // battles already watched go to the very bottom
   return `<div class="stack" style="margin-bottom:12px">${heroHome(me)}</div>
     <div class="stack">${newBadgeBanner()}${homeBanners()}
-      ${wrapBanner(me)}${windowKurier()}
+      ${wrapBanner(me)}${halfBanner(me)}${windowKurier()}
       ${watched ? '' : battleCard()}${chatCard()}${fixturesStrip()}${myDayCard()}${leagueDayCard()}${watched ? battleCard() : ''}</div>${versionLine()}`;
 }
 
@@ -3180,7 +3261,7 @@ function wrapList(D) {
 
 // Pictures the canvas needs (avatars, players' photos), loaded once per state; the slides are redrawn when they arrive.
 let wrapAssets = null;       // { key, D, pics: { src: Image | null }, cv: { slide id: canvas }, ready }
-const wrapPic = src => (src && (wrapAssets?.pics[src] || dayPicCache[src])) || null;   // the pictures of a shared match day too
+const wrapPic = src => (src && (wrapAssets?.pics[src] || halfAssets?.pics[src] || dayPicCache[src])) || null;   // the pictures of a shared match day too
 function wrapLoad() {
   const key = `${S.rev}|${S.me.id}|${S.wrap.ready}|${S.standings.length}`;
   if (wrapAssets && wrapAssets.key === key) return wrapAssets;
@@ -3544,6 +3625,215 @@ function wrapSheet(sh) {
 document.addEventListener('keydown', e => {
   if (ui.sheet?.type !== 'wrap' || share) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') actions['wrap-nav'](e.key === 'ArrowRight' ? 1 : -1);
+});
+
+// ---------- half-time (stories): between the 2nd and the 3rd round, on the days without play ----------
+// The same slides as the tournament wrap-up (wrapKit, 360 x 640), but only about the first two rounds.
+const HALF_ROUNDS = [1, 2];
+const serverNow = () => Date.parse(S.now) + (Date.now() - loadedAt);
+/** From the last result of the 2nd round to the start of the 3rd. */
+const halfOpen = () => S.matches.filter(m => m.round === 2).every(m => m.done) && serverNow() < Date.parse(S.roundStart[3]);
+function halfBanner(me) {
+  if (!me?.hasSquad || !halfOpen()) return '';
+  const M = cardModel(me, null);
+  return `<button class="wrap-cta" data-act="half"><span><span class="wc-k">Dwie rundy za nami</span><span class="wc-t">Twój<br>półmetek</span><span class="wc-go">Zobacz ›</span></span>
+    <span class="fmini" style="${tierVars(M.tier)}">${miniCard(M)}</span></button>`;
+}
+/** Everybody a manager has had so far: the squad and those who left it in a window. */
+const everHad = u => new Set([...(u.squad?.picks || []), ...(u.moves || []).map(m => m.out)]);
+/** The captain of one round against the best player of the squad in it: { r, cap, pts, best, bestPts, loss }, null when nobody played. */
+function bandOf(u, r) {
+  const all = S.matches.filter(m => m.round === r && m.done).flatMap(m => ownedIn(m, u.id).map(({ side, role }) => ({ pid: m[side], role, pts: m.pts[side].total })));
+  if (!all.length) return null;
+  const c = all.find(x => x.role === 'c'), best = all.reduce((b, x) => (x.pts > b.pts ? x : b), c || all[0]);
+  const cap = c?.pid || (u.caps || []).find(x => x.r === r)?.c;
+  return cap ? { u, r, cap, pts: c ? c.pts : 0, best: best.pid, bestPts: best.pts, loss: best.pts - (c ? c.pts : 0) } : null;
+}
+/** The best ten that could have been picked before the start: the baskets' limits, no transfers, one captain for both rounds. */
+function idealSquad() {
+  const cats = S.cats.map(c => ({ c, list: S.players.filter(p => p.cat === c.id).map(p => ({ p, pts: basePtsIn(p.id, HALF_ROUNDS) })).filter(x => x.pts != null)
+    .sort((a, b) => b.pts - a.pts || (a.p.seed || 99) - (b.p.seed || 99)).slice(0, c.picks) }));
+  const [cap, vice] = cats.flatMap(x => x.list).sort((a, b) => b.pts - a.pts);
+  const total = cats.flatMap(x => x.list).reduce((t, x) => t + x.pts, 0) + (cap?.pts || 0) + (vice?.pts || 0) / 2;
+  return { cats, cap: cap?.p.id, vice: vice?.p.id, total };
+}
+function halfData() {
+  const me = userById(S.me.id), ranked = S.standings.filter(s => s.hasSquad), ser = seriesOf(me.id);
+  const bestI = ser.pts.length ? ser.pts.indexOf(Math.max(...ser.pts)) : -1;
+  const mvp = Object.entries(me.byPlayer).sort((a, b) => b[1] - a[1])[0];
+  const moves = ranked.flatMap(u => (u.moves || []).filter(m => m.r === 2).map(m => ({ u, ...m, net: (basePtsIn(m.in, [2]) || 0) - (basePtsIn(m.out, [2]) || 0) }))).sort((a, b) => b.net - a.net);
+  // every manager's costliest armband of the two rounds, the costliest first
+  const bands = ranked.map(u => HALF_ROUNDS.map(r => bandOf(u, r)).filter(Boolean).sort((a, b) => b.loss - a.loss)[0]).filter(Boolean).sort((a, b) => b.loss - a.loss);
+  const ideal = idealSquad(), mine = everHad(me), all = new Set(ranked.flatMap(u => [...everHad(u)]));
+  const ten = ideal.cats.flatMap(x => x.list.map(y => y.p.id));
+  return {
+    me, n: ranked.length, ranked, ranks: ser.rank, others: ranked.filter(s => s.id !== me.id).map(s => seriesOf(s.id).rank),
+    days: S.timeline.days.length, done: S.matches.filter(m => m.done).length, left: S.matches.filter(m => m.round > 2).length,
+    best: bestI < 0 || ser.pts[bestI] <= 0 ? null : { pts: ser.pts[bestI], key: S.timeline.days[bestI].key, place: ranked.filter(u => (seriesOf(u.id).pts[bestI] || 0) > ser.pts[bestI]).length + 1 },
+    mvp: mvp && mvp[1] > 0 ? { pid: mvp[0], pts: mvp[1] } : null, moves, bands, ideal, mine,
+    had: ten.filter(id => mine.has(id)).length, ten: ten.length, nobody: ten.filter(id => !all.has(id)),
+  };
+}
+/** `share`: only slides without the names of the others. */
+const halfList = D => [
+  { id: 'cover', tone: 'cover', share: true, alt: `Półmetek turnieju: ${D.me.name}` },
+  { id: 'path', tone: 'fish', share: true, alt: `${D.me.rank}. miejsce z ${D.n}, ${fmtPts(D.me.total)} pkt` },
+  D.moves.length && { id: 'moves', tone: 'tr', alt: `Najlepszy transfer pierwszego okna: ${P(D.moves[0].in).name}, ${signed(D.moves[0].net)} pkt` },
+  D.bands[0]?.loss > 0 && { id: 'band', tone: 'cap', alt: `Najdroższa opaska: ${D.bands[0].u.name}, ${signed(-D.bands[0].loss)} pkt` },
+  { id: 'ideal', tone: 'leader', share: true, alt: `Skład idealny: ${fmtPts(D.ideal.total)} pkt, w Twoim składzie ${D.had} z ${D.ten}` },
+  { id: 'next', tone: 'day', alt: 'O co jeszcze grasz' },
+].filter(Boolean);
+
+/** What is still worth playing for, by the chances: the title, else the podium, else not being the last one. */
+function halfGoal(D) {
+  const place = oddsLoad().odds?.users[D.me.id]?.place, at = i => D.ranked[i]?.total, my = D.me.total, n = D.n;
+  const gapTo = i => (at(i) == null ? '' : my >= at(i) ? '' : `Do ${i + 1}. miejsca: ${fmtPts(at(i) - my)} pkt.`);
+  const lead = D.me.rank === 1 && at(1) != null ? `Przewaga nad 2. miejscem: ${fmtPts(my - at(1))} pkt.` : '';
+  if (!place) return { v: `${D.me.rank}.`, t: `miejsce na półmetku. ${lead || gapTo(0)}` };
+  const show = p => (p < .005 ? '<1%' : p > .995 ? '>99%' : `${Math.round(p * 100)}%`), podium = place.slice(0, 3).reduce((a, b) => a + b, 0), last = place[n - 1];
+  if (place[0] >= .2 || n <= 3) return { v: show(place[0]), t: `szans na wygranie ligi. ${lead || gapTo(0)}` };
+  if (podium >= .1) return { v: show(podium), t: `szans na podium. ${gapTo(2) || gapTo(0)}` };
+  return { v: show(1 - last), t: `szans na uniknięcie ostatniego miejsca. ${gapTo(D.me.rank - 2)}` };
+}
+
+let halfAssets = null;       // like wrapAssets
+function halfLoad() {
+  if (halfAssets && halfAssets.S === S) return halfAssets;
+  const D = halfData(), A = halfAssets = { S, D, pics: halfAssets?.pics || {}, cv: {}, ready: null };
+  oddsLoad();
+  const want = new Map();
+  for (const u of D.ranked) { const a = avatarSrc(u.avatar); if (a) want.set(a[0], a[1]); }
+  for (const id of [D.mvp?.pid, ...D.moves.flatMap(m => [m.in, m.out]), ...D.bands.flatMap(b => [b.cap, b.best]), ...D.ideal.cats.flatMap(x => x.list.map(y => y.p.id))]) { const p = id && P(id); if (p?.img) want.set(p.img, true); }
+  const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
+  A.ready = Promise.all([...fonts, ...[...want].filter(([src]) => !A.pics[src]).map(([src, cors]) => loadPic(src, cors).then(im => { A.pics[src] = im; }))]).then(() => { A.cv = {}; if (halfAssets === A) halfPaint(); });
+  return A;
+}
+
+const HALF_GOOD = '#6ee7b7', HALF_BAD = '#fca5a5';
+/** One line of a list on a slide: a face or an avatar, two lines of text, a number on the right. */
+function halfRow(g, y, { pid, u, title, sub, val, color, mine }) {
+  g.panel(24, y, 312, 50, mine ? g.T.ink : null);
+  if (pid) g.face(pid, 52, y + 25, 16); else drawAvatar(g.ctx, u.avatar, 52, y + 25, 28);
+  const w = 322 - g.width(val, g.bc(26)) - 12 - 80;
+  g.text(g.cut(title, w, g.ui(14, 700)), 80, y + 22, g.ui(14, 700));
+  g.text(g.cut(sub, w, g.ui(11.5)), 80, y + 39, g.ui(11.5), '#b4bcc6');
+  g.text(val, 322, y + 34, g.bc(26), color, 'right');
+}
+const whoIs = (D, u) => (u.id === D.me.id ? 'Ty' : u.name);
+const HALF_DRAW = {
+  cover(g, D) {
+    const { ctx, T } = g;
+    g.bg(281, 166);
+    ctx.beginPath(); ctx.arc(66, 250, 42, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,10,13,.62)'; ctx.fill(); ctx.strokeStyle = T.ink; ctx.lineWidth = 2; ctx.stroke();
+    drawAvatar(ctx, D.me.avatar, 66, 250, 46);
+    g.kick(g.cut(D.me.name, 220, g.bc(14, 700)), 330);
+    g.text('PÓŁMETEK', 22, 408, g.bc(g.fit('PÓŁMETEK', 314, 92)));
+    g.text(`${D.me.rank}. MIEJSCE`, 24, 456, g.bc(38), T.ink);
+    g.text('Co się udało, co nie i o co jeszcze grasz.', 24, 490, g.ui(14), 'rgba(255,255,255,.8)');
+    g.three(520, [[String(D.days), 'dni gry'], [String(D.done), 'meczów'], [String(D.left), 'zostało']]);
+  },
+  path(g, D) {
+    g.bg(72, 140); g.kick('Twoja droga');
+    g.place(D, 170, 214);
+    const first = D.ranks[0], text = [D.ranks.length > 1 && (first === D.me.rank ? `Po pierwszym dniu też ${first}. miejsce.` : `Po pierwszym dniu: ${first}. miejsce.`),
+      D.best && `Najlepszy dzień: ${dayNice(D.best.key)}, ${signed(D.best.pts)} pkt (${D.best.place}. wynik w lidze).`].filter(Boolean).join(' ');
+    g.para(text, 24, 250, 312, 20, g.ui(14));
+    g.panel(24, 320, 312, 200); g.label('Miejsce po każdym dniu meczowym', 38, 342); g.chart(D, 38, 356, 284, 150);
+    if (D.mvp) halfRow(g, 532, { pid: D.mvp.pid, title: P(D.mvp.pid).name, sub: 'najwięcej punktów dla Ciebie', val: signed(D.mvp.pts), color: g.T.ink });
+  },
+  moves(g, D) {
+    const [top, ...rest] = D.moves, my = rest.filter(m => m.u.id === D.me.id), col = n => (n >= 0 ? HALF_GOOD : HALF_BAD);
+    g.bg(180, 230); g.kick('Pierwsze okno transferowe');
+    g.text('NAJLEPSZY', 24, 128, g.bc(42)); g.text('TRANSFER', 24, 168, g.bc(42), HALF_GOOD);
+    g.face(top.out, 50, 248, 24, true); g.text('›', 86, 256, g.bc(26), 'rgba(255,255,255,.6)', 'center'); g.face(top.in, 146, 240, 44);
+    const big = signed(top.net); g.text(big, 336, 266, g.bc(g.fit(big, 130, 84)), col(top.net), 'right');
+    g.text(g.cut(`${shortName(top.in)} za: ${shortName(top.out)}`, 312, g.ui(16, 700)), 24, 318, g.ui(16, 700));
+    g.text(g.cut(top.u.id === D.me.id ? 'To Twój transfer.' : top.u.name, 312, g.ui(14)), 24, 338, g.ui(14), '#b4bcc6');
+    const rows = [...rest.filter(m => m.u.id !== D.me.id).slice(0, 4 - Math.min(2, my.length)), ...my.slice(0, 2)].sort((a, b) => b.net - a.net);
+    rows.forEach((m, i) => halfRow(g, 356 + i * 56, { pid: m.in, title: `${shortName(m.in)} za: ${shortName(m.out)}`, sub: whoIs(D, m.u), val: signed(m.net) || '0', color: col(m.net), mine: m.u.id === D.me.id }));
+    g.text('Punkty nowego minus starego w 2. rundzie, bez opaski.', 24, 596, g.ui(11.5), 'rgba(255,255,255,.65)');
+  },
+  band(g, D) {
+    const [top, ...rest] = D.bands, my = rest.find(b => b.u.id === D.me.id);
+    const line = b => (b.loss ? `C ${shortName(b.cap)} ${signed(b.pts) || '0'} · ${shortName(b.best)} ${signed(b.bestPts)}` : `C ${shortName(b.cap)}: najlepszy w składzie`);
+    g.bg(306, 115); g.kick('Opaska kapitana');
+    g.text('OPASKA NA', 24, 128, g.bc(42)); g.text('ZŁEJ RĘCE', 24, 168, g.bc(42), HALF_BAD);
+    const big = signed(-top.loss); g.text(big, 22, 262, g.bc(96), g.T.ink);
+    g.face(top.cap, 240, 232, 26, true); g.face(top.best, 302, 232, 26);
+    g.text(signed(top.pts) || '0', 240, 278, g.bc(18), HALF_BAD, 'center'); g.text(signed(top.bestPts), 302, 278, g.bc(18), HALF_GOOD, 'center');
+    g.para(`${top.u.id === D.me.id ? 'Ty' : top.u.name}, ${top.r}. runda. Kapitan: ${shortName(top.cap)}. Najlepszy w składzie: ${shortName(top.best)}.`, 24, 304, 312, 19, g.ui(14));
+    const rows = [...rest.filter(b => b !== my).slice(0, my ? 3 : 4), ...(my ? [my] : [])].sort((a, b) => b.loss - a.loss);
+    rows.forEach((b, i) => halfRow(g, 356 + i * 56, { u: b.u, title: whoIs(D, b.u), sub: line(b), val: b.loss ? signed(-b.loss) : '0', color: b.loss ? HALF_BAD : HALF_GOOD, mine: b === my }));
+    g.text('Najdroższa opaska każdego z 1. i 2. rundy.', 24, 596, g.ui(11.5), 'rgba(255,255,255,.65)');
+  },
+  ideal(g, D) {
+    const { ctx, T } = g, I = D.ideal, by = Object.fromEntries(I.cats.map(x => [x.c.id, x]));
+    g.bg(180, 330); g.kick('Do wybrania przed startem');
+    g.text('SKŁAD IDEALNY', 24, 122, g.bc(g.fit('SKŁAD IDEALNY', 312, 44))); g.text(`${fmtPts(I.total)} PKT`, 24, 160, g.bc(38), T.ink);
+    // the baskets as they are in the squad: 3, 2 + 2, 1 + 1 + 1
+    const one = (x, cx, y) => {
+      const has = D.mine.has(x.p.id), role = x.p.id === I.cap ? 'C' : x.p.id === I.vice ? 'V' : '';
+      if (has) { ctx.beginPath(); ctx.arc(cx, y, 28, 0, Math.PI * 2); ctx.fillStyle = '#34d399'; ctx.fill(); }
+      g.face(x.p.id, cx, y, 23, false);
+      if (role) { g.rrect(cx + 11, y + 8, 17, 17, 5); ctx.fillStyle = role === 'C' ? '#fbbf24' : '#a5b4c4'; ctx.fill(); g.text(role, cx + 19.5, y + 21, g.bc(14), '#2a1f00', 'center'); }
+      g.text(g.cut(shortName(x.p.id), 76, g.ui(11, 600)), cx, y + 42, g.ui(11, 600), '#f5f6f8', 'center');
+      g.text(signed(x.pts) || '0', cx, y + 57, g.bc(15), T.ink, 'center');
+    };
+    const row = (ids, y) => {
+      const n = ids.reduce((k, id) => k + by[id].list.length, 0), step = 312 / n;
+      let k = 0;
+      for (const id of ids) {
+        const b = by[id], x0 = 24 + k * step, w = b.list.length * step;
+        g.panel(x0 + 2, y, w - 4, 108);
+        g.label(g.cut(`${b.c.name} · ${b.c.picks}`, w - 8, g.ui(8.5, 700)), x0 + w / 2, y + 15, '#b4bcc6', 'center');
+        for (const x of b.list) { one(x, 24 + (k + .5) * step, y + 47); k++; }
+      }
+    };
+    const ids = S.cats.map(c => c.id); row(ids.slice(0, 1), 176); row(ids.slice(1, 3), 290); row(ids.slice(3), 404);
+    ctx.beginPath(); ctx.arc(30, 533, 5, 0, Math.PI * 2); ctx.fillStyle = '#34d399'; ctx.fill();
+    g.text(`W Twoim składzie: ${D.had} z ${D.ten}. Masz ${fmtPts(D.me.total)} pkt.`, 42, 538, g.ui(13.5, 700));
+    g.para(D.nobody.length ? `Nikt w lidze nie miał: ${D.nobody.map(id => shortName(id)).join(', ')}.` : 'Każdego z nich ktoś w lidze miał.', 24, 560, 290, 18, g.ui(13));
+  },
+  next(g, D) {
+    const { T } = g, goal = halfGoal(D), wins = [3, 5].filter(r => serverNow() < Date.parse(S.roundStart[r])), alive = (D.me.squad?.picks || []).filter(id => !P(id).out).length;
+    g.bg(300, 200); g.kick('Druga połowa');
+    g.text('O CO JESZCZE', 24, 128, g.bc(42)); g.text('GRASZ', 24, 168, g.bc(42), T.ink);
+    g.text(goal.v, 20, 290, g.bc(g.fit(goal.v, 312, 120)), T.ink);
+    g.para(goal.t, 24, 320, 312, 20, g.ui(15), 'rgba(255,255,255,.9)');
+    const rows = [[String(D.left), 'meczów od 3. rundy do finału'], [`${alive}/${D.me.squad?.picks.length || 10}`, 'Twoich zawodników w grze'],
+      wins.length && [String(wins.length * 2), `transfery, okno do ${fmtShort(S.roundStart[wins[0]])}`]].filter(Boolean);
+    g.panel(24, 384, 312, rows.length * 44 + 8);
+    rows.forEach(([v, l], i) => { const y = 414 + i * 44; g.text(v, 38, y, g.bc(26), '#fff'); g.text(l, 92, y - 2, g.ui(g.fit(l, 230, 13, g.ui)), 'rgba(255,255,255,.85)'); });
+  },
+};
+function halfCanvas(id) {
+  const A = halfLoad();
+  if (A.cv[id]) return A.cv[id];
+  const sl = halfList(A.D).find(s => s.id === id), cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+  const ctx = cv.getContext('2d'); ctx.scale(3, 3);
+  HALF_DRAW[id](wrapKit(ctx, WRAP_TONES[sl.tone]).use(A.D), A.D);
+  return (A.cv[id] = cv);
+}
+function halfPaint() {
+  const cv = $('#half-cv');
+  if (cv && S?.me) cv.getContext('2d').drawImage(halfCanvas(cv.dataset.id), 0, 0);
+}
+function halfSheet(sh) {
+  if (!userById(S.me.id)?.hasSquad) return '';
+  const list = halfList(halfLoad().D), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
+  const fresh = halfSheet.shown !== i; halfSheet.shown = i;
+  return `<div class="story"><div class="story-box">
+      <canvas id="half-cv" class="story-cv${fresh ? ' in' : ''}" width="1080" height="1920" data-id="${sl.id}" role="img" aria-label="${esc(sl.alt)}"></canvas>
+      <button class="story-tap prev" data-act="half-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="half-nav" data-id="1" aria-label="Następny slajd"></button>
+      ${sl.id === 'next' ? '<div class="story-end"><button class="btn ghost" data-act="tab" data-id="rank">Ranking</button><button class="btn" data-act="tab" data-id="squad">Do składu</button></div>' : ''}
+      ${sl.share ? `<button class="story-share" data-act="half-share" aria-label="Udostępnij ten slajd" title="Udostępnij ten slajd">${SHARE_SVG}</button>` : ''}
+      <div class="story-bars">${list.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <button class="story-x" data-act="close" aria-label="Zamknij">×</button>
+      ${halfOpen() ? '' : '<div class="story-note">Podgląd admina: dane niepełne</div>'}</div></div>`;
+}
+document.addEventListener('keydown', e => {
+  if (ui.sheet?.type !== 'half' || share) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') actions['half-nav'](e.key === 'ArrowRight' ? 1 : -1);
 });
 
 function viewSquad() {
@@ -5760,7 +6050,7 @@ let share = null;            // the open "share the card" sheet: { uid, ev, fmt,
 /** A picture for the canvas; one from another site is asked for with CORS (else the canvas could not be saved), null when it does not load. */
 const loadPic = (src, cors) => new Promise(res => { const im = new Image(); if (cors) { im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; } im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 async function buildShare() {
-  const job = share, u = userById(job.kind === 'wrap' ? S.me.id : job.uid);
+  const job = share, u = userById(['wrap', 'half'].includes(job.kind) ? S.me.id : job.uid);
   if (!u) return;
   const slug = u.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gracz';
   const done = (blob, fmt, name) => {
@@ -5784,6 +6074,13 @@ async function buildShare() {
     if (share === job && !blob) toast('Nie udało się narysować obrazka', true);
     return done(blob, job.fmt, 'bitwa');
   }
+  if (job.kind === 'half') {
+    await halfLoad().ready;
+    let blob = null;
+    try { blob = await new Promise(res => halfCanvas(job.slide).toBlob(res, 'image/jpeg', .92)); } catch (e) { console.error(e); }
+    if (share === job && !blob) toast('Nie udało się narysować obrazka', true);
+    return done(blob, job.fmt, 'polmetek');
+  }
   if (job.kind === 'wrap') {
     // the tournament wrap-up: one of its slides as it is, or the poster of the season
     const fmt = job.fmt, what = job.what;
@@ -5804,12 +6101,12 @@ function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  const wrap = share.kind === 'wrap', bat = share.kind === 'battle', day = share.kind === 'day', toChat = day && share.what in DAY_CHAT;
-  const title = share.only ? `${DAY_CHAT[share.what].name} · ${kurierDate(S.recaps[share.day].key)}` : day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
+  const wrap = share.kind === 'wrap', half = share.kind === 'half', bat = share.kind === 'battle', day = share.kind === 'day', toChat = day && share.what in DAY_CHAT;
+  const title = share.only ? `${DAY_CHAT[share.what].name} · ${kurierDate(S.recaps[share.day].key)}` : day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : half ? 'Udostępnij slajd' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
-  const segs = share.only ? '' : day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
+  const segs = share.only ? '' : day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat || half ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
     : (share.slide ? seg('share-what', [['slide', 'Ten slajd'], ['poster', 'Plakat sezonu']], share.what) : '') + (share.what === 'poster' ? seg('share-fmt', SHARE_NAMES.slice(0, 2), share.fmt) : '');
-  const size = day ? dayDims(dayModel(share.day), share.what).map(n => n * 3) : bat ? [1080, 1350] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
+  const size = day ? dayDims(dayModel(share.day), share.what).map(n => n * 3) : bat ? [1080, 1350] : half ? [1080, 1920] : wrap ? (share.what === 'poster' && share.fmt === 'post' ? [1080, 1350] : [1080, 1920]) : SHARE_FMT[share.fmt];
   el.innerHTML = `<div class="shr-bg" data-act="share-close"></div><div class="shr" role="dialog" aria-label="${title}">
     <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">${title}</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
     ${segs}
@@ -6234,6 +6531,7 @@ function renderSheet() {
   if (sh.type === 'rules') return sheetWrap('Zasady', rulesHtml());
   if (sh.type === 'recap') return sheetWrap('Dzień meczowy', recapSheet(sh));
   if (sh.type === 'wrap') return wrapSheet(sh);
+  if (sh.type === 'half') return halfSheet(sh);
   if (sh.type === 'battle') return battleSheet(sh);
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
@@ -6264,6 +6562,7 @@ function adminBody() {
     <section><div class="tiny" style="margin:0 2px 6px">Wpisane (${done.length}) · ⚠ = niepełne statystyki</div><div class="card list">${done.map(row).join('') || '<p class="pad muted">Nic.</p>'}</div></section>
     <section><div class="tiny" style="margin:0 2px 6px">Gracze</div><div class="card list">${S.standings.map(u => `<div class="item row"><span class="avatar">${av(u.avatar)}</span><span class="grow ellipsis">${esc(u.name)}</span><button class="btn sm danger" data-act="admin-del-user" data-id="${u.id}">Usuń</button></div>`).join('')}</div></section>
     <button class="btn ghost" data-act="wrap">Podgląd podsumowania turnieju</button>
+    <button class="btn ghost" data-act="half">Podgląd półmetka</button>
     <button class="btn ghost" data-act="admin-logout">Zapomnij klucz admina</button></div>`;
 }
 const sh_adminOk = () => !!adminKey;
@@ -6329,7 +6628,7 @@ const actions = {
   'badges-seen': () => { markMeSeen('badges'); ui.newBadges = null; render(); },
   settings: () => { markMeSeen('push'); openSheet({ type: 'settings' }); render(); },
   rules: () => { ui.player = null; openSheet({ type: 'rules' }); render(); },
-  'rank-view': id => { ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; render(); },
+  'rank-view': id => { ui.rankOdds = id === 'odds'; if (ui.rankOdds) ui.rankRound = null; navReplace(); ui.rankChart = id === 'chart' ? ui.rankChart || { mode: 'pts', hl: null } : null; render(); },
   'rank-help': () => { ui.rankHelp = !ui.rankHelp; localStorage.setItem(LS.rankHelp, ui.rankHelp ? '1' : '0'); render(); },
   'user-tab': id => { ui.sheet.tab = id; navReplace(); render(); },
   'user-scope': id => { ui.sheet.scope = id ? Number(id) : null; navReplace(); render(); },
@@ -6344,6 +6643,9 @@ const actions = {
   'wrap-restart': () => { ui.sheet.slide = 0; navReplace(); render(); },
   // from a slide: that slide as a picture (or the poster instead); from the last slide: the poster
   'wrap-share': id => { share = { kind: 'wrap', what: id, slide: id === 'slide' ? $('#wrap-cv')?.dataset.id || null : null, fmt: 'story', url: null, file: null }; renderShare(); buildShare(); },
+  half: () => { if (!userById(S.me.id)?.hasSquad) return toast('Półmetek jest dla graczy ze składem', true); halfSheet.shown = -1; openSheet({ type: 'half', slide: 0 }); render(); },
+  'half-nav': id => { const n = halfList(halfLoad().D).length, to = Math.max(0, Math.min(n - 1, (ui.sheet.slide || 0) + Number(id))); if (to === ui.sheet.slide) return; ui.sheet.slide = to; navReplace(); render(); },
+  'half-share': () => { share = { kind: 'half', slide: $('#half-cv')?.dataset.id, fmt: 'story', url: null, file: null }; renderShare(); buildShare(); },
   'share-what': id => { if (!share || share.what === id) return; share.what = id; share.fmt = 'story'; share.file = null; renderShare(); buildShare(); },
   // "101" opens a match; "101|57" also scrolls to comment 57 under it and flashes it.
   'goto-match': ref => {
@@ -6719,7 +7021,7 @@ document.addEventListener('error', e => {
 
 // While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
 // online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
-const quiet = () => !document.hidden && S && !document.fullscreenElement && !document.webkitFullscreenElement && (!ui.sheet || ['recap', 'wrap'].includes(ui.sheet.type)) && !ui.player && !ui.editProfile && !ui.newCode && !ui.loading
+const quiet = () => !document.hidden && S && !document.fullscreenElement && !document.webkitFullscreenElement && (!ui.sheet || ['recap', 'wrap', 'half'].includes(ui.sheet.type)) && !ui.player && !ui.editProfile && !ui.newCode && !ui.loading
   && !(document.activeElement && document.activeElement.matches('input, textarea'));
 // The moments at which the league changes by the clock alone (a match starting, the lock, a round starting): the rev
 // stays the same then, so the poll also reloads once one of them has passed since the last load. Measured on the
