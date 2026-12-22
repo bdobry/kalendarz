@@ -408,7 +408,8 @@
   .chat-box.in-l { animation: day-in-l .24s cubic-bezier(.2, .8, .2, 1); } .chat-box.in-r { animation: day-in-r .24s cubic-bezier(.2, .8, .2, 1); }
   .chat-view .seg button.near:not([aria-pressed=true]) { color: var(--text); }
   .rdays.in-l { animation: day-in-l .28s cubic-bezier(.2, .8, .2, 1); } .rdays.in-r { animation: day-in-r .28s cubic-bezier(.2, .8, .2, 1); }
-  @media (prefers-reduced-motion: reduce) { .mdays.in-l, .mdays.in-r, .rdays.in-l, .rdays.in-r, .chat-box.in-l, .chat-box.in-r { animation: none; } }
+  .tp-pts.in-l { animation: day-in-l .24s cubic-bezier(.2, .8, .2, 1); } .tp-pts.in-r { animation: day-in-r .24s cubic-bezier(.2, .8, .2, 1); } .tp-box .seg button.near:not([aria-pressed=true]) { color: var(--text); }
+  @media (prefers-reduced-motion: reduce) { .tp-pts.in-l, .tp-pts.in-r, .mdays.in-l, .mdays.in-r, .rdays.in-l, .rdays.in-r, .chat-box.in-l, .chat-box.in-r { animation: none; } }
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .shead .st.on, .match .when.now { color: var(--accent); font-weight: 600; }
@@ -4877,6 +4878,53 @@ const endRecapSwipe = () => {
 document.addEventListener('touchend', endRecapSwipe);
 document.addEventListener('touchcancel', endRecapSwipe);
 
+// ---------- how a match went: the same sideways swipe between the points of the two darters ----------
+// Only over the score and the points; on the chart below them the finger reads the line.
+let tapeSwipe = null;
+const armTape = i => document.querySelectorAll('#sheet .tp-box .seg button').forEach((b, j) => b.classList.toggle('near', j === i));
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  const el = e.touches.length === 1 && ui.sheet?.type === 'tape' && !ui.player && !share && e.target.closest('#sheet .tp-box, #sheet .tp-hd') && $('#sheet .tp-pts');
+  tapeSwipe = el ? { el, m: S.matches.find(x => x.id === ui.sheet.id), x: t.clientX, y: t.clientY, dir: null, dx: 0, v: 0, pt: e.timeStamp, pdx: 0 } : null;
+}, { passive: true });
+const tapeTarget = (s, dx) => { const i = tapeSide(s.m) + (dx < 0 ? 1 : -1); return i === 0 || i === 1 ? i : null; };
+document.addEventListener('touchmove', e => {
+  const s = tapeSwipe;
+  if (!s) return;
+  const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, now = e.timeStamp;
+  if (!s.dir) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    s.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (s.dir === 'y') { tapeSwipe = null; return; }
+    s.el.style.transition = 'none';
+  }
+  const k = tapeTarget(s, dx);
+  s.dx = k != null ? dx : dx * 0.25;
+  if (now - s.pt >= 8) { s.v = (s.dx - s.pdx) / (now - s.pt); s.pt = now; s.pdx = s.dx; }
+  s.el.style.transform = `translateX(${s.dx}px)`;
+  s.el.style.opacity = String(1 - Math.min(Math.abs(s.dx) / innerWidth, 1) * 0.6);
+  const armed = k != null && Math.abs(s.dx) > innerWidth * 0.25 ? k : null;
+  if (armed !== s.armed) { s.armed = armed; armTape(armed); if (armed != null) buzz(8); }
+}, { passive: true });
+const endTapeSwipe = () => {
+  const s = tapeSwipe; tapeSwipe = null;
+  if (!s || s.dir !== 'x') return;
+  armTape(null);
+  const k = tapeTarget(s, s.dx);
+  if (k != null && swipeCommits(s)) {
+    s.el.style.transition = 'transform .14s ease-in, opacity .14s ease-in';
+    s.el.style.transform = `translateX(${Math.sign(s.dx) * innerWidth * 0.6}px)`;
+    s.el.style.opacity = '0';
+    setTimeout(() => { if (ui.sheet?.type === 'tape' && ui.sheet.id === s.m.id) actions['tape-side'](`${s.m.id}|${k}`); }, 120);
+  } else {
+    s.el.style.transition = 'transform .22s cubic-bezier(.3, 1.4, .5, 1), opacity .22s ease-out';
+    s.el.style.transform = '';
+    s.el.style.opacity = '';
+  }
+};
+document.addEventListener('touchend', endTapeSwipe);
+document.addEventListener('touchcancel', endTapeSwipe);
+
 function matchDetail(m) {
   const col = side => {
     const pts = m.pts[side];
@@ -4943,19 +4991,24 @@ function tapeSheet(sh) {
   const T = tapeOf(m);
   return sheetWrap('Przebieg meczu', T ? tapeView(m, T) : `<p class="pad muted">${tapes[m.id]?.busy ? 'Wczytuję przebieg meczu…' : 'Nie ma przebiegu tego meczu.'}</p>`, '', T ? `<button class="btn sm" data-act="tape-chat" data-id="${m.id}" aria-label="Udostępnij na czacie ligi"><span class="tp-shr">${SHARE_SVG}Udostępnij</span></button>` : '');
 }
+/** Whose points are on screen in the view (0 = p1): the one chosen, else the darter I own, else the winner. */
+const tapeSide = m => {
+  const mine = ['p1', 'p2'].findIndex(s => m.owners?.[s]?.some(o => o.id === S.me?.id));
+  return (ui.tape?.m === m.id ? ui.tape.side : null) ?? (mine >= 0 ? mine : m.s1 > m.s2 ? 0 : 1);
+};
 function tapeView(m, T) {
   const { line, marks, legs } = T, n = [shortName(m.p1), shortName(m.p2)], st = ui.tape?.m === m.id ? ui.tape : {};
-  const mine = ['p1', 'p2'].findIndex(s => m.owners?.[s]?.some(o => o.id === S.me?.id)), side = st.side ?? (mine >= 0 ? mine : m.s1 > m.s2 ? 0 : 1), k = side ? 'p2' : 'p1';
+  const side = tapeSide(m), k = side ? 'p2' : 'p1', anim = ui.tapeAnim; ui.tapeAnim = null;
   const moment = ({ i, d }, j) => {
     const x = line[i];
     return `<button class="tp-m" data-act="tape-at" data-id="${m.id}|${i}"><i>${j + 1}</i><span><b>${esc(n[x.w])} zamyka ${x.co}</b><span class="small muted">${x.set}. set, w legach ${x.before.join(':')}. ${esc(n[1 - x.w])}: zostało ${x.opp}.${x.broke ? ' Przełamanie.' : ''}${x.sets ? ` W setach ${x.sets.join(':')}.` : ''}</span></span><em>+${Math.round(d * 100)} pp.</em></button>`;
   };
   const steps = m.partial ? null : tapeLib.pointSteps(legs, side, m.pts[k], S.points, signed), total = m.pts[k].total;
   const who = (m.owners?.[k] || []).map(o => `<span><i class="own ${o.role || ''}">${av(userById(o.id)?.avatar)}</i>${o.id === S.me?.id ? 'Ty' : esc(userById(o.id)?.name || '?')} <b class="num ${cls(total)}">${signed(total * roleMult(o.role)) || '0'}</b>${o.role ? ` <span class="muted">×${o.role === 'c' ? '2' : '1,5'}</span>` : ''}</span>`).join('');
-  const points = steps ? `<div class="tiny tp-h">Skąd te punkty</div><div class="seg">${n.map((x, i) => `<button data-act="tape-side" data-id="${m.id}|${i}" aria-pressed="${i === side}">${esc(x)}</button>`).join('')}</div>
-    ${who ? `<div class="pl-who tp-who">${who}</div>` : ''}
+  const points = steps ? `<div class="tp-box"><div class="tiny tp-h">Skąd te punkty</div><div class="seg">${n.map((x, i) => `<button data-act="tape-side" data-id="${m.id}|${i}" aria-pressed="${i === side}">${esc(x)}</button>`).join('')}</div>
+    <div class="tp-pts${anim ? ` in-${anim}` : ''}">${who ? `<div class="pl-who tp-who">${who}</div>` : ''}
     <div style="margin-top:12px">${tapeLib.stepsSvg(steps, total, signed)}</div>
-    <table class="tp-t">${steps.map(s => `<tr><th>${s.set ? 'Set ' + s.set : 'Mecz'}</th><td class="muted">${esc(s.text)}</td><td class="num ${cls(s.d)}">${signed(s.d) || '0'}</td></tr>`).join('')}</table>` : '';
+    <table class="tp-t">${steps.map(s => `<tr><th>${s.set ? 'Set ' + s.set : 'Mecz'}</th><td class="muted">${esc(s.text)}</td><td class="num ${cls(s.d)}">${signed(s.d) || '0'}</td></tr>`).join('')}</table></div></div>` : '';
   return `<div class="tape" data-m="${m.id}">${tapeHead(m)}${points}
     <div class="tiny tp-h">Szansa na wygraną po każdej wizycie</div>${tapeLib.chanceSvg(line, n.map(esc), marks, esc(`Szansa na wygraną: ${n[0]} od ${Math.round(line[0].p * 100)}%, najwięcej ${Math.round(Math.max(...line.map(x => x.p)) * 100)}%, na końcu ${line[line.length - 1].p * 100}%`), st.at)}
     <div class="tp-say small" aria-live="polite">${st.at != null ? tapeSay(m, line, st.at) : '<span class="muted">Przesuń palcem po wykresie albo dotknij momentu poniżej. To prosty model: zna rozstawienie graczy i to, jak dotąd punktowali w tym meczu.</span>'}</div>
@@ -7059,7 +7112,7 @@ const actions = {
   // like a day's picture: it waits above the chat field and goes out with the next message
   'tape-chat': id => { ui.dayAtt = { what: 'tape', key: id }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; actions.chat(); pinChat(); },
   'tape-at': ref => { const [id, i] = ref.split('|').map(Number), box = document.querySelector(`.tape[data-m="${id}"]`); if (box) tapePoint(box, i); },
-  'tape-side': ref => { const [m, side] = ref.split('|').map(Number); ui.tape = { ...(ui.tape?.m === m ? ui.tape : {}), m, side }; render(); },
+  'tape-side': ref => { const [m, side] = ref.split('|').map(Number), was = tapeSide(S.matches.find(x => x.id === m)); ui.tapeAnim = side === was ? null : side > was ? 'l' : 'r'; ui.tape = { ...(ui.tape?.m === m ? ui.tape : {}), m, side }; render(); },
   match: id => { ui.openMatch = ui.openMatch === Number(id) ? null : Number(id); ui.reactFor = null; if (ui.openMatch) markSeen(ui.openMatch); navReplace(); render(); },
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'share-chat': () => { if (!share) return;
