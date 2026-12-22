@@ -5,7 +5,7 @@ import {
   squadSaveError, championPickError,
 } from './scoring.js';
 import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, adminMessage, pushAdmin } from './push.js';
-import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial, cleanWrapText } from './league.js';
+import { AVATARS, REACTIONS, MAX_COMMENT, COMMENT_SQL, LIVE_SQL, readsOf, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial, cleanWrapText } from './league.js';
 import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
 import { signalCron, probe } from './signal.js';
 
@@ -39,6 +39,11 @@ function randomCode() {
 const randomToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cleanName = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
 
+/** The user has read the league-wide thread up to message `upTo` (never moves back). No rev bump: the poll carries it. */
+const markRead = (env, userId, upTo, now) => env.DB.prepare(`INSERT INTO chat_reads (user_id, last_id, at)
+  SELECT ?, id, ? FROM comments WHERE match_id = 0 AND id <= ? ORDER BY id DESC LIMIT 1
+  ON CONFLICT(user_id) DO UPDATE SET last_id = excluded.last_id, at = excluded.at WHERE excluded.last_id > chat_reads.last_id`)
+  .bind(userId, new Date(now).toISOString(), upTo);
 const deleteComment = (env, id) => env.DB.batch([
   env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id),
   env.DB.prepare('DELETE FROM reactions WHERE target = ?').bind(`c${id}`),
@@ -84,9 +89,9 @@ async function handle(req, env, ctx) {
     const [rev, seen] = (await env.DB.batch([
       ...(token ? [touch(env, token, now)] : []),
       env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'"),
-      env.DB.prepare('SELECT id, last_seen FROM users'),
+      env.DB.prepare(LIVE_SQL),
     ])).slice(-2);
-    return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])), seen: Object.fromEntries(seen.results.map(u => [u.id, u.last_seen || null])) });
+    return json({ rev: Number(rev.results[0]?.value || 0), presence: Object.fromEntries(seen.results.map(u => [u.id, presence(u.last_seen, now)])), seen: Object.fromEntries(seen.results.map(u => [u.id, u.last_seen || null])), ...(token ? { reads: readsOf(seen.results) } : {}) });
   }
 
   // Older messages of the league-wide thread, newest first: GET /api/comments?before=<id>
@@ -94,7 +99,7 @@ async function handle(req, env, ctx) {
     const me = await auth(req, env);
     if (!me) return fail('Zaloguj się ponownie.', 401);
     const before = Number(url.searchParams.get('before')) || Number.MAX_SAFE_INTEGER;
-    const { results } = await env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 AND id < ? ORDER BY id DESC LIMIT ?').bind(before, CHAT_PAGE).all();
+    const { results } = await env.DB.prepare(`${COMMENT_SQL} WHERE c.match_id = 0 AND c.id < ? ORDER BY c.id DESC LIMIT ?`).bind(before, CHAT_PAGE).all();
     return json({ comments: results.map(outComment), more: results.length === CHAT_PAGE });
   }
 
@@ -105,11 +110,24 @@ async function handle(req, env, ctx) {
     if (match !== 0 && !MATCH_IDS.has(match)) return fail('Nie ma takiego meczu.');
     const text = cleanComment(body.text);
     if (!text) return fail('Napisz coś najpierw.');
-    await env.DB.batch([
-      env.DB.prepare('INSERT INTO comments (match_id, user_id, text, created_at) VALUES (?, ?, ?, ?)').bind(match, me.id, text, new Date(now).toISOString()),
+    const at = new Date(now).toISOString();
+    // an answer points only at a comment that exists in the same thread
+    const [added] = await env.DB.batch([
+      env.DB.prepare('INSERT INTO comments (match_id, user_id, text, created_at, reply_to) VALUES (?, ?, ?, ?, (SELECT id FROM comments WHERE id = ? AND match_id = ?))')
+        .bind(match, me.id, text, at, Number(body.reply) || 0, match),
+      ...(match === 0 ? [markRead(env, me.id, Number.MAX_SAFE_INTEGER, now)] : []),
       bumpRev(env),
     ]);
     if (match === 0) ctx.waitUntil(pushChat(env, me, text, now));
+    return json({ ok: true, id: added.meta.last_row_id, at });
+  }
+
+  // How far I have read the league-wide thread: { id: the newest message on my screen }
+  if (route === 'POST /api/chat/read') {
+    const me = await auth(req, env);
+    if (!me) return fail('Zaloguj się ponownie.', 401);
+    if (!(Number(body.id) > 0)) return fail('Brak wiadomości.');
+    await markRead(env, me.id, Number(body.id), now).run();
     return json({ ok: true });
   }
 
@@ -272,6 +290,7 @@ async function handle(req, env, ctx) {
         env.DB.prepare('DELETE FROM cards WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM reactions WHERE user_id = ? OR target IN (SELECT \'c\' || id FROM comments WHERE user_id = ?)').bind(body.id, body.id),
         env.DB.prepare('DELETE FROM comments WHERE user_id = ?').bind(body.id),
+        env.DB.prepare('DELETE FROM chat_reads WHERE user_id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM users WHERE id = ?').bind(body.id),
         env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(body.id),
         bumpRev(env),

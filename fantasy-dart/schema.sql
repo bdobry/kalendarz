@@ -40,7 +40,14 @@ CREATE TABLE IF NOT EXISTS comments (
   match_id INTEGER NOT NULL,
   user_id INTEGER NOT NULL,
   text TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  reply_to INTEGER            -- the comment this one answers (migrations/002)
+);
+-- How far each user has read the league-wide thread (the small faces under a message). Outside the snapshot: never bumps rev.
+CREATE TABLE IF NOT EXISTS chat_reads (
+  user_id INTEGER PRIMARY KEY,
+  last_id INTEGER NOT NULL,
+  at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS reactions (
   target TEXT NOT NULL,

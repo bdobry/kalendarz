@@ -3,7 +3,7 @@
 //   L2: one row of the `snapshot` table (shared by all instances; a fresh instance reads it instead of recomputing).
 // A miss on both recomputes from the tables. Storing the special cards earned meanwhile is part of a recompute,
 // so they are given as soon as anyone looks (and by the cron, which looks every 15 minutes).
-import { loadLeague, buildSnapshot, timelineOf, cardChanges, bumpRev } from './league.js';
+import { LIVE_SQL, readsOf, loadLeague, buildSnapshot, timelineOf, cardChanges, bumpRev } from './league.js';
 import { dayRecaps } from './scoring.js';
 import { pushLeaderCard, pushSeasonCard } from './push.js';
 
@@ -19,19 +19,20 @@ export const fits = (snap, ver, rev, now) => !!snap && snap.ver === ver && snap.
 export const dropL1 = () => { L1.snap = null; L1.pending = null; };
 
 /**
- * One round trip for what every request needs: the current rev, everyone's last_seen (online dots) and, with a
+ * One round trip for what every request needs: the current rev, everyone's last_seen (online dots) and place in the chat and, with a
  * token, who is asking.
  */
 export async function readLive(env, token) {
   const stmts = [
     env.DB.prepare("SELECT value FROM settings WHERE key = 'rev'"),
-    env.DB.prepare('SELECT id, last_seen FROM users'),
+    env.DB.prepare(LIVE_SQL),
   ];
   if (token) stmts.push(env.DB.prepare('SELECT id, name, avatar, code FROM users WHERE token = ?').bind(token));
   const [rev, users, me] = await env.DB.batch(stmts);
   return {
     rev: Number(rev.results[0]?.value || 0),
     seen: Object.fromEntries(users.results.map(u => [u.id, u.last_seen || null])),
+    reads: readsOf(users.results),
     me: me?.results[0] || null,
   };
 }

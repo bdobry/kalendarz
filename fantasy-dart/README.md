@@ -53,6 +53,8 @@ w bazie (`wrangler d1 execute … --remote --command "…"`), a potem:
 curl -X POST https://fantasy-dart.bdobry.workers.dev/api/admin/refresh -H 'x-admin-key: …'   # przelicz i odśwież strony
 ```
 
+Kto dokąd przeczytał czat (`chat_reads`) leży poza snapshotem i nie podbija `rev`: idzie z każdym `/api/rev` i `/api/state`.
+
 Karty specjalne są zapisywane (`cards`) i domyślnie zostają, nawet gdy poprawka zabierze powód. Lista takich kart
 i ewentualne usunięcie:
 

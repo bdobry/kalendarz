@@ -211,6 +211,21 @@
   .cr-list { display: grid; gap: 4px; max-height: 34vh; overflow-y: auto; }
   .cmt-tail { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
   .cmt-rxs { margin-top: 4px; }
+  .cmt-extra, .cmt-list, .social-rx { display: contents; }
+  /* an answer: the start of the message it answers, above it; a tap goes there */
+  .cmt-q { display: flex; gap: 6px; align-items: center; max-width: 100%; min-width: 0; margin: 4px 0 1px; padding: 3px 9px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--surface2); color: var(--muted); font-size: 12.5px; line-height: 1.4; text-align: left; }
+  .social .cmt-q { background: var(--surface); }
+  .cmt-q b { flex: none; color: var(--text); font-weight: 600; } .cmt-q > span { min-width: 0; }
+  .cmt-q .emote { height: 18px; } .cmt-q .cemo { font-size: 18px; }
+  .cmt.cont .cmt-q { margin-bottom: 6px; }
+  .cmt-re { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .cmt-re .cmt-q { flex: 1; margin: 0; }
+  .cmt-re-x { flex: none; width: 30px; height: 30px; border-radius: 50%; color: var(--muted); font-size: 20px; line-height: 1; }
+  .rxpop-re { flex: 1 0 100%; padding: 2px 0 9px; border-bottom: 1px solid var(--line); color: var(--accent); font-size: 14px; font-weight: 600; text-align: center; }
+  .cmt.pend .cmt-text { opacity: .55; }
+  .cmt-err { display: flex; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--red, #f87171); } .cmt-err button { color: var(--text); text-decoration: underline; }
+  /* who has read the chat up to here, like on Messenger */
+  .cmt-reads { display: flex; justify-content: flex-end; align-self: flex-end; gap: 3px; margin-top: -10px; padding: 0 2px; }
+  .cmt-reads .avatar { width: 16px; height: 16px; font-size: 9px; }
   .cmt-line { display: flex; align-items: flex-end; min-width: 0; margin-top: 3px; }
   .cmt-line > .cmt-tail { flex: none; margin-left: 6px; }
   .bubble { min-width: 0; padding: 6px 11px; border-radius: 4px 16px 16px 16px; background: var(--surface2); border: 1px solid var(--line); }
@@ -1350,7 +1365,7 @@ let adminKey = localStorage.getItem(LS.admin);
 // The ranking's legend (rankHelp) is open until its reader closes it; the choice is kept on the device.
 /** The days of the round on screen in the match list, for the swipe. */
 let matchDays = { keys: [], day: null };
-const ui = { rankHelp: localStorage.getItem('fd.rankHelp') !== '0', tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, rankSort: 'pts', auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reactFor: null, emoFor: null };
+const ui = { rankHelp: localStorage.getItem('fd.rankHelp') !== '0', tab: 'home', chatFilter: ['all', 'chat', 'match'].includes(localStorage.getItem('fd.chatFilter')) ? localStorage.getItem('fd.chatFilter') : 'all', round: null, rankRound: null, rankChart: null, rankSort: 'pts', auth: 'join', avatar: null, newCode: null, sheet: null, draft: null, openMatch: null, editProfile: false, adminMatch: null, loading: false, cdraft: {}, reply: {}, reactFor: null, emoFor: null };
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1426,7 +1441,7 @@ async function load() {
   } catch (e) {
     if (!S) { $('#app').innerHTML = `<p class="center muted" style="padding-top:30vh">Nie udało się połączyć z ligą.<br>${esc(e.message)}</p><p class="center" style="margin-top:16px"><button class="btn sm ghost" data-act="reload">Spróbuj ponownie</button></p>`; return; }
   }
-  render();
+  refreshView();
 }
 
 /** The stage that is on right now: the latest one that has started, or the next one once all its matches are finished. */
@@ -1570,8 +1585,71 @@ let chatMore = null;          // null = not known yet, then whether the server h
 const thread = mid => {
   const own = S.comments.filter(c => c.m === mid);
   if (mid === 0) { const ids = new Set(own.map(c => c.id)); for (const c of chatOlder.values()) if (!ids.has(c.id)) own.push(c); }
-  return own.sort((a, b) => a.id - b.id);
+  return own.concat(outbox.filter(c => c.m === mid)).sort((a, b) => a.id - b.id);
 };
+// Messages on their way to the server: shown at once, last in their thread (ids above PEND), until the answer brings
+// the real one. A failed one stays with "Ponów" / "Usuń".
+const PEND = 1e12, outbox = [];
+let pendSeq = 0;
+async function deliver(p) {
+  p.err = false;
+  try {
+    const r = await api('/api/comment', { match: p.m, text: p.text, ...(p.re ? { reply: p.re.id } : {}) });
+    outbox.splice(outbox.indexOf(p), 1);
+    if (r.id && !S.comments.some(c => c.id === r.id)) { S.comments.unshift({ id: r.id, m: p.m, u: p.u, text: p.text, at: r.at, ...(p.re ? { re: p.re } : {}) }); syncChat(); }
+  } catch (e) {
+    p.err = true; toast(e.status ? e.message : 'Nie wysłano — sprawdź połączenie', true);
+    return refreshView();
+  }
+  refreshView();
+  await load();
+}
+/** The message being answered in a thread, as the `re` of a comment, or null. */
+function replyOf(mid) {
+  const c = ui.reply[mid] && thread(mid).find(x => x.id === ui.reply[mid]);
+  return c ? { id: c.id, u: c.u, t: [...c.text].slice(0, 160).join('') } : null;
+}
+// ---------- redrawing under a comment being typed ----------
+const commentField = () => { const a = document.activeElement; return a?.matches?.('[data-input="comment"]') ? a : null; };
+/** Redraws the page; while a comment is being typed only the threads, so the field, its text and the keyboard stay. */
+function refreshView() { if (commentField()) { patchThreads(); ui.stale = true; } else render(); }
+function patchThreads() {
+  const videos = [...document.querySelectorAll('video.xv')].filter(v => v.currentTime > 0);
+  const box = $('#chat-box');
+  if (box) {
+    const top = box.scrollTop;
+    box.innerHTML = chatFeed(ui.chatFilter || 'all');
+    box.scrollTop = chatStick || chatPinned() ? box.scrollHeight : ui.chatPrepended ? top + box.scrollHeight - (box._sh || box.scrollHeight) : top;
+    ui.chatPrepended = false; box._sh = box.scrollHeight;
+  }
+  document.querySelectorAll('.cmt-list').forEach(el => { el.innerHTML = commentsHtml(thread(Number(el.dataset.id))); });
+  document.querySelectorAll('.social-rx').forEach(el => { el.innerHTML = reactBar(el.dataset.id); });
+  for (const v of videos) { const n = document.querySelector(`video.xv[data-k="${v.dataset.k}"]`); if (n && n !== v) n.replaceWith(v); }
+  reportRead();
+}
+// ---------- who has read the chat ----------
+// S.reads = { userId: { id: newest message read, at } }, brought by the state and by every poll.
+let readSent = '';
+/** Tells the league I have read the chat up to its newest message: only when it is really on my screen. */
+function reportRead() {
+  if (!S?.me || document.hidden || openThread() !== 0 || ui.player || kread || ui.chatFilter === 'match' || !(chatStick || chatPinned())) return;
+  const last = Math.max(0, ...S.comments.filter(c => c.m === 0).map(c => c.id)), key = `${S.me.id}|${last}`;
+  if (readSent === key || last <= (S.reads?.[S.me.id]?.id || 0)) return;
+  readSent = key;
+  api('/api/chat/read', { id: last }).catch(() => { if (readSent === key) readSent = ''; });
+}
+/** message id -> the others whose reading ends there (not under one's own message: its author has read it anyway) */
+function readsByMessage() {
+  const out = {}, own = thread(0).filter(c => c.id < PEND);
+  for (const [uid, r] of Object.entries(S.reads || {})) {
+    if (Number(uid) === S.me.id || !userById(Number(uid))) continue;
+    const last = own.filter(c => c.id <= r.id).pop();
+    if (last && last.u !== Number(uid)) (out[last.id] ||= []).push(Number(uid));
+  }
+  return out;
+}
+let chatReads = {};
+const readsHtml = id => (chatReads[id] ? `<button class="cmt-reads" data-act="reads" data-id="${chatReads[id].join(',')}" aria-label="Odczytane: ${esc(chatReads[id].map(u => userById(u).name).join(', '))}">${chatReads[id].map(u => `<span class="avatar">${av(userById(u).avatar)}</span>`).join('')}</button>` : '');
 const isNew = c => c.u !== S.me.id && c.id > (seen[c.m] || 0);
 const unseen = mid => S.comments.filter(c => c.m === mid && isNew(c)).length;
 /** Opening the chat reads the chat and, unless filtered out, the comments under matches that its feed shows. */
@@ -1808,12 +1886,14 @@ function hideRxPop() { document.querySelector('.rxpop')?.remove(); }
 /** The reaction picker: a small floating window next to the "+" that opened it. */
 function showRxPop(target, btn) {
   hideRxPop();
+  if (target[0] === 'c' && Number(target.slice(1)) > PEND) return;   // not sent yet
   const by = reactionsOf(target);
   const pop = document.createElement('div');
   pop.className = 'rxpop'; pop.dataset.for = target;
   pop.innerHTML = S.reactionEmoji.map(e => `<button class="rx ${(by[e] || []).includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${target}|${e}">${emo(e)}</button>`).join('');
   // a message of mine (or any, for the admin) is deleted from here, not with a button next to the bubble
   const c = target[0] === 'c' && S.comments.concat([...chatOlder.values()]).find(x => x.id === Number(target.slice(1)));
+  if (c) pop.innerHTML = `<button class="rxpop-re" data-act="reply" data-id="${c.m}|${c.id}">↩ Odpowiedz</button>` + pop.innerHTML;
   if (c && (c.u === S.me.id || adminKey)) pop.innerHTML += `<button class="rxpop-del" data-act="comment-del" data-id="${c.id}">Usuń wiadomość</button>`;
   document.body.append(pop);
   const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
@@ -1823,26 +1903,34 @@ function showRxPop(target, btn) {
 /** A message of emoji and emotes only: shown bigger and without a bubble, like in other chats. */
 const onlyEmoji = t => !t.replace(/:[a-z0-9-]{2,20}:/g, k => (EMOTES[k] ? '' : k))
   .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3\s]/gu, '');
+/** The start of the message a comment answers (`re`); `plain` = inside a button, so not one itself. */
+function quoteHtml(mid, re, plain) {
+  if (!re) return '';
+  if (!re.u) return '<span class="cmt-q"><span>wiadomość usunięta</span></span>';
+  const inner = `<b>${re.u === S.me.id ? 'Ty' : esc(userById(re.u)?.name || '?')}</b><span class="ellipsis">${richText(re.t.replace(/\s+/g, ' '))}</span>`;
+  return plain ? `<span class="cmt-q">${inner}</span>` : `<button class="cmt-q" data-act="quote-go" data-id="${mid}|${re.id}">${inner}</button>`;
+}
 /** One comment; `bubbles` = text in a chat bubble; `cont` = a follow-up of the same author shortly after, drawn without avatar and name like in other chats. */
 function commentHtml(c, cont, bubbles) {
   const u = userById(c.u);
   const mine = c.u === S.me.id;
-  const rxs = reactBar('c' + c.id, true, true);
+  const rxs = reactBar('c' + c.id, true, true), q = quoteHtml(c.m, c.re), pend = c.id > PEND;
+  const err = c.err ? `<div class="cmt-err">Nie wysłano <button data-act="cmt-retry" data-id="${c.id}">Ponów</button><button data-act="cmt-drop" data-id="${c.id}">Usuń</button></div>` : '';
   const x = `<button class="cmt-x" data-act="comment-del" data-id="${c.id}" title="usuń" aria-label="Usuń wiadomość">×</button>`;
   if (bubbles) {
     // the league chat: a messenger — mine on the right without avatar and name, the day stands on a divider so the time is enough
-    const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}</span>`;
+    const tail = pend ? '' : `<span class="cmt-tail">${plusBtn('c' + c.id, true)}</span>`;
     const head = cont ? '' : mine ? `<div class="cmt-me">${fmtHM(c.at)}</div>` : `<div class="small"><b>${esc(u?.name || '?')}</b> <span class="muted cmt-when">${fmtHM(c.at)}</span></div>`;
-    return `<div class="cmt ${cont ? 'cont' : ''} ${mine ? 'mine' : ''}" data-cid="${c.id}">${mine ? '' : `<span class="avatar">${av(u?.avatar)}</span>`}<div class="grow">${head}
-      <div class="cmt-line"><div class="cmt-text ${onlyEmoji(c.text) ? 'jumbo' : `bubble ${mine ? 'mine' : ''}`}" title="${fmtAgo(c.at)}">${richText(c.text, true)}</div>${tail}</div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
+    return `<div class="cmt ${cont ? 'cont' : ''} ${mine ? 'mine' : ''} ${pend ? 'pend' : ''}" data-cid="${c.id}">${mine ? '' : `<span class="avatar">${av(u?.avatar)}</span>`}<div class="grow">${head}${q}
+      <div class="cmt-line"><div class="cmt-text ${onlyEmoji(c.text) ? 'jumbo' : `bubble ${mine ? 'mine' : ''}`}" title="${fmtAgo(c.at)}">${richText(c.text, true)}</div>${tail}</div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}${err}</div></div>${readsHtml(c.id)}`;
   }
-  const tail = `<span class="cmt-tail">${plusBtn('c' + c.id, true)}${cont && (mine || adminKey) ? x : ''}</span>`;
-  const del = mine || adminKey ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : '';
+  const tail = pend ? '' : `<span class="cmt-tail">${plusBtn('c' + c.id, true)}${cont && (mine || adminKey) ? x : ''}</span>`;
+  const del = !pend && (mine || adminKey) ? ` <button class="small muted" style="text-decoration:underline" data-act="comment-del" data-id="${c.id}">usuń</button>` : '';
   // under a match the face and the name open that player's profile
   const prof = u ? `data-act="user" data-id="${u.id}" aria-label="Profil: ${esc(u.name)}"` : '';
-  return `<div class="cmt ${cont ? 'cont' : ''}" data-cid="${c.id}"><button class="avatar cmt-prof" ${prof}>${av(u?.avatar)}</button><div class="grow">
+  return `<div class="cmt ${cont ? 'cont' : ''} ${pend ? 'pend' : ''}" data-cid="${c.id}"><button class="avatar cmt-prof" ${prof}>${av(u?.avatar)}</button><div class="grow">
     ${cont ? '' : `<div class="small"><button class="cmt-who" ${prof}>${mine ? 'Ty' : esc(u?.name || '?')}</button> <span class="muted cmt-when">${fmtAgo(c.at)}</span>${del}</div>`}
-    <div class="cmt-text" title="${fmtAgo(c.at)}">${richText(c.text, true)}${tail}</div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}</div></div>`;
+    ${q}<div class="cmt-text" title="${fmtAgo(c.at)}">${richText(c.text, true)}${tail}</div>${rxs ? `<div class="cmt-rxs">${rxs}</div>` : ''}${err}</div></div>`;
 }
 const GROUP_GAP = 5 * 60e3;   // messages of one author closer than this share one header
 /** A thread; the league-wide chat draws messages in bubbles, the comments under a match without. */
@@ -1852,16 +1940,18 @@ const commentsHtml = (list, bubbles) => list.map((c, i) => {
   const same = !!p && p.u === c.u && Date.parse(c.at) - Date.parse(p.at) < GROUP_GAP && (!bubbles || onlyEmoji(p.text) === onlyEmoji(c.text));
   return commentHtml(c, same, bubbles);
 }).join('');
-const commentForm = (mid, placeholder) => `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}${mid === 0 && ui.dayAtt ? dayAttached() : ''}
+/** What stands above a comment field: the emote picker, an attached day picture, the message being answered. */
+const composerExtra = mid => { const re = replyOf(mid); return `${ui.emoFor === mid ? `<div class="emo-pick">${Object.keys(EMOTES).filter(k => S.reactionEmoji.includes(k)).map(k => `<button type="button" data-act="emote-add" data-id="${mid}|${k}">${emo(k)}</button>`).join('')}</div>` : ''}${mid === 0 && ui.dayAtt ? dayAttached() : ''}${re ? `<div class="cmt-re">${quoteHtml(mid, re, true)}<button type="button" class="cmt-re-x" data-act="reply-x" data-id="${mid}" aria-label="Nie odpowiadaj na tę wiadomość">×</button></div>` : ''}`; };
+const commentForm = (mid, placeholder) => `<div class="cmt-extra" data-id="${mid}">${composerExtra(mid)}</div>
   <form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
   <button type="button" class="cmt-emo" data-act="emote-pick" data-id="${mid}" aria-label="Wstaw emotkę" aria-expanded="${ui.emoFor === mid}">😀</button>
-  <textarea name="text" rows="1" maxlength="${S.maxComment - (mid === 0 && ui.dayAtt ? dayChatUrl(ui.dayAtt).length + 1 : 0)}" placeholder="${mid === 0 && ui.dayAtt ? 'Dodaj coś od siebie (nie trzeba)…' : placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="cmt-send" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
+  <textarea name="text" rows="1" data-ph="${placeholder}" maxlength="${S.maxComment - (mid === 0 && ui.dayAtt ? dayChatUrl(ui.dayAtt).length + 1 : 0)}" placeholder="${mid === 0 && ui.dayAtt ? 'Dodaj coś od siebie (nie trzeba)…' : placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="cmt-send" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
 /** Reactions and comments under an opened match. */
 function socialBlock(m) {
   const a = P(m.p1), b = P(m.p2);
   const fs = a?.fs && b?.fs ? `<a class="fs-link" href="https://www.flashscore.pl/mecz/dart/${a.fs}/${b.fs}/" target="_blank" rel="noopener">Flashscore ↗</a>` : '';
-  return `<div class="pad social"><div class="social-top">${reactBar('m' + m.id)}${fs}</div>
-    ${commentsHtml(thread(m.id))}${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
+  return `<div class="pad social"><div class="social-top"><div class="social-rx" data-id="m${m.id}">${reactBar('m' + m.id)}</div>${fs}</div>
+    <div class="cmt-list" data-id="${m.id}">${commentsHtml(thread(m.id))}</div>${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
 }
 const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
 /** Mini chat on the ranking screen: the latest few messages and a field that opens the full thread. */
@@ -1947,6 +2037,7 @@ const seedTag = p => (p.seed ? `<span class="tag">#${p.seed}</span>` : '');
 // ---------- views ----------
 function render() {
   if (!S) return;
+  ui.stale = false;
   if (S.me && openThread() === 0) markChatSeen();   // however the chat was reached
   const app = $('#app');
   const box = $('#chat-box');
@@ -1999,13 +2090,14 @@ function render() {
     // on top, keep the same message in view.
     if (!keep || chatStick || chatPinned()) nbox.scrollTop = nbox.scrollHeight;
     else nbox.scrollTop = ui.chatPrepended ? nbox.scrollHeight - keep.fromBottom : keep.top;
-    ui.chatPrepended = false;
+    ui.chatPrepended = false; nbox._sh = nbox.scrollHeight;
     if (chatMore == null) chatMore = S.comments.filter(c => c.m === 0).length >= S.chatShown;
     chatRO?.disconnect(); chatRO?.observe(nbox);
   }
   document.body.style.overflow = ui.sheet || ui.player ? 'hidden' : '';
   if (ui.cardIn) { ui.cardIn = false; cardEnter(); } else applyTilt();
   document.querySelectorAll('[data-input="comment"]').forEach(el => { if (el.value) growField(el); });
+  reportRead();
 }
 
 const TABS = [['matches', '🆚', 'Mecze'], ['squad', '🎯', 'Skład'], ['home', '🏠', 'Start'], ['rank', '🏆', 'Ranking'], ['chat', '💬', 'Czat']];
@@ -3176,11 +3268,11 @@ function chartSheet(sh, r) {
 const CHAT_FILTERS = [['all', 'Wszystko'], ['chat', 'Tylko czat'], ['match', 'Pod meczami']];
 function viewChat() {
   const f = ui.chatFilter || 'all';
-  ui.chatAnim = null;
+  const anim = ui.chatAnim; ui.chatAnim = null;
   const seg = CHAT_FILTERS.map(([id, l]) => `<button data-act="chat-filter" data-id="${id}" aria-pressed="${f === id}">${l}</button>`).join('');
   return `<div class="chat-view"><header class="top"><h1>Tematy zamykane</h1><span class="muted small">czat ligi · ${S.standings.length} graczy</span></header>
     <div class="seg">${seg}</div>
-    <div class="chat-box${ui.chatAnim ? ' in-' + ui.chatAnim : ''}" id="chat-box">${chatFeed(f)}</div>
+    <div class="chat-box${anim ? ' in-' + anim : ''}" id="chat-box">${chatFeed(f)}</div>
     ${f === 'match' ? '<p class="small muted center">Komentarz do meczu piszesz pod meczem — dotknij karty, żeby do niego przejść.</p>' : `<div>${commentForm(0, 'Napisz coś do wszystkich')}</div>`}</div>`;
 }
 /** The day on a divider of the feed. */
@@ -3203,7 +3295,7 @@ function matchCommentsHtml(cs) {
   };
   const head = `<span class="mc-head"><span class="tiny grow">Pod meczem · ${esc(S.rounds[m.round].name)}</span><span class="more-link">mecz ›</span></span>
     <span class="mc-vs">${side(m.p1)}<b class="num mc-score">${m.done ? `${m.s1}:${m.s2}` : m.planned ? fmtHM(m.planned) : '–'}</b>${side(m.p2, true)}</span>`;
-  const rows = cs.map(c => `<span class="mc-row"><span class="avatar">${av(userById(c.u)?.avatar)}</span><span style="min-width:0"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="muted" style="font-size:12px">${fmtHM(c.at)}</span><br><span style="overflow-wrap:anywhere">${richText(c.text)}</span></span></span>`).join('');
+  const rows = cs.map(c => `<span class="mc-row"><span class="avatar">${av(userById(c.u)?.avatar)}</span><span style="min-width:0"><b>${c.u === S.me.id ? 'Ty' : esc(userById(c.u)?.name || '?')}</b> <span class="muted" style="font-size:12px">${fmtHM(c.at)}</span><br>${quoteHtml(c.m, c.re, true)}<span style="overflow-wrap:anywhere">${richText(c.text)}</span></span></span>`).join('');
   // a div, not a button: the match's reactions inside are buttons of their own (react / "+"), the rest of the card opens the match
   return `<div class="mc-card" role="button" tabindex="0" data-act="goto-match" data-id="${m.id}|${cs[cs.length - 1].id}">${head}<div class="mc-rx">${reactBar('m' + m.id, true)}</div><span class="mc-rows">${rows}</span></div>`;
 }
@@ -3225,6 +3317,7 @@ const recapCardHtml = (i, bare) => {
 const windowEventHtml = w => `<div class="lg-card gold"><span class="lg-head">Okno transferowe</span><span class="lg-note">Okno otwarte do <b>${fmtTime(S.roundStart[w.after + 1])}</b> · 2 transfery na gracza</span></div>`;
 /** League messages, recent comments under matches and the day recaps, in time order; a run of league messages keeps the messenger grouping. */
 function chatFeed(f) {
+  chatReads = readsByMessage();
   const own = thread(0);
   const complete = chatMore === false || own.length < S.chatShown;
   const oldest = own.length ? Date.parse(own[0].at) : 0;
@@ -6911,9 +7004,29 @@ const actions = {
   react: async id => {
     const [target, emoji] = id.split('|');
     hideRxPop();
-    await api('/api/react', { target, emoji });
-    await load();
+    // shown at once; the server hears about them one by one, and the league is read again after the last one
+    const flip = () => { const i = S.reactions.findIndex(r => r.t === target && r.u === S.me.id && r.e === emoji); if (i < 0) S.reactions.push({ t: target, u: S.me.id, e: emoji }); else S.reactions.splice(i, 1); };
+    flip(); refreshView();
+    rxBusy++;
+    rxChain = rxChain.then(() => api('/api/react', { target, emoji })).catch(e => { flip(); refreshView(); toast(e.message, true); }).then(() => { if (!--rxBusy) return load(); });
   },
+  reply: ref => {
+    const [mid, id] = ref.split('|').map(Number);
+    hideRxPop(); ui.reply[mid] = id; render(); focusComment(mid);
+  },
+  'reply-x': mid => { const typing = commentField(); ui.reply[mid] = null; render(); if (typing) focusComment(mid); },
+  'quote-go': async ref => {
+    const [mid, id] = ref.split('|').map(Number);
+    const find = () => document.querySelector(`${mid ? '.social' : '#chat-box'} .cmt[data-cid="${id}"]`);
+    if (!mid) { chatStick = false; chatPinUntil = 0; for (let i = 0; i < 20 && !find() && chatMore; i++) { await loadOlderChat(); if (chatLoading) await new Promise(r => setTimeout(r, 200)); } }
+    const el = find();
+    if (!el) return toast('Nie znaleziono tej wiadomości', true);
+    el.scrollIntoView({ block: 'center' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800);
+  },
+  reads: ids => toast('Odczytane: ' + ids.split(',').map(u => `${userById(Number(u))?.name || '?'} ${fmtAgo(S.reads[u]?.at)}`).join(', ')),
+  'cmt-retry': id => { const p = outbox.find(c => c.id === Number(id)); if (p) { deliver(p); refreshView(); } },
+  'cmt-drop': id => { const i = outbox.findIndex(c => c.id === Number(id)); if (i >= 0) outbox.splice(i, 1); refreshView(); },
   'comment-del': async id => {
     hideRxPop();
     if (!confirm('Usunąć ten komentarz?')) return;
@@ -6993,16 +7106,31 @@ const actions = {
   },
 };
 
+let rxChain = Promise.resolve(), rxBusy = 0;   // reactions on their way to the server
+function focusComment(mid) {
+  const el = document.querySelector(`[data-input="comment"][data-id="${mid}"]`);
+  if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
 const forms = {
-  comment: async f => {
+  // The message shows at once and the field stays ready for the next one; deliver() sends it.
+  comment: f => {
     const mid = Number(f.match.value), att = mid === 0 && ui.dayAtt && dayIdx(ui.dayAtt.key) >= 0 ? ui.dayAtt : null;
-    const text = att ? `${dayChatUrl(att)} ${f.text.value.trim()}`.trim() : f.text.value;
-    if (!text.trim()) return toast('Napisz coś najpierw', true);
-    await api('/api/comment', { match: mid, text });
-    ui.cdraft[mid] = ''; ui.emoFor = null; if (att) ui.dayAtt = null;
-    if (mid === 0) { chatStick = true; pinChat(); }
-    await load();
+    const text = (att ? `${dayChatUrl(att)} ${f.text.value.trim()}` : f.text.value).trim();
+    if (!text) return toast('Napisz coś najpierw', true);
+    const re = replyOf(mid), last = thread(mid).pop();
+    const p = { id: PEND + ++pendSeq, m: mid, u: S.me.id, text, at: new Date(Math.max(Date.now(), last ? Date.parse(last.at) + 1 : 0)).toISOString(), ...(re ? { re } : {}) };
+    outbox.push(p);
+    ui.cdraft[mid] = ''; ui.emoFor = null; ui.reply[mid] = null; if (att) ui.dayAtt = null;
+    if (mid === 0) chatStick = true;
+    if (commentField() === f.text) {
+      f.text.value = ''; f.text.style.height = '';
+      f.text.maxLength = S.maxComment; f.text.placeholder = f.text.dataset.ph;
+      f.text.closest('form').parentNode.querySelector('.cmt-extra').innerHTML = '';
+      patchThreads(); ui.stale = true;
+      if (mid) { alignUntil = Date.now() + 600; keepFieldVisible(); }
+    } else render();
     if (mid === 0) pinChat();
+    deliver(p);
   },
   register: async f => {
     ui.nameInput = f.name.value;
@@ -7136,6 +7264,9 @@ document.addEventListener('input', e => {
   $('#pick-list').innerHTML = tmp.querySelector('#pick-list').innerHTML;
 });
 
+// A tap on the send button or on reactions leaves the focus in the field: the keyboard stays for the next message, and the
+// tab bar does not come back under an open picker (the thread would scroll and close it).
+document.addEventListener('mousedown', e => { if (commentField() && (rxOpen() || e.target.closest('.cmt-send, .rx')) && !e.target.closest('textarea')) e.preventDefault(); });
 // Comment fields grow with the text (up to ~5 lines); Enter sends, Shift+Enter starts a new line.
 function growField(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 124) + 'px'; }
 document.addEventListener('keydown', e => {
@@ -7220,7 +7351,7 @@ async function loadOlderChat() {
     for (const c of r.comments) chatOlder.set(c.id, c);
     chatMore = r.more;
     ui.chatPrepended = true;
-    if (ui.tab === 'chat' && !ui.sheet) render();
+    if (ui.tab === 'chat' && !ui.sheet) refreshView();
   } catch (e) { toast(e.message, true); }
   finally { chatLoading = false; }
 }
@@ -7229,6 +7360,7 @@ document.addEventListener('scroll', e => {
   const b = e.target;
   chatGap = b.scrollHeight - b.scrollTop - b.clientHeight;
   chatStick = chatGap < 40 || chatPinned();
+  if (chatStick) reportRead();
   if (b.scrollTop < 300) loadOlderChat();
 }, true);
 // When the thread gets shorter or taller (the keyboard slides in or out, the field grows by a line) it stays
@@ -7258,10 +7390,13 @@ document.addEventListener('error', e => {
   el.replaceWith(span);
 }, true);
 
-// While the page is visible, ask every 30 s whether anything changed (one cheap request that also marks me as
-// online) and reload the league only when it did — never over an open form, a picker or a comment being typed.
+// While the page is visible, ask every 30 s (every 5 s in the chat or an opened match, every 15 s once nobody has touched
+// the screen for 5 minutes) whether anything changed (one cheap request that also marks me as
+// online) and reload the league only when it did — never over an open form or a picker; under a comment being typed only
+// the threads are redrawn (refreshView).
 const quiet = () => !document.hidden && S && !document.fullscreenElement && !document.webkitFullscreenElement && (!ui.sheet || ['recap', 'wrap', 'half'].includes(ui.sheet.type)) && !ui.player && !ui.editProfile && !ui.newCode && !ui.loading
-  && !(document.activeElement && document.activeElement.matches('input, textarea'));
+  && !(document.activeElement && document.activeElement.matches('input, textarea') && !(commentField() && openThread() != null));
+const rxOpen = () => !!document.querySelector('.rxpop');
 // The moments at which the league changes by the clock alone (a match starting, the lock, a round starting): the rev
 // stays the same then, so the poll also reloads once one of them has passed since the last load. Measured on the
 // server's clock (S.now) plus the time gone by here, so a wrong clock on the phone does not matter.
@@ -7270,21 +7405,32 @@ const clockMoved = () => {
   return [S.lock, ...Object.values(S.roundStart || {}), ...S.matches.map(m => m.start)]
     .some(t => { t = Date.parse(t); return t > from && t <= to; });
 };
+let pollTick = 0, polling = false, lastTouch = Date.now();
+for (const ev of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true, capture: true });
 setInterval(async () => {
-  if (document.hidden || !S || !S.me) return;
+  pollTick++;
+  if (document.hidden || !S || !S.me || polling) return;
+  if (ui.stale && !commentField() && !rxOpen() && quiet()) render();   // the rest of the page catches up once the typing is over
+  if (pollTick % (openThread() == null || ui.player ? 6 : Date.now() - lastTouch < 5 * 60e3 ? 1 : 3)) return;
+  if (rxBusy || rxOpen() || outbox.some(c => !c.err)) return;
   if (clockMoved() && quiet()) { load(); return; }
+  polling = true;
   try {
     const r = await api('/api/rev');
-    if (r.rev !== S.rev) { if (quiet()) load(); return; }
+    if (rxBusy || rxOpen() || outbox.some(c => !c.err)) return;
+    if (r.rev !== S.rev) { if (quiet()) await load(); return; }
+    const others = x => JSON.stringify({ ...x, [S.me.id]: 0 });
+    const newReads = !!r.reads && others(r.reads) !== others(S.reads);
+    if (r.reads) S.reads = r.reads;
     let changed = false;
     for (const u of S.standings) {
       const p = u.id === S.me.id ? 'on' : r.presence[u.id] || 'off';
       if (p !== u.presence) { u.presence = p; changed = true; }
       if (r.seen && r.seen[u.id]) u.seen = r.seen[u.id];
     }
-    if (changed && quiet()) render();
-  } catch {}
-}, 30000);
+    if (quiet() && (changed && !commentField() || newReads && openThread() === 0)) refreshView();
+  } catch {} finally { polling = false; }
+}, 5000);
 document.addEventListener('visibilitychange', () => { if (quiet()) load(); });
 
 // Auto-update: every few minutes read the tiny version.json published next to this page (its number changes only with
@@ -7295,8 +7441,8 @@ let pageNew = null, pageCheckedAt = Date.now();   // pageNew: the number to relo
 const pageRevNow = async () => (await (await fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?v=' + Date.now(), { cache: 'no-store' })).json()).rev;
 const safeToReload = () => !ui.newCode && !ui.editProfile && !ui.loading
   && !(S && S.me && S.me.squad && ui.draft && draftDirty())
-  && !Object.values(ui.cdraft).some(Boolean)
-  && !document.querySelector('input:focus, textarea:focus')
+  && !Object.values(ui.cdraft).some(Boolean) && !Object.values(ui.reply).some(Boolean) && !outbox.length
+  && !document.querySelector('input:focus, textarea:focus:not([data-input="comment"])') && (document.hidden || !commentField())
   && !kread && !share
   && (document.hidden || !ui.sheet || ['recap'].includes(ui.sheet.type));
 async function checkPage() {

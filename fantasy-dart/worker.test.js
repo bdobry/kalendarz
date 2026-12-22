@@ -140,6 +140,51 @@ describe('results and corrections', () => {
     expect(how()).toEqual([null, 'same', 'fix', 'fix']);
   });
 
+  it('an answer carries the start of what it answers, only within one thread; a deleted one leaves just its id', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const post = async (token, body) => (await call('/api/comment', { token, body })).data.id;
+    const a = await post('tok1', { match: 0, text: 'kto wygra?' });
+    const b = await post('tok2', { match: 0, text: 'Littler', reply: a });
+    const c = await post('tok2', { match: 101, text: 'zły wątek', reply: a });
+    const find = async id => (await state('tok1')).comments.find(x => x.id === id);
+    expect((await find(b)).re).toEqual({ id: a, u: 1, t: 'kto wygra?' });
+    expect((await find(c)).re).toBeUndefined();
+    const page = (await call(`/api/comments?before=${b + 1}`, { token: 'tok1' })).data.comments;
+    expect(page[0]).toMatchObject({ id: b, re: { id: a, u: 1 } });
+    await call('/api/comment/delete', { token: 'tok1', body: { id: a } });
+    expect((await find(b)).re).toEqual({ id: a });
+  });
+
+  it('chat reads: move only forward, never past the newest message, without a new rev, for managers only', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const a = (await call('/api/comment', { token: 'tok1', body: { match: 0, text: 'raz' } })).data.id;
+    const b = (await call('/api/comment', { token: 'tok1', body: { match: 0, text: 'dwa' } })).data.id;
+    const r0 = rev();
+    const reads = async () => (await call('/api/rev', { token: 'tok1' })).data.reads;
+    expect((await reads())[1].id).toBe(b);   // the author has read it
+    await call('/api/chat/read', { token: 'tok2', body: { id: a } });
+    expect((await reads())[2]).toEqual({ id: a, at: '2026-12-15T09:00:00.000Z' });
+    await call('/api/chat/read', { token: 'tok2', body: { id: 1e9 } });
+    expect((await reads())[2].id).toBe(b);
+    await call('/api/chat/read', { token: 'tok2', body: { id: a } });
+    expect((await reads())[2].id).toBe(b);
+    expect(rev()).toBe(r0);
+    expect((await state('tok3')).reads[2].id).toBe(b);
+    expect((await state()).reads).toEqual({});
+    expect((await call('/api/rev')).data.reads).toBeUndefined();
+    expect((await call('/api/chat/read', { body: { id: b } })).status).toBe(401);
+  });
+
+  it('comments under matches do not fall out of the state after 200', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const ins = env.DB.sqlite.prepare("INSERT INTO comments (match_id, user_id, text, created_at) VALUES (101, 1, ?, '2026-12-15T08:00:00.000Z')");
+    for (let i = 0; i < 300; i++) ins.run(`k${i}`);
+    expect((await state('tok1')).comments.filter(c => /^k\d+$/.test(c.text))).toHaveLength(300);
+  });
+
   it('the poll answers the revision and touches last_seen in one batch', async () => {
     at('2026-12-22T10:00:00Z');
     f.seed(env.DB, T('2026-12-21T00:00:00Z'));

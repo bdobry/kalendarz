@@ -36,9 +36,15 @@ export const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '�
   ':dirklol:', ':dirkrage:', ':asp:', ':lukegoat:', ':gianyou:', ':giansigma:', ':bullyhuh:', ':bullyyes:',
   ':bigfish:', ':littler:', ':mvg:', ':bunting:', ':bunting3:', ':price:', ':gezzy-huh:', ':price-cant-hear:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
 export const MAX_COMMENT = 280;
-export const COMMENTS_SHOWN = 200;   // latest comments under matches in the state
+export const COMMENTS_SHOWN = 1500;  // comments under matches in the state: a safety cap, meant to hold the whole tournament (they have no pages)
 export const CHAT_SHOWN = 150;       // latest messages of the league-wide thread in the state; older ones come in pages
-export const outComment = c => ({ id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at });
+/** Comments with the start of the one they answer; append WHERE / ORDER BY on `c`. */
+export const COMMENT_SQL = 'SELECT c.id, c.match_id, c.user_id, c.text, c.created_at, c.reply_to, q.user_id AS q_user, substr(q.text, 1, 160) AS q_text FROM comments c LEFT JOIN comments q ON q.id = c.reply_to';
+/** re = the comment it answers: { id, u, t }, only { id } once that one was deleted. */
+export const outComment = c => ({
+  id: c.id, m: c.match_id, u: c.user_id, text: c.text, at: c.created_at,
+  ...(c.reply_to ? { re: c.q_user ? { id: c.reply_to, u: c.q_user, t: c.q_text } : { id: c.reply_to } } : {}),
+});
 export const playersById = Object.fromEntries(data.players.map(p => [p.id, p]));
 /** A snapshot is recomputed at least this often, whatever else holds: only a safety net (every write through the API
  *  bumps rev, a manual fix in the database is followed by POST /api/admin/refresh), so it can be long. */
@@ -56,6 +62,9 @@ export const PLANNED = {};
 }
 // "on" = page open in the last couple of minutes, "day" = seen in the last 24 hours.
 export const presence = (iso, now) => { const age = iso ? now - Date.parse(iso) : Infinity; return age < 150e3 ? 'on' : age < 864e5 ? 'day' : 'off'; };
+/** What is read per request about everyone: last_seen and how far they have read the chat. */
+export const LIVE_SQL = 'SELECT u.id, u.last_seen, r.last_id, r.at AS read_at FROM users u LEFT JOIN chat_reads r ON r.user_id = u.id';
+export const readsOf = rows => Object.fromEntries(rows.filter(u => u.last_id).map(u => [u.id, { id: u.last_id, at: u.read_at }]));
 // Open pages poll /api/rev and reload only when this counter has moved; a snapshot is keyed by it too.
 export const bumpRev = env => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rev', '1') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1");
 
@@ -68,8 +77,8 @@ export async function loadLeague(env) {
     env.DB.prepare('SELECT match_id, s1, s2, stats, COALESCE(entered_at, updated_at) AS entered_at FROM results'),
     env.DB.prepare("SELECT key, value FROM settings WHERE key NOT LIKE 'push:%' AND key NOT LIKE 'sig:%'"),
     env.DB.prepare('SELECT user_id, player FROM champ_picks'),
-    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id <> 0 ORDER BY id DESC LIMIT ?').bind(COMMENTS_SHOWN),
-    env.DB.prepare('SELECT id, match_id, user_id, text, created_at FROM comments WHERE match_id = 0 ORDER BY id DESC LIMIT ?').bind(CHAT_SHOWN),
+    env.DB.prepare(`${COMMENT_SQL} WHERE c.match_id <> 0 ORDER BY c.id DESC LIMIT ?`).bind(COMMENTS_SHOWN),
+    env.DB.prepare(`${COMMENT_SQL} WHERE c.match_id = 0 ORDER BY c.id DESC LIMIT ?`).bind(CHAT_SHOWN),
     env.DB.prepare('SELECT target, user_id, emoji FROM reactions'),
     env.DB.prepare('SELECT match_id, planned FROM schedule'),
     env.DB.prepare('SELECT user_id, COUNT(*) AS n FROM comments GROUP BY user_id'),
@@ -391,7 +400,7 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
 
 /**
  * The state for one viewer as JSON text. me = { id, name, avatar, code } or null; live = { seen: { userId: iso } },
- * the last_seen of everyone, read per request (online dots).
+ * the last_seen of everyone (online dots) and, in `reads`, how far they have read the chat; both read per request.
  */
 export function renderState(snap, me, live, now) {
   const p = snap.private;
@@ -426,7 +435,7 @@ export function renderState(snap, me, live, now) {
   const meOut = me ? meBlock(me, p.versions, p.champ, p.lock, p.window, now) : null;
   return `{"now":${JSON.stringify(new Date(now).toISOString())},${snap.head},"matches":[${matches.join(',')}],`
     + `"standings":${JSON.stringify(standings)},"me":${JSON.stringify(meOut)},"wrap":${JSON.stringify(wrap)},`
-    + `"comments":${me ? p.comments : '[]'},"reactions":${me ? p.reactions : '[]'}}`;
+    + `"comments":${me ? p.comments : '[]'},"reactions":${me ? p.reactions : '[]'},"reads":${JSON.stringify(me ? live.reads || {} : {})}}`;
 }
 
 /** The last_seen of everyone, as renderState wants it, from a league (tests, cron). */
