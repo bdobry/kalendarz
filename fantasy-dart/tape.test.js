@@ -84,10 +84,13 @@ describe('the tape of a match', () => {
     expect(ends[ends.length - 1]).toMatchObject({ p: 1, legs: [6, 5] });
     expect(ends.slice(0, -1).every(x => x.p > .05 && x.p < .95)).toBe(true);
   });
-  it('calls it a comeback only when the winner had fallen well below the chance before the match', () => {
-    const line = (...p) => [...p.map(x => ({ p: x })), { p: 1, w: 0, sets: [3, 1] }];
-    expect(storyOf(line(.5, .2, .7))).toBe('Powrót z 20% szans');
-    expect(storyOf(line(.22, .18, .7))).toBe('Od 18% szans do wygranej');
+  it('calls it a comeback only when the winner was behind or nearly out in the decider, a surprise when he was only weaker on paper', () => {
+    // [set, chance of p1, sets after it] …, p1 wins
+    const line = (...x) => x.map(([set, p, sets]) => ({ set, p, ...(sets && { sets, end: true, w: 0 }) }));
+    expect(storyOf(line([1, .5], [1, .3, [0, 1]], [2, .2], [2, .5, [1, 1]], [3, .7, [2, 1]], [4, 1, [3, 1]]))).toBe('Powrót z 20% szans');
+    expect(storyOf(line([1, .6], [1, .7, [1, 0]], [2, .5, [1, 1]], [3, .7, [2, 1]], [4, .5, [2, 2]], [5, .1], [5, 1, [3, 2]]))).toBe('Powrót z 10% szans');
+    expect(storyOf(line([1, .29], [1, .18], [1, .4, [1, 0]], [2, .6, [2, 0]], [3, .5, [2, 1]], [4, 1, [3, 1]]))).toBe('Niespodzianka z 29% szans');
+    expect(storyOf(line([1, .5], [1, .22], [1, .6, [1, 0]], [2, .8, [2, 0]], [3, 1, [3, 0]]))).toBe('Bez straty seta');
   });
   it('splits the points of both sides into sets without losing any', () => {
     const { legs } = cleanTape({ left: 'joe-hunt', sets: SETS }, m);

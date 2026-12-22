@@ -94,13 +94,20 @@ export function chanceSvg(line, names, marks, label, at = null) {
     ${half('tp-up', 0, mid, A)}${half('tp-dn', mid, H, B)}<text class="tp-nm" x="2" y="16">${names[0]}</text><text class="tp-nm" x="2" y="${H - 6}">${names[1]}</text>
     ${marks.map(({ i }, k) => `<g><circle cx="${X(i)}" cy="${Y(line[i].p).toFixed(1)}" r="9" fill="#fff" stroke="var(--surface2)" stroke-width="2"/><text class="tp-no" x="${X(i)}" y="${(Y(line[i].p) + 4).toFixed(1)}" text-anchor="middle">${k + 1}</text></g>`).join('')}<path class="tp-cur" d="${at == null ? '' : curPath(line, at)}" stroke="#fff"/></svg>`;
 }
-/** What kind of match it was, in a few words: from how low the winner's chance fell and how the sets went. A comeback is a
- *  fall well below the chance before the match: an outsider who was never behind has not come back from anything. */
+/** What kind of match it was, in a few words. A comeback needs the winner to have been in real trouble: hardly any chance
+ *  left while behind in sets or in the deciding one. An outsider who was only weaker on paper has made a surprise. */
 export function storyOf(line) {
-  const last = line[line.length - 1], w = last.w, [a, b] = last.sets, lost = w ? a : b, own = x => Math.round((w ? 1 - x.p : x.p) * 100), low = Math.min(...line.map(own));
+  const last = line[line.length - 1], w = last.w, [a, b] = last.sets, lost = w ? a : b, decider = Math.abs(a - b) === 1, own = x => Math.round((w ? 1 - x.p : x.p) * 100);
+  let sets = [0, 0], low = 100, trouble = 100;
+  for (const x of line) {
+    low = Math.min(low, own(x));
+    if (sets[w] < sets[1 - w] || (decider && x.set === last.set)) trouble = Math.min(trouble, own(x));
+    if (x.sets) sets = x.sets;
+  }
+  if (trouble <= 25) return `Powrót z ${Math.max(1, trouble)}% szans`;
+  if (own(line[0]) <= 35) return `Niespodzianka z ${own(line[0])}% szans`;
   if (!lost) return 'Bez straty seta';
-  if (low <= 25 && own(line[0]) - low >= 10) return `Powrót z ${Math.max(1, low)}% szans`;
-  return Math.abs(a - b) === 1 ? 'Zdecydował ostatni set' : low >= 40 ? 'Pod pełną kontrolą' : `Od ${low}% szans do wygranej`;
+  return decider ? 'Zdecydował ostatni set' : low >= 40 ? 'Pod pełną kontrolą' : `Od ${low}% szans do wygranej`;
 }
 /** The same line, small and without words, for the card in the chat; a dot on the point `at`; `fill`: stretched to its box. */
 export function miniSvg(line, at, fill) {
