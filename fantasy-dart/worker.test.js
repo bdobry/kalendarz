@@ -271,9 +271,19 @@ describe('results and corrections', () => {
     expect((await get()).length).toBe(22);
     await call('/api/admin/result', { admin: true, body: { id: m.id, sets: sum, stats: { ...stats, [m.p1]: { ...STATS.p1, t180: 4 } } } });
     expect(await get()).toBe(null);
+    // "none" is tried again for a day (counted from the first one), then left alone; it never wipes legs already stored
     expect((await tape({ id: m.id, none: true })).data.ok).toBe(true);
+    expect(await missing()).toBe(true);
+    at('2026-12-22T08:00:00Z');
+    await tape({ id: m.id, none: true });
+    expect(await missing()).toBe(true);
+    at('2026-12-22T10:00:00Z');
     expect(await missing()).toBe(false);
     expect(await get()).toBe(null);
+    await call('/api/admin/result', { admin: true, body: { id: m.id, sets: sum, stats } });
+    await tape({ id: m.id, left: m.p1, sets: SETS });
+    await tape({ id: m.id, none: true });
+    expect((await get()).length).toBe(22);
   });
 
   it('GET /api/admin/comments gives the night editor what was written between two moments', async () => {

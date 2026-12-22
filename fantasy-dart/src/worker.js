@@ -285,9 +285,10 @@ async function handle(req, env, ctx) {
     }
 
     // The tapes (src/tape.js). GET: the finished matches still without one, newest first. POST: { id, left, sets } or { id, none: true }.
+    // The pages sometimes come out garbled, so "none" is not final at once: the match stays on the list for a day after the first one.
     if (route === 'GET /api/admin/tape') {
       const league = await loadLeague(env);
-      const { results } = await env.DB.prepare('SELECT match_id FROM tapes').all();
+      const { results } = await env.DB.prepare("SELECT match_id FROM tapes WHERE legs <> '[]' OR saved_at < ?").bind(new Date(now - 24 * 3600e3).toISOString()).all();
       const has = new Set(results.map(r => r.match_id));
       const missing = league.matches.filter(m => m.done && !has.has(m.id)).sort((a, b) => b.id - a.id);
       return json({ missing: missing.map(m => ({ id: m.id, p1: m.p1, p2: m.p2, n1: playersById[m.p1].name, n2: playersById[m.p2].name, s1: m.s1, s2: m.s2 })) });
@@ -297,7 +298,8 @@ async function handle(req, env, ctx) {
       if (!m) return fail('Nie ma meczu o takim id.');
       const { legs, error } = body.none === true ? { legs: [] } : cleanTape(body, m);
       if (error) return fail(error);
-      await env.DB.prepare('INSERT INTO tapes (match_id, legs, saved_at) VALUES (?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET legs = excluded.legs, saved_at = excluded.saved_at')
+      const again = body.none === true ? 'DO NOTHING' : 'DO UPDATE SET legs = excluded.legs, saved_at = excluded.saved_at';
+      await env.DB.prepare(`INSERT INTO tapes (match_id, legs, saved_at) VALUES (?, ?, ?) ON CONFLICT(match_id) ${again}`)
         .bind(m.id, JSON.stringify(legs), new Date(now).toISOString()).run();
       return json({ ok: true, legs: legs.length });
     }
