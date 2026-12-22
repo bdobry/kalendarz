@@ -110,7 +110,7 @@ export function deriveLeague({ users, squads = [], results = [], settings = [], 
   return {
     cards, users: users.map(u => ({ id: u.id, name: u.name, avatar: u.avatar, last_seen: u.last_seen ?? null })), versions, matches, prevMatches, champ,
     lock: set.lock || DEFAULT_LOCK, openedAt, social, planned, rev: Number(set.rev || 0), enteredAt, dayAt, commentCounts,
-    editorial: editorialOf(settings),
+    editorial: editorialOf(settings), wrapText: wrapTextOf(settings),
   };
 }
 
@@ -119,6 +119,43 @@ function editorialOf(settings) {
   const out = {};
   for (const r of settings) if (r.key.startsWith('ed:')) { try { out[r.key.slice(3)] = JSON.parse(r.value); } catch {} }
   return out;
+}
+/** The editors' words for one manager's wrap-up slides, kept in settings as "wr:<user id>" → JSON (see cleanWrapText). */
+function wrapTextOf(settings) {
+  const out = {};
+  for (const r of settings) if (r.key.startsWith('wr:')) { try { out[r.key.slice(3)] = JSON.parse(r.value); } catch {} }
+  return out;
+}
+/**
+ * What the editors may write for one manager's wrap-up, checked and cut to what fits the slides:
+ * { story: { title, chapters: [[day key, text] × 3] }, turn: { title, body, more, from, to (player ids) }, whatif, letter: [paragraphs] }.
+ * Every part is optional; a slide without words writes its own from the numbers, only the letter is left out.
+ * `days` = the keys of the match days. Returns { text } or { error }.
+ */
+export function cleanWrapText(e, days) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return { error: 'Pole "text" musi być obiektem.' };
+  const str = (v, max, name) => { if (typeof v !== 'string' || !v.trim()) throw new Error(`"${name}" musi być tekstem.`); const t = v.trim().replace(/\s+/g, ' '); if (t.length > max) throw new Error(`"${name}" ma ${t.length} znaków, najwyżej ${max}.`); return t; };
+  const pid = (v, name) => { if (v == null) return undefined; if (!Object.hasOwn(playersById, String(v))) throw new Error(`"${name}": nie ma takiego zawodnika.`); return String(v); };
+  try {
+    const out = {};
+    if (e.story != null) {
+      const ch = e.story.chapters;
+      if (!Array.isArray(ch) || ch.length !== 3) throw new Error('"story.chapters": dokładnie 3 rozdziały [dzień, treść].');
+      out.story = { title: str(e.story.title, 34, 'story.title'), chapters: ch.map((c, k) => {
+        if (!Array.isArray(c) || !days.includes(c[0])) throw new Error(`"story.chapters[${k}]": [dzień meczowy RRRR-MM-DD, treść].`);
+        return [c[0], str(c[1], 110, `story.chapters[${k}]`)];
+      }) };
+      if (ch.some((c, k) => k && c[0] <= ch[k - 1][0])) throw new Error('"story.chapters": dni po kolei, każdy inny.');
+    }
+    if (e.turn != null) out.turn = { title: str(e.turn.title, 40, 'turn.title'), body: str(e.turn.body, 200, 'turn.body'), more: e.turn.more ? str(e.turn.more, 130, 'turn.more') : undefined, from: pid(e.turn.from, 'turn.from'), to: pid(e.turn.to, 'turn.to') };
+    if (e.whatif != null) out.whatif = str(e.whatif, 170, 'whatif');
+    if (e.letter != null) {
+      if (!Array.isArray(e.letter) || !e.letter.length || e.letter.length > 4) throw new Error('"letter": od 1 do 4 akapitów.');
+      out.letter = e.letter.map((p, k) => str(p, 210, `letter[${k}]`));
+      if (out.letter.join('').length > 560) throw new Error('"letter": razem najwyżej 560 znaków.');
+    }
+    return Object.keys(out).length ? { text: JSON.parse(JSON.stringify(out)) } : { error: 'Pusty tekst.' };
+  } catch (err) { return { error: err.message }; }
 }
 /** The automatic briefs of the Kurier's front page the editor may leave out (index.html, DAY_DRAW.news). */
 /** The special front pages the night editor may ask for (the automatic ones fire by themselves, see index.html). */
@@ -317,7 +354,7 @@ export function buildSnapshot(league, now, { ver = 'dev', timeline = timelineOf(
   const cardDays = (league.cards || []).reduce((by, c) => { (by[c.user_id] ||= []).push(c.day); return by; }, {});
   const badges = computeBadges({ ...story, timeline, playersById, over, cards: cardDays });
   const wrapAll = wrapUp({ ...story, timeline, standings, playersById, me: null });
-  const wrapMe = Object.fromEntries(users.map(u => [u.id, wrapUp({ ...story, timeline, standings, playersById, me: u.id, leagueWrap: wrapAll.league }).me]));
+  const wrapMe = Object.fromEntries(users.map(u => [u.id, { ...wrapUp({ ...story, timeline, standings, playersById, me: u.id, leagueWrap: wrapAll.league }).me, text: league.wrapText?.[u.id] }]));
 
   const fixed = {
     lock, cats: CATS, rounds: ROUNDS, points: POINTS, champPoints: CHAMP_POINTS, avatars: AVATARS,

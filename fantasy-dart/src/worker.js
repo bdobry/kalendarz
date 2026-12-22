@@ -5,7 +5,7 @@ import {
   squadSaveError, championPickError,
 } from './scoring.js';
 import { pushRoute, pushWindowOpened, pushResult, pushChat, pushCron, adminMessage, pushAdmin } from './push.js';
-import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial } from './league.js';
+import { AVATARS, REACTIONS, MAX_COMMENT, outComment, playersById, presence, bumpRev, loadLeague, renderState, timelineOf, cardChanges, cleanEditorial, cleanWrapText } from './league.js';
 import { readLive, getSnapshot, refreshSnapshot, storeCards } from './snapshot.js';
 import { signalCron, probe } from './signal.js';
 
@@ -333,6 +333,27 @@ async function handle(req, env, ctx) {
         const { ed, error } = cleanEditorial(body.ed, league.users);
         if (error) return fail(error);
         await env.DB.batch([env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, JSON.stringify(ed)), bumpRev(env)]);
+      }
+      await refreshSnapshot(env, now, ctx);
+      return json({ ok: true });
+    }
+
+    // Everybody's own part of the wrap-up (with the words already written), for the editors who write them.
+    if (route === 'GET /api/admin/wrap') {
+      const { rev } = await readLive(env);
+      const snap = await getSnapshot(env, now, rev, ctx);
+      return json({ ready: snap.wrap.ready, users: snap.standings.filter(s => s.hasSquad).map(s => ({ id: s.id, name: s.name, rank: s.rank, total: s.total, wrap: snap.wrapMe[s.id] })) });
+    }
+    // The words on one manager's wrap-up slides: { user, text: {…} } (see cleanWrapText) or { user, delete: true }.
+    if (route === 'POST /api/admin/wrap') {
+      const league = await loadLeague(env);
+      if (!league.users.some(u => u.id === body.user)) return fail('Nie ma takiego gracza.');
+      const key = 'wr:' + body.user;
+      if (body.delete) await env.DB.batch([env.DB.prepare('DELETE FROM settings WHERE key = ?').bind(key), bumpRev(env)]);
+      else {
+        const { text, error } = cleanWrapText(body.text, timelineOf(league).days.map(d => d.key));
+        if (error) return fail(error);
+        await env.DB.batch([env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, JSON.stringify(text)), bumpRev(env)]);
       }
       await refreshSnapshot(env, now, ctx);
       return json({ ok: true });

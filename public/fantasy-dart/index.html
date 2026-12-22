@@ -623,6 +623,16 @@
   .story-end { position: absolute; left: 6.6%; right: 6.6%; bottom: 8%; z-index: 4; display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
   .story-end .btn { background: #fff; color: #0b0d10; }
   .story-end .btn.ghost { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #fff; }
+  #case-slot { position: absolute; inset: 0; }
+  .case { position: absolute; inset: 0; background: #07080b; }
+  .case canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; } .case canvas:active { cursor: grabbing; }
+  .case-hd { position: absolute; top: 0; left: 0; right: 0; max-width: 560px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 60px 0 18px; pointer-events: none; }
+  .case-hd b { display: block; font: 800 32px/1.02 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .case .story-x { top: calc(10px + env(safe-area-inset-top)); }
+  .case-ft { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #07080b 46%); pointer-events: none; }
+  .case-ft > div { max-width: 532px; margin: 0 auto; display: grid; grid-template-columns: 48px 1fr 48px; gap: 10px; align-items: center; text-align: center; font-size: 14px; }
+  .case-ft button { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line); font-size: 24px; line-height: 1; }
+  .case-ft span { display: block; }
   .story-note { position: absolute; left: 0; right: 0; top: 52px; z-index: 3; text-align: center; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .story-cv.in, .story-card.in { animation: none; } }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
@@ -768,6 +778,7 @@
   .fk-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; }
   .fk-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
   .fk-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .brow .more-link { flex: none; font-size: 12.5px; color: var(--muted); padding: 6px 0 6px 12px; margin: -6px 0; }
   .fk-line .more-link { flex: none; white-space: nowrap; }
   .fcard[data-act] { cursor: pointer; }
   .deck { display: flex; gap: 14px; margin: 0 -12px; padding: 6px calc(50% - 98px) 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -1455,6 +1466,7 @@ function routeHash() {
     else if (sh.type === 'pick') seg.push('wybor-' + sh.cat);
     else if (sh.type === 'admin') { seg.push('admin'); if (ui.adminMatch) seg.push('mecz-' + ui.adminMatch); }
     else if (sh.type === 'battle') seg.push('bitwa-' + sh.id);
+    else if (sh.type === 'case') seg.push('gablota-' + sh.id);
     else seg.push({ settings: 'ustawienia', rules: 'zasady', wrap: 'podsumowanie', half: 'polmetek', all: 'zawodnicy', champ: 'mistrz' }[sh.type]);
   }
   if (ui.player) seg.push('zawodnik-' + ui.player.pid);
@@ -1492,6 +1504,7 @@ function applyRoute(hash) {
     else if (s === 'podsumowanie' && S.wrap?.me) ui.sheet = { type: 'wrap', slide: 0 };
     else if (s === 'polmetek' && userById(S.me.id)?.hasSquad && (halfOpen() || adminKey)) ui.sheet = { type: 'half', slide: 0 };
     else if (/^bitwa-\d+$/.test(s) && battleOf(S.matches.find(m => m.id === num(s)))) ui.sheet = { type: 'battle', id: num(s), slide: 0 };
+    else if (/^gablota-\d+$/.test(s) && userById(num(s))) ui.sheet = { type: 'case', id: num(s) };
     else if (s === 'ustawienia') ui.sheet = { type: 'settings' };
     else if (s === 'zasady') ui.sheet = { type: 'rules' };
     else if (s === 'admin') ui.sheet = { type: 'admin' };
@@ -1960,6 +1973,7 @@ function render() {
   wrapPaint();
   halfPaint();
   btPaint();
+  casePaint();
   const dchip = $('#sheet .dchip[aria-pressed=true]');
   if (dchip) {
     // the chosen day in the middle of the strip; another day of the same sheet glides there from where the strip was
@@ -3259,6 +3273,7 @@ const WRAP_TONES = {
   killer: { base: ['#36082a', '#9a1350', '#d9742a'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(251,146,60,.4)', ink: '#ffe4c4' },
   nine: { base: ['#170b3d', '#3b1a8a', '#0b5f8a'], a1: 'rgba(255,255,255,.22)', a2: 'rgba(236,72,153,.4)', ink: '#e9d5ff' },
   leader: { base: ['#1a0f03', '#5a3a08', '#a86a0a'], a1: 'rgba(255,255,255,.2)', a2: 'rgba(255,214,102,.38)', ink: '#ffd772' },
+  paper: { base: ['#14100c', '#2a1d14', '#4a2a1c'], a1: 'rgba(255,240,210,.16)', a2: 'rgba(179,38,30,.3)', ink: '#f0d9b0' },
   season: { base: ['#080c1f', '#1f2a66', '#3a3258'], a1: 'rgba(255,255,255,.2)', a2: 'rgba(255,214,102,.26)', ink: '#ffd97a' },
 };
 const ROUND_SHORT = { 1: 'R1', 2: 'R2', 3: 'R3', 4: 'R4', 5: 'ĆF', 6: 'PF', 7: 'F' };
@@ -3277,6 +3292,49 @@ const dayNice = key => dayDate(key).toLocaleDateString('pl-PL', { day: 'numeric'
 const realNames = ids => ids.map(id => userById(id)?.name || '?').join(', ');
 /** Where the picture of an avatar comes from ([src, from another site]), null for an emoji or a text one. */
 const avatarSrc = a => { const em = EMOTES[a]; return !em || em.text ? null : em.photo ? [em.photo, false] : em.gif ? [em.gif, true] : em.tv ? [`https://cdn.7tv.app/emote/${em.tv}/2x.webp`, true] : null; };
+
+/** One's own finished matches, darter by darter: { m, r (round), pid, side, role, base, pts }, a darter against another of one's own twice. */
+function ownMatches(uid) {
+  const out = [];
+  for (const m of S.matches) if (m.done && m.pts) for (const side of ['p1', 'p2']) {
+    const o = (m.owners?.[side] || []).find(x => x.id === uid);
+    if (o) { const base = m.pts[side].total; out.push({ m, r: m.round, pid: m[side], side, role: o.role || null, base, pts: base * (o.role === 'c' ? 2 : o.role === 'v' ? 1.5 : 1) }); }
+  }
+  return out;
+}
+/** The place `uid` would have with `total` points, everybody else as they are. */
+const placeWith = (uid, total) => 1 + S.standings.filter(s => s.hasSquad && s.id !== uid && s.total > total + 1e-9).length;
+/**
+ * "What if one darter had the armband all the time": in every round he played for the squad he takes it from the captain
+ * (who becomes the vice when it was the vice who took over). The best such darter among those that change anything.
+ */
+function wrapWhatIf(me, own) {
+  let best = null;
+  for (const pid of new Set(own.map(c => c.pid))) {
+    let diff = 0, changed = false;
+    for (const mine of own.filter(c => c.pid === pid && c.role !== 'c')) {
+      changed = true;
+      diff += mine.base * (mine.role === 'v' ? .5 : 1);
+      for (const c of own) if (c.r === mine.r && c.role === 'c') diff -= c.base * (mine.role === 'v' ? .5 : 1);
+    }
+    if (changed && (!best || diff > best.diff)) best = { pid, diff };
+  }
+  return best && { ...best, total: me.total + best.diff, place: placeWith(me.id, me.total + best.diff) };
+}
+/** The season in three chapters, for a manager the editors have not written about (yet): the start, the biggest move, the end. */
+function wrapStory(ser, n) {
+  const R = ser.rank, L = R.length - 1, days = S.timeline.days;
+  if (L < 2) return null;
+  let mid = 1;
+  for (let i = 1; i < L; i++) if (Math.abs(R[i] - R[i - 1]) > Math.abs(R[mid] - R[mid - 1])) mid = i;
+  const top = ser.pts.indexOf(Math.max(...ser.pts)), d = R[mid - 1] - R[mid], day = `${signed(ser.pts[mid])} pkt tego dnia.`;
+  const title = R.every(x => x === 1) ? 'Od startu do mety' : R[L] === 1 ? 'Droga na szczyt' : R[L] === n && R[0] <= 3 ? 'Z podium do piwnicy' : R[L] < R[0] ? 'Coraz wyżej' : R[L] > R[0] ? 'Pod górkę' : 'Tam i z powrotem';
+  return { title, chapters: [
+    [days[0].key, `Na start ${signed(ser.pts[0])} pkt i ${R[0]}. miejsce.`],
+    [days[mid].key, d ? `${d > 0 ? 'Awans' : 'Spadek'} z ${R[mid - 1]}. na ${R[mid]}. miejsce. ${day}` : `Wciąż ${R[mid]}. miejsce. ${day}`],
+    [days[L].key, `${S.wrap.ready ? 'Meta' : 'Na dziś'}: ${R[L]}. miejsce. Najlepszy dzień to ${dayNice(days[top].key)}: ${signed(ser.pts[top])}.`],
+  ] };
+}
 
 /** Everything the slides and the poster show, from the state. */
 function wrapData() {
@@ -3312,21 +3370,39 @@ function wrapData() {
     won: st.won, played: st.played, dayPts: ser.pts, best: bestI < 0 ? null : { pts: ser.pts[bestI], i: bestI, key: S.timeline.days[bestI].key },
     mvp: my.mvp && P(my.mvp.pid) ? { ...my.mvp, p: P(my.mvp.pid) } : null,
     win, cards, top, byRar: [0, 1, 2, 3].map(r => cards.filter(c => cardRarity(c) === r).length), uniq: cards.filter(cardUnique).length,
+    ...wrapWords(me, my, ser, ranked.length),
     badges, badgesOf: S.badgeDefs.length, podium: ranked.slice(0, 3), awards, messages: L.messages, reactions: S.reactions.length,
   };
+}
+/** The slides with a story: the editors' words (wrap.me.text, see cleanWrapText in the Worker) or, without them, words made from the numbers. */
+function wrapWords(me, my, ser, n) {
+  const own = ownMatches(me.id), tx = my.text || {}, story = tx.story || wrapStory(ser, n), what = wrapWhatIf(me, own);
+  const key = own.reduce((b, c) => (!b || c.pts > b.pts ? c : b), null);
+  let turn = tx.turn ? { ...tx.turn, kick: 'Moment zwrotny' } : null;
+  if (!turn && key && key.pts > 0) {
+    const m = key.m, opp = m[key.side === 'p1' ? 'p2' : 'p1'], less = me.total - key.pts, score = key.side === 'p1' ? `${m.s1}:${m.s2}` : `${m.s2}:${m.s1}`;
+    turn = { kick: 'Mecz, który ważył najwięcej', title: `${signed(key.pts)} pkt jednego dnia`, to: key.pid,
+      body: `${P(key.pid).name} – ${P(opp).name} ${score}, ${S.rounds[m.round].name.toLowerCase()}${key.role === 'c' ? ', z opaską kapitana' : key.role === 'v' ? ', z opaską wicekapitana' : ''}.`,
+      more: `Bez tego meczu: ${fmtPts(less)} pkt i ${placeWith(me.id, less)}. miejsce.` };
+  }
+  return { story, turn, what: what && { ...what, text: tx.whatif || null }, letter: tx.letter || null };
 }
 /** The slides in order; one that has nothing to tell (no points, no captain) is left out. `share`: it has no names of the others. */
 function wrapList(D) {
   return [
     { id: 'cover', tone: 'cover', share: true, alt: `Podsumowanie turnieju: ${D.me.name}` },
     { id: 'rank', tone: D.tone, share: true, alt: `${D.me.rank}. miejsce z ${D.n}, ${fmtPts(D.me.total)} pkt` },
+    D.story && { id: 'story', tone: 'cover', share: true, alt: `Historia sezonu: ${D.story.title}. ${D.story.chapters.map(c => c[1]).join(' ')}` },
+    D.turn && { id: 'turn', tone: 'killer', share: true, alt: `${D.turn.kick}: ${D.turn.title}. ${D.turn.body}` },
     { id: 'nums', tone: 'day', share: true, alt: `${D.my.n180} razy 180, ${D.won} z ${D.played} wygranych meczów` },
     D.mvp && { id: 'mvp', tone: 'fish', share: true, alt: `MVP składu: ${D.mvp.p.name}, ${signed(D.mvp.pts)} pkt` },
     D.my.capRounds > 0 && { id: 'cap', tone: 'cap', share: true, alt: `Kapitan trafiony w ${D.my.capHits} z ${D.my.capRounds} rund` },
+    D.what && { id: 'what', tone: 'fish', share: true, alt: `Gdyby kapitanem przez cały turniej był ${P(D.what.pid).name}: ${fmtPts(D.what.total)} pkt, ${D.what.place}. miejsce` },
     { id: 'tr', tone: 'tr', share: true, alt: `Transfery: ${D.my.transfers}, bilans ${signed(D.my.trNet)} pkt` },
     { id: 'style', tone: 'killer', share: true, alt: `Styl gry: ${WRAP_STYLES[D.my.style.id].name.join(' ')}` },
     { id: 'cards', tone: 'nine', share: true, alt: `Kolekcja: ${D.cards.length} kart specjalnych, ${D.badges.length} odznak` },
     { id: 'awards', tone: 'leader', share: false, alt: 'Nagrody ligi' },
+    D.letter && { id: 'letter', tone: 'paper', share: true, alt: `List od redakcji: ${D.letter.join(' ')}` },
     { id: 'end', tone: 'season', share: false, alt: 'Twoja karta sezonu' },
   ].filter(Boolean);
 }
@@ -3341,7 +3417,7 @@ function wrapLoad() {
   const want = new Map();
   for (const u of [D.me, ...D.podium]) { const a = avatarSrc(u.avatar); if (a) want.set(a[0], a[1]); }
   const tr = [D.my.bestTransfer, D.my.worstTransfer].filter(Boolean).flatMap(t => [t.in, t.out]);
-  for (const pid of [D.mvp?.pid, ...tr]) { const p = pid && P(pid); if (p?.img) want.set(p.img, true); }
+  for (const pid of [D.mvp?.pid, D.turn?.from, D.turn?.to, D.what?.pid, ...tr]) { const p = pid && P(pid); if (p?.img) want.set(p.img, true); }
   for (const pid of [D.mvp?.pid, ...D.top.map(c => c.pid), D.season?.pid]) { const p = pid && P(pid); if (p?.img) want.set(bigPhoto(p.img), true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
   A.ready = Promise.all([...fonts, ...[...want].map(([src, cors]) => loadPic(src, cors).then(im => { A.pics[src] = im; }))]).then(() => { A.cv = {}; if (wrapAssets === A) wrapPaint(); });
@@ -3385,6 +3461,8 @@ function wrapKit(ctx, T, H = 640) {
     /** The largest size up to `size` at which the text fits. */
     fit(t, maxW, size, mk = g.bc, ls = 0, min = 9) { while (size > min && g.width(t, mk(size), ls) > maxW) size--; return size; },
     cut(t, maxW, font) { if (g.width(t, font) <= maxW) return t; while (t.length > 1 && g.width(t + '…', font) > maxW) t = t.slice(0, -1); return t + '…'; },
+    /** A text broken into lines. */
+    lines(t, maxW, font) { const out = ['']; for (const w of t.split(' ')) { const l = out[out.length - 1], n = l ? `${l} ${w}` : w; if (l && g.width(n, font) > maxW) out.push(w); else out[out.length - 1] = n; } return out; },
     /** A paragraph; gives the baseline of the line after it. */
     para(t, x, y, maxW, lh, font, color = 'rgba(255,255,255,.8)') {
       let line = '';
@@ -3472,6 +3550,66 @@ const WRAP_DRAW = {
     const lead = D.lead ? `Na 1. miejscu: ${D.lead} ${plural(D.lead, 'dzień meczowy', 'dni meczowe', 'dni meczowych')}.` : D.ranks.length ? `Najwyżej: ${Math.min(...D.ranks)}. miejsce.` : '';
     g.para(`${D.gap} ${lead}`.trim(), 24, 288, 312, 20, g.ui(14));
     g.panel(24, 420, 312, 174); g.label('Miejsce po każdym dniu meczowym', 38, 442); g.chart(D, 38, 454, 284, 128);
+  },
+  /** The way through the table with three numbered days on it; `p` (0–1) is how much of the line is drawn. */
+  story(g, D, p = 1) {
+    const { ctx, T } = g, R = D.ranks, n = Math.max(2, D.n), days = S.timeline.days.map(d => d.key);
+    g.bg(300, 120); g.kick('Twoja historia');
+    let y = 132;
+    for (const l of g.lines(D.story.title.toUpperCase(), 312, g.bc(56))) { g.text(l, 23, y, g.bc(56)); y += 51; }
+    const x0 = 36, w = 288, top = y - 6, h = 332 - top, X = i => x0 + (i * w) / Math.max(1, R.length - 1), Y = r => top + ((r - 1) / (n - 1)) * h;
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x0, Y(1)); ctx.lineTo(x0 + w, Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    g.text('1. miejsce', 324, Y(1) - 16, g.ui(10.5), 'rgba(255,255,255,.7)', 'right');
+    const end = p * (R.length - 1); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.lineJoin = ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(0), Y(R[0]));
+    for (let i = 1; i <= Math.floor(end); i++) ctx.lineTo(X(i), Y(R[i]));
+    const f = Math.floor(end); if (end > f) ctx.lineTo(X(end), Y(R[f] + (R[f + 1] - R[f]) * (end - f)));
+    ctx.stroke(); ctx.restore();
+    const dot = (cx, cy, k) => { ctx.beginPath(); ctx.arc(cx, cy, 10.5, 0, Math.PI * 2); ctx.fillStyle = T.ink; ctx.fill(); g.text(String(k + 1), cx, cy + 5, g.bc(15), '#15122e', 'center'); };
+    let ty = 376;
+    D.story.chapters.forEach(([key, t], k) => {
+      const i = days.indexOf(key); if (i >= 0 && i <= end + 1e-6) dot(X(i), Y(R[i]), k);
+      dot(35, ty - 5, k); g.text(dayNice(key), 56, ty, g.ui(14, 700)); ty = g.para(t, 56, ty + 19, 280, 19, g.ui(13.5), 'rgba(255,255,255,.88)') + 13;
+    });
+  },
+  turn(g, D) {
+    const { ctx, T } = g, t = D.turn;
+    g.bg(300, 300); g.kick(t.kick);
+    let y = 132;
+    for (const l of g.lines(t.title.toUpperCase(), 312, g.bc(52))) { g.text(l, 23, y, g.bc(52)); y += 48; }
+    if (t.from && t.to) {
+      g.face(t.from, 88, y + 48, 52, true); g.face(t.to, 266, y + 48, 58);
+      ctx.save(); ctx.strokeStyle = T.ink; ctx.lineWidth = 4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(154, y + 48); ctx.lineTo(192, y + 48); ctx.moveTo(181, y + 37); ctx.lineTo(192, y + 48); ctx.lineTo(181, y + 59); ctx.stroke(); ctx.restore();
+      y += 146;
+    } else if (t.to || t.from) { g.face(t.to || t.from, 92, y + 54, 66); y += 158; } else y += 14;
+    y = g.para(t.body, 24, y, 312, 23, g.ui(16), 'rgba(255,255,255,.92)') + 10;
+    if (t.more) g.para(t.more, 24, y, 312, 23, g.ui(16, 700), '#fff');
+  },
+  what(g, D) {
+    const { T } = g, q = D.what, gain = q.diff > 0, up = D.me.rank - q.place;
+    g.bg(306, 115); g.kick('Gdyby…');
+    ['JEDEN KAPITAN', 'PRZEZ CAŁY', 'TURNIEJ'].forEach((l, i) => g.text(l, 23, 132 + i * 48, g.bc(52)));
+    g.face(q.pid, 56, 290, 30); g.text(g.cut(P(q.pid).name, 230, g.ui(17, 700)), 102, 287, g.ui(17, 700)); g.text('z opaską w każdej swojej rundzie u Ciebie', 102, 306, g.ui(11.5), 'rgba(255,255,255,.75)');
+    for (const [i, l, v, pl] of [[0, 'Naprawdę', D.me.total, D.me.rank], [1, 'W tamtym świecie', q.total, q.place]]) {
+      const x = 24 + i * 161; g.panel(x, 344, 151, 112, i ? T.ink : null); g.label(l, x + 14, 366); g.text(fmtPts(v), x + 13, 415, g.bc(g.fit(fmtPts(v), 124, 50)), i ? T.ink : '#fff'); g.text(`${pl}. miejsce`, x + 14, 441, g.ui(13));
+    }
+    const d = `${fmtPts(Math.abs(q.diff))} pkt`;
+    g.para(q.text || (!gain ? 'Żaden inny stały kapitan nie dałby więcej. Opaska była w dobrych rękach.' : up > 0 ? `${d} więcej i awans o ${up} ${plural(up, 'miejsce', 'miejsca', 'miejsc')}. Tyle kosztowała opaska.` : D.me.rank === 1 ? `${d} więcej, a miejsce i tak to samo: pierwsze.` : `${d} więcej i dokładnie to samo miejsce. To nie była wina opaski.`), 24, 494, 312, 24, g.ui(17), '#fff');
+  },
+  letter(g, D) {
+    const { ctx } = g, F = (s, w = 400) => `${w} ${s}px Georgia,'Times New Roman',serif`;
+    g.bg(300, 560);
+    // the largest letters at which the whole letter fits the sheet
+    let s = 17, rows;
+    const fits = () => { rows = D.letter.map(p => g.lines(p, 264, F(s))); return rows.reduce((h, l) => h + l.length * s * 1.42 + s * .75, 0) <= 392; };
+    while (!fits() && s > 11) s -= .5;
+    ctx.save(); ctx.translate(180, 322); ctx.rotate(-.012); ctx.translate(-180, -322);
+    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 20; ctx.fillStyle = '#f3ead6'; ctx.fillRect(24, 62, 312, 530); ctx.shadowColor = clear;
+    g.text('KURIER DARTOWY', 48, 98, `400 21px ${FONT_AN}`, '#b3261e'); ctx.fillStyle = '#b3261e'; ctx.fillRect(48, 108, 264, 2);
+    let y = 138;
+    for (const p of rows) { for (const l of p) { g.text(l, 48, y, F(s), '#2a221a'); y += s * 1.42; } y += s * .75; }
+    g.text('Redakcja', 48, 566, F(16, 700), '#2a221a');
+    ctx.translate(248, 556); ctx.rotate(-.1); const st = 'WYDANIE DLA JEDNEJ OSOBY', w = g.width(st, g.bc(12.5), .6) + 18;
+    ctx.strokeStyle = '#b3261e'; ctx.lineWidth = 2; g.rrect(-w / 2, -14, w, 24, 4); ctx.stroke(); g.text(st, 0, 3, g.bc(12.5), '#b3261e', 'center', .6); ctx.restore();
   },
   nums(g, D) {
     const { ctx, T } = g;
@@ -3672,7 +3810,19 @@ function wrapPoster(fmt) {
 function wrapPaint() {
   const cv = $('#wrap-cv');
   if (!cv || !S?.wrap?.me) return;
-  cv.getContext('2d').drawImage(wrapCanvas(cv.dataset.id), 0, 0);
+  const paint = () => cv.getContext('2d').drawImage(wrapCanvas(cv.dataset.id), 0, 0);
+  if (cv.dataset.id === 'story' && wrapSheet.draw && !calm() && !document.hidden) {
+    // the line runs through the table the first time the slide comes up
+    const A = wrapLoad(), c = cv.getContext('2d'), t0 = wrapSheet.draw === true ? (wrapSheet.draw = performance.now()) : wrapSheet.draw;
+    const step = () => {
+      if (!cv.isConnected || cv.dataset.id !== 'story') return;
+      const p = Math.min(1, (performance.now() - t0) / 1800);
+      if (p >= 1 || wrapAssets !== A) { wrapSheet.draw = 0; return paint(); }
+      c.save(); c.scale(3, 3); WRAP_DRAW.story(wrapKit(c, WRAP_TONES.cover).use(A.D), A.D, 1 - (1 - p) ** 2); c.restore();
+      requestAnimationFrame(step);
+    };
+    step();
+  } else paint();
   const z = $('#wrap-zoom'), box = $('#wrap-box');
   if (z && box) z.style.zoom = ((box.clientHeight * .58) / 296).toFixed(3);
 }
@@ -3681,7 +3831,7 @@ function wrapSheet(sh) {
   const me = userById(S.me.id);
   if (!S.wrap.me || !me?.hasSquad) return '';
   const D = wrapLoad().D, list = wrapList(D), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
-  const fresh = wrapSheet.shown !== i; wrapSheet.shown = i;
+  const fresh = wrapSheet.shown !== i; wrapSheet.shown = i; if (fresh) wrapSheet.draw = sl.id === 'story';
   const was = ui.cardIn; ui.cardIn = false;
   const end = sl.id === 'end' ? `<div class="story-card${fresh ? ' in' : ''}"><div id="wrap-zoom">${fifaCard(me, D.season)}</div></div>
       <div class="story-end"><button class="btn ghost" data-act="wrap-restart">Od początku</button><button class="btn" data-act="wrap-share" data-id="poster">Udostępnij plakat</button></div>` : '';
@@ -3907,6 +4057,18 @@ document.addEventListener('keydown', e => {
   if (ui.sheet?.type !== 'half' || share) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') actions['half-nav'](e.key === 'ArrowRight' ? 1 : -1);
 });
+
+// ---------- the 3D cabinet of a manager's cards (gablota.js, loaded when it is first opened) ----------
+let caseJs = null;
+/** After every render: the cabinet keeps its own element, so a new state does not start the scene again. */
+function casePaint() {
+  const slot = $('#case-slot');
+  if (!slot) { window.Gablota?.stop(); return; }
+  if (window.Gablota) return window.Gablota.mount(slot, ui.sheet.id);
+  slot.innerHTML = '<p class="muted" style="padding:40vh 20px 0;text-align:center">Otwieram gablotę…</p>';
+  caseJs ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = `gablota.js?v=${PAGE_REV}`; s.onload = ok; s.onerror = () => { caseJs = null; s.remove(); no(); }; document.head.append(s); });
+  caseJs.then(casePaint, () => { const el = $('#case-slot'); if (el) { closeSheet(); render(); toast('Nie udało się otworzyć gabloty', true); } });
+}
 
 function viewSquad() {
   const st = S.me.status;
@@ -6275,13 +6437,14 @@ function seenAgo(iso) {
 /** The album next to the card: one slot for each kind of special card, the ones the user has in colour. A tap opens the carousel on it. */
 const plPl = (n, one, few, many) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many}`;
 /** Under the card: what the user has collected, special cards (a tap opens one in the carousel) and badges, only the earned ones. */
+const caseBtn = u => `<button class="more-link" data-act="case" data-id="${u.id}">gablota 3D ›</button>`;
 function collectionRow(u) {
   const col = cardCollection(u.id), list = deckList(u), got = earnedBadges(u.id);
   const kinds = deckPiles(list).slice(1).slice(0, 7);   // one slot for each kind, with how many of it
   const cards = kinds.map(p => { const k = list[p[0]].k, T = TIERS[k]; return `<button class="fc-slot got" data-act="card-deck" data-id="${p[0]}" style="--tone1:${T.base[0]};--tone2:${T.base[1]}" title="${SPECIALS[k]}${p.length > 1 ? ` ×${p.length}` : ''}" aria-label="Karta specjalna: ${SPECIALS[k]}${p.length > 1 ? `, ${p.length} karty` : ''}"><i>${SLOT_GLYPH[k]}${p.length > 1 ? `<em>${p.length}</em>` : ''}</i></button>`; }).join('');
   const badges = got.slice(0, kinds.length > 4 ? 3 : 5).map(b => `<span title="${esc(b.def.name)}${b.n > 1 ? ` ×${b.n}` : ''}">${badgeSvg(b.def, { size: 30 })}</span>`).join('');
   const head = col.length || got.length ? [col.length ? plPl(col.length, 'karta', 'karty', 'kart') : '', got.length ? plPl(got.length, 'odznaka', 'odznaki', 'odznak') : ''].filter(Boolean).join(', ') : 'jeszcze pusta';
-  return `<div class="brow"><span class="tiny">Kolekcja · ${head}</span>${cards || badges ? `<div class="col-l">${cards}${badges ? `<button class="col-b" data-act="user-tab" data-id="more" aria-label="Odznaki: ${got.length} z ${S.badgeDefs.length}">${badges}</button>` : ''}</div>` : ''}</div>`;
+  return `<div class="brow"><div class="row"><span class="tiny grow">Kolekcja · ${head}</span>${caseBtn(u)}</div>${cards || badges ? `<div class="col-l">${cards}${badges ? `<button class="col-b" data-act="user-tab" data-id="more" aria-label="Odznaki: ${got.length} z ${S.badgeDefs.length}">${badges}</button>` : ''}</div>` : ''}</div>`;
 }
 /** Place after each match day as a small line (the first place on top), the newest day marked. */
 function rankSpark(ranks, n, W = 132, H = 40) {
@@ -6605,6 +6768,7 @@ function renderSheet() {
   if (sh.type === 'recap') return sheetWrap('Dzień meczowy', recapSheet(sh));
   if (sh.type === 'wrap') return wrapSheet(sh);
   if (sh.type === 'half') return halfSheet(sh);
+  if (sh.type === 'case') return userById(sh.id) ? '<div class="story"><div id="case-slot"></div></div>' : '';
   if (sh.type === 'battle') return battleSheet(sh);
   if (sh.type === 'admin') return sheetWrap('Panel admina', adminBody());
   return '';
@@ -6711,6 +6875,7 @@ const actions = {
   'chart-hl': id => { ui.rankChart.hl = ui.rankChart.hl === Number(id) ? null : Number(id); render(); },
   recap: id => { openSheet({ type: 'recap', day: Number(id) }); render(); },
   'recap-day': id => goRecap(Number(id)),
+  case: id => { openSheet({ type: 'case', id: Number(id) }); render(); },
   wrap: () => { if (!userById(S.me.id)?.hasSquad) return toast('Podsumowanie jest dla graczy ze składem', true); wrapSheet.shown = -1; openSheet({ type: 'wrap', slide: 0 }); render(); },
   'wrap-nav': id => { const n = wrapList(wrapLoad().D).length, to = Math.max(0, Math.min(n - 1, (ui.sheet.slide || 0) + Number(id))); if (to === ui.sheet.slide) return; ui.sheet.slide = to; navReplace(); render(); },
   'wrap-restart': () => { ui.sheet.slide = 0; navReplace(); render(); },

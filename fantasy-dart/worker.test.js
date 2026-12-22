@@ -185,6 +185,29 @@ describe('results and corrections', () => {
     expect(Object.keys((await state()).editorial)).toEqual(['2026-12-16']);
   });
 
+  it('the words of the wrap-up: checked, stored, and sent only to the manager they are about', async () => {
+    at('2026-12-15T09:00:00Z');
+    f.seed(env.DB, Date.now());
+    const days = (await state()).timeline.days.map(d => d.key);
+    expect(days.length).toBeGreaterThan(2);
+    const text = { story: { title: 'Z podium do piwnicy', chapters: days.slice(0, 3).map(d => [d, 'Dzień jak co dzień.']) }, turn: { title: 'Opaska', body: 'Zmiana.', from: 'luke-littler', to: 'michael-smith' }, whatif: 'Bez różnicy.', letter: ['Cześć!', 'Do zobaczenia.'] };
+    const post = body => call('/api/admin/wrap', { admin: true, body });
+    expect((await call('/api/admin/wrap', { body: { user: 1, text } })).status).toBe(401);
+    expect((await call('/api/admin/wrap')).status).toBe(401);
+    expect((await post({ user: 999, text })).status).toBe(400);
+    expect((await post({ user: 1, text: { story: { ...text.story, chapters: [...text.story.chapters].reverse() } } })).data.error).toMatch(/po kolei/);
+    expect((await post({ user: 1, text: { turn: { ...text.turn, to: 'nikt' } } })).data.error).toMatch(/turn.to/);
+    expect((await post({ user: 1, text: { letter: ['x'.repeat(211)] } })).data.error).toMatch(/najwyżej 210/);
+    expect((await post({ user: 1, text })).data.ok).toBe(true);
+    expect((await state('tok1')).wrap.me.text).toEqual(text);
+    expect((await state('tok2')).wrap.me.text).toBeUndefined();
+    expect((await state()).wrap.me).toBe(null);
+    const all = await call('/api/admin/wrap', { admin: true });
+    expect(all.data.users.find(u => u.id === 1).wrap.text).toEqual(text);
+    await post({ user: 1, delete: true });
+    expect((await state('tok1')).wrap.me.text).toBeUndefined();
+  });
+
   it('GET /api/admin/comments gives the night editor what was written between two moments', async () => {
     at('2026-12-15T09:00:00Z');
     f.seed(env.DB, Date.now());
