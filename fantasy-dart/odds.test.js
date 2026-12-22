@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildSnapshot, renderState, liveOf } from './src/league.js';
 import { tournament } from './test/fixture.js';
-import { oddsInput, hashOf, runOdds } from '../public/fantasy-dart/odds.js';
+import { oddsInput, hashOf, runOdds, runForecast } from '../public/fantasy-dart/odds.js';
 
 const T = s => Date.parse(s);
 const f = tournament({ users: 6 });
@@ -44,5 +44,15 @@ describe('chances of the league', () => {
     const m = S.matches.find(x => x.done);
     [m.s1, m.s2] = [m.s2, m.s1];
     expect(hashOf(oddsInput(S, half))).not.toBe(hashOf(input));
+  });
+});
+
+describe('forecast for a transfer window', () => {
+  it('has points for everybody still in, in the rounds asked for, and for nobody else', () => {
+    const { S, input } = inputAt(T('2026-12-24T12:00:00Z'));
+    const f3 = runForecast(input, [3], 200), f34 = runForecast(input, [3, 4], 200);
+    expect(Object.keys(f3).sort()).toEqual(S.players.filter(p => !p.out).map(p => p.id).sort());
+    const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+    expect(sum(f34)).toBeGreaterThan(sum(f3));
   });
 });

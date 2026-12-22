@@ -52,12 +52,8 @@ export function strengths(input) {
   }));
 }
 
-/**
- * { n, users: { id: { place: [share of runs on the 1st, 2nd, … place] } }, swings: [{ id, p1, p2, win: [n1, n2],
- *   title: { userId: [chance when p1 wins, chance when p2 wins] } }] }; swings are the next matches with both players known.
- */
-export function runOdds(input, n = 6000) {
-  const rand = rng(hashOf(input));
+/** The dice of one run of simulations: a normal and a Poisson number, a match, and what a player scores in it. */
+function dice(rand, st, pt) {
   let spare = null;
   const gauss = sd => {
     if (spare != null) { const x = spare; spare = null; return x * sd; }
@@ -65,8 +61,48 @@ export function runOdds(input, n = 6000) {
     spare = r * Math.sin(a); return r * Math.cos(a) * sd;
   };
   const poisson = l => { const e = Math.exp(-l); let k = 0, q = rand(); while (q > e) { k++; q *= rand(); } return k; };
+  const play = (fa, fb, need) => {
+    const day = gauss(3.2), set = 1 / (1 + Math.exp(-0.17 * (fa - fb + day)));
+    let x = 0, y = 0;
+    while (x < need && y < need) { if (rand() < set) x++; else y++; }
+    return { x, y, day };
+  };
+  // how often a match brings the points of a statistic: measured on the first 80 matches of the tournament
+  const score = (p, form, won, lost, day) => {
+    const co = rand();
+    return (won > lost ? pt.win : 0) + won * pt.setWon + lost * pt.setLost + poisson(st[p].t180 * (won + lost)) * pt.t180 + poisson(0.2 * (won + lost)) * pt.co100
+      + (form + gauss(4.2) + day * 0.6 > 99.9 ? pt.avg : 0) + (co < 0.32 ? pt.coPctLow : co > 0.98 ? pt.coPctHigh : 0);
+  };
+  return { gauss, play, score };
+}
 
-  const { points: pt, champPoints: cp } = input, st = strengths(input), U = input.users;
+/** The expected points (without the armband) of every player still in, together in the given rounds: { playerId: points }. */
+export function runForecast(input, only, n = 4000) {
+  const st = strengths(input), { gauss, play, score } = dice(rng(hashOf(input)), st, input.points);
+  const byId = Object.fromEntries(input.matches.map(m => [m.id, m])), sum = {};
+  const rounds = Object.keys(input.rounds).map(Number).sort((a, b) => a - b).filter(r => r <= Math.max(...only));
+  for (let run = 0; run < n; run++) {
+    const form = {}, W = {};
+    for (const p of input.players) form[p.id] = st[p.id].avg + gauss(1.8);
+    for (const r of rounds) for (let k = 0; k < input.rounds[r].n; k++) {
+      const id = r * 100 + k + 1, m = byId[id];
+      if (m.done) { W[id] = m.s1 > m.s2 ? m.p1 : m.p2; continue; }
+      const a = m.p1 || W[(r - 1) * 100 + 2 * k + 1], b = m.p2 || W[(r - 1) * 100 + 2 * k + 2];
+      const { x, y, day } = play(form[a], form[b], input.rounds[r].need);
+      W[id] = x > y ? a : b;
+      if (only.includes(r)) { sum[a] = (sum[a] || 0) + score(a, form[a], x, y, day); sum[b] = (sum[b] || 0) + score(b, form[b], y, x, -day); }
+    }
+  }
+  return Object.fromEntries(Object.entries(sum).map(([p, t]) => [p, t / n]));
+}
+
+/**
+ * { n, users: { id: { place: [share of runs on the 1st, 2nd, … place] } }, swings: [{ id, p1, p2, win: [n1, n2],
+ *   title: { userId: [chance when p1 wins, chance when p2 wins] } }] }; swings are the next matches with both players known.
+ */
+export function runOdds(input, n = 6000) {
+  const { champPoints: cp } = input, st = strengths(input), U = input.users;
+  const { gauss, play, score } = dice(rng(hashOf(input)), st, input.points);
   const ids = input.players.map(p => p.id), cat = Object.fromEntries(input.players.map(p => [p.id, p.cat]));
   const byCat = {};
   for (const id of ids) (byCat[cat[id]] ||= []).push(id);
@@ -99,21 +135,14 @@ export function runOdds(input, n = 6000) {
         const id = r * 100 + k + 1, m = byId[id];
         if (m.done) { W[id] = m.s1 > m.s2 ? m.p1 : m.p2; if (bonus[r]) reach[W[id]] = bonus[r]; continue; }
         const a = m.p1 || W[(r - 1) * 100 + 2 * k + 1], b = m.p2 || W[(r - 1) * 100 + 2 * k + 2];
-        const day = gauss(3.2), set = 1 / (1 + Math.exp(-0.17 * (form[a] - form[b] + day)));
-        let x = 0, y = 0;
-        while (x < need && y < need) { if (rand() < set) x++; else y++; }
+        const { x, y, day } = play(form[a], form[b], need);
         W[id] = x > y ? a : b; gone.add(x > y ? b : a);
         if (bonus[r]) reach[W[id]] = bonus[r];
         for (const [p, won, lost, sign] of [[a, x, y, 1], [b, y, x, -1]]) {
           let got = null;
           for (const q of sq) {
             if (!q.picks.has(p)) continue;
-            if (got == null) {
-              // how often a match brings the points of a statistic: measured on the first 80 matches of the tournament
-              const co = rand();
-              got = (won > lost ? pt.win : 0) + won * pt.setWon + lost * pt.setLost + poisson(st[p].t180 * (x + y)) * pt.t180 + poisson(0.2 * (x + y)) * pt.co100
-                + (form[p] + gauss(4.2) + sign * day * 0.6 > 99.9 ? pt.avg : 0) + (co < 0.32 ? pt.coPctLow : co > 0.98 ? pt.coPctHigh : 0);
-            }
+            if (got == null) got = score(p, form[p], won, lost, sign * day);
             q.total += got * (p === q.c ? 2 : p === q.v ? 1.5 : 1);
           }
         }
@@ -140,5 +169,5 @@ export function runOdds(input, n = 6000) {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  self.onmessage = e => self.postMessage({ key: e.data.key, odds: runOdds(e.data.input) });
+  self.onmessage = e => self.postMessage(e.data.only ? { forecast: runForecast(e.data.input, e.data.only) } : { key: e.data.key, odds: runOdds(e.data.input) });
 }

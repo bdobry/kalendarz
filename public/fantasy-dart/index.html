@@ -585,6 +585,12 @@
   .chat-view .seg { flex: none; }
   .chat-view .chat-box { flex: 1 1 auto; }
   .mc-item { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 10px; border: 1px dashed var(--line); background: var(--surface); }
+  /* choosing a player in a transfer window, with numbers */
+  .pk { display: block; width: 100%; text-align: left; padding: 12px 14px; }
+  .pk4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .pk4 b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; } .pk4 b:not(.pos) { color: var(--text); } .pk4 > span { font-size: 11px; color: var(--muted); }
+  .pk-free { flex: none; font-size: 11.5px; font-weight: 600; padding: 3px 7px; border-radius: 6px; background: rgba(52,211,153,.14); color: var(--accent); }
+  .pk-warn { margin-top: 8px; font-size: 13px; color: var(--gold); }
   /* the chances of the league (ranking, "%") */
   .od-row { display: grid; grid-template-columns: 34px 1fr 48px; gap: 10px; align-items: center; padding: 9px 14px; width: 100%; text-align: left; }
   .od-row.mine { background: #101a16; }
@@ -2247,6 +2253,72 @@ function oddsLoad() {
     w.postMessage({ key, input });
   }).catch(e => { console.error(e); done(null); });
   return box;
+}
+/** The rounds played until the next transfer window: what a player bought now is for. */
+function windowRounds() {
+  const now = Date.parse(S.now), i = [2, 3, 5].findIndex(r => now < Date.parse(S.roundStart[r]));
+  return i < 0 ? [] : [[2], [3, 4], [5, 6, 7]][i];
+}
+let fcBox = null;            // like oddsBox: { S, key, pts: { playerId: expected points }, busy }
+function forecastLoad() {
+  if (fcBox && fcBox.S === S) return fcBox;
+  const box = fcBox = { S, key: fcBox?.key, pts: fcBox?.pts || null, busy: true }, only = windowRounds();
+  const done = pts => { if (fcBox !== box) return; box.busy = false; box.pts = pts; if (ui.sheet?.type === 'pick') render(); };
+  if (!only.length) { box.busy = false; box.pts = null; return box; }
+  import(oddsUrl()).then(mod => {
+    if (fcBox !== box) return;
+    const input = mod.oddsInput(S, Date.parse(S.now)), key = mod.hashOf(input);
+    if (key === box.key && box.pts) return done(box.pts);
+    box.key = key;
+    let w = null;
+    const here = () => setTimeout(() => { try { done(mod.runForecast(input, only, 1500)); } catch (e) { console.error(e); done(null); } });
+    try { w = new Worker(oddsUrl(), { type: 'module' }); } catch { return here(); }
+    w.onmessage = e => { w.terminate(); done(e.data.forecast); };
+    w.onerror = e => { e.preventDefault?.(); w.terminate(); here(); };
+    w.postMessage({ input, only });
+  }).catch(e => { console.error(e); done(null); });
+  return box;
+}
+
+// ---------- choosing a player in a transfer window, with numbers (a trial: only on the account of Barte, id 1) ----------
+const pickPlusOn = () => S.me.id === 1 && S.me.status.mode === 'window';
+const PICK_SORT = [['f', 'Prognoza'], ['a', 'Średnia'], ['t', '180'], ['c', 'Checkout']];
+/** A warning when the player is about to meet somebody of the squad being put together. */
+function pickClash(id, squad) {
+  const r = windowRounds()[0], m = S.matches.find(x => x.round === r && !x.done && (x.p1 === id || x.p2 === id));
+  if (!m) return '';
+  const opp = m.p1 === id ? m.p2 : m.p1, rn = S.rounds[r].name;
+  if (opp && squad.picks.includes(opp)) return `${rn}: gra z Twoim ${opp === squad.captain ? 'kapitanem' : 'zawodnikiem'} (${esc(shortName(opp))}), jeden z nich odpadnie`;
+  // the captain in the neighbouring match: they may meet a round later, still before the next window
+  const k = m.id - r * 100 - 1, next = S.matches.find(x => x.id === r * 100 + (k ^ 1) + 1);
+  if (windowRounds().length > 1 && squad.captain && next && squad.picks.includes(squad.captain) && [next.p1, next.p2].includes(squad.captain)) return `${S.rounds[r + 1].name}: może trafić na Twojego kapitana (${esc(shortName(squad.captain))})`;
+  return '';
+}
+function pickPlus(sh) {
+  const c = catOf(sh.cat), st = S.me.status, base = st.baseline || [], fc = forecastLoad(), sort = ui.pickSort || 'f';
+  const mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
+  const all = S.players.filter(p => p.cat === c.id && !ui.draft.picks.includes(p.id) && (!p.out || base.includes(p.id))).map(p => {
+    const ms = S.matches.filter(m => m.done && (m.p1 === p.id || m.p2 === p.id)).map(m => m.stats?.[sideOf(m, p.id)] || {}), of = k => mean(ms.map(x => x[k]).filter(v => v != null));
+    return { p, f: p.out ? null : fc.pts?.[p.id] ?? null, a: of('avg'), t: of('t180'), c: of('coPct'), own: currentOwners(p.id).filter(o => o.id !== S.me.id) };
+  });
+  const best = Object.fromEntries(PICK_SORT.map(([k]) => [k, Math.max(...all.filter(x => !x.p.out && x[k] != null).map(x => x[k]))]));
+  const key = sort === 'f' && !fc.pts ? 'a' : sort;   // by the average until the forecast is there
+  const list = all.filter(x => !ui.pickFree || !x.own.length).sort((x, y) => (x.p.out - y.p.out) || (y[key] ?? -1) - (x[key] ?? -1) || (x.p.seed || 99) - (y.p.seed || 99));
+  const dec = v => v.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const show = { f: v => '~' + Math.round(v), a: dec, t: dec, c: v => Math.round(v) + '%' };
+  const cell = (x, k, label) => `<span><b class="${x[k] != null && !x.p.out && x[k] === best[k] ? 'pos' : ''}">${x[k] == null ? (k === 'f' && fc.busy && !x.p.out ? '…' : '–') : show[k](x[k])}</b>${label}</span>`;
+  const rows = list.map(x => {
+    const warn = x.p.out ? 'Już poza turniejem, ale możesz cofnąć tę zmianę' : pickClash(x.p.id, ui.draft);
+    return `<button class="pk" data-act="choose" data-id="${x.p.id}"><span class="row">${face(x.p)}<span class="grow row" style="gap:6px;min-width:0"><span class="ellipsis" style="font-weight:600">${flag(x.p)}${esc(x.p.name)}</span>${seedTag(x.p)}</span>${x.own.length ? ownerChips(x.own, 4) : '<span class="pk-free">nikt nie ma</span>'}</span>
+      <span class="pk4">${cell(x, 'f', 'prognoza pkt')}${cell(x, 'a', 'średnia')}${cell(x, 't', '180 na mecz')}${cell(x, 'c', 'checkout')}</span>${warn ? `<span class="pk-warn" style="display:block">⚠️ ${warn}</span>` : ''}</button>`;
+  }).join('');
+  const outs = base.filter(id => P(id).cat === c.id && !ui.draft.picks.includes(id)).map(id => esc(shortName(id)));
+  const chip = (id, label, on) => `<button class="chip" data-act="pick-sort" data-id="${id}" aria-pressed="${on}">${label}</button>`;
+  const span = { 2: 'w 2. rundzie', 3: 'w 3. i 4. rundzie', 5: 'od ćwierćfinałów do finału' }[windowRounds()[0]];
+  return sheetWrap(c.name, `<div class="stack"><div class="small muted" style="margin-top:-8px">${outs.length ? `za: ${outs.join(', ')} · ` : ''}transfery ${transfersUsed()}/${st.transfers}</div>
+    <div class="chips" style="flex-wrap:wrap">${PICK_SORT.map(([id, l]) => chip(id, l, sort === id)).join('')}${chip('free', 'Nikt nie ma', !!ui.pickFree)}</div>
+    <div class="card list" id="pick-list">${rows || '<p class="pad muted">Brak zawodników.</p>'}</div>
+    ${span ? `<p class="small muted">Prognoza: punkty bez opaski ${span}${windowRounds()[0] < 5 ? ', czyli do następnego okna' : ''}. Średnia, 180 i checkout z meczów na tych mistrzostwach.</p>` : ''}</div>`);
 }
 const pct = p => (p < .005 ? '&lt;1%' : p > .995 ? '&gt;99%' : Math.round(p * 100) + '%');
 function viewOdds() {
@@ -6500,6 +6572,7 @@ function sheetWrap(title, body, cls = '', extra = '') {
 
 function renderSheet() {
   const sh = ui.sheet;
+  if (sh.type === 'pick' && pickPlusOn()) return pickPlus(sh);
   if (sh.type === 'pick') {
     const c = catOf(sh.cat);
     const base = S.me.status.baseline || [];
@@ -6696,6 +6769,7 @@ const actions = {
   },
   close: () => { closeSheet(); render(); },
   pick: id => { openSheet({ type: 'pick', cat: id, q: '' }); render(); },
+  'pick-sort': id => { if (id === 'free') ui.pickFree = !ui.pickFree; else ui.pickSort = id; render(); },
   choose: id => {
     const c = catOf(P(id).cat);
     if (ui.draft.picks.filter(p => P(p).cat === c.id).length >= c.picks) return;
