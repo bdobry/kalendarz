@@ -74,10 +74,17 @@ export function chanceSvg(line, names, marks, label, at = null) {
     ${half('tp-up', 0, mid, A)}${half('tp-dn', mid, H, B)}<text class="tp-nm" x="2" y="16">${names[0]}</text><text class="tp-nm" x="2" y="${H - 6}">${names[1]}</text>
     ${marks.map(({ i }, k) => `<g><circle cx="${X(i)}" cy="${Y(line[i].p).toFixed(1)}" r="9" fill="#fff" stroke="var(--surface2)" stroke-width="2"/><text class="tp-no" x="${X(i)}" y="${(Y(line[i].p) + 4).toFixed(1)}" text-anchor="middle">${k + 1}</text></g>`).join('')}<path class="tp-cur" d="${at == null ? '' : curPath(line, at)}" stroke="#fff"/></svg>`;
 }
-/** The same line, small and without words, for the card in the chat. */
-export function miniSvg(line) {
-  const h = 54, y = p => 3 + (1 - p) * (h - 6), path = line.map((x, i) => `${xOf(line, i).toFixed(1)} ${y(x.p).toFixed(1)}`).join('L');
-  return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${h / 2}H${W}" stroke="#46505e" vector-effect="non-scaling-stroke"/>${[[0, A], [h / 2, B]].map(([t, c]) => `<svg y="${t}" width="${W}" height="${h / 2}" viewBox="0 ${t} ${W} ${h / 2}" preserveAspectRatio="none"><path d="M0 ${h / 2}L${path}V${h / 2}Z" fill="${c}" opacity=".25"/><path d="M${path}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`).join('')}</svg>`;
+/** What kind of match it was, in a few words: from how low the winner's chance fell and how the sets went. */
+export function storyOf(line) {
+  const last = line[line.length - 1], w = last.w, [a, b] = last.sets, lost = w ? a : b, low = Math.round(Math.min(...line.map(x => (w ? 1 - x.p : x.p))) * 100);
+  if (low <= 25) return `Powrót z ${Math.max(1, low)}% szans`;
+  if (!lost) return 'Bez straty seta';
+  return Math.abs(a - b) === 1 ? 'Zdecydował ostatni set' : low >= 40 ? 'Pod pełną kontrolą' : `Od ${low}% szans do wygranej`;
+}
+/** The same line, small and without words, for the card in the chat; a dot on the point `at`. */
+export function miniSvg(line, at) {
+  const h = 74, y = p => 5 + (1 - p) * (h - 10), path = line.map((x, i) => `${xOf(line, i).toFixed(1)} ${y(x.p).toFixed(1)}`).join('L');
+  return `<svg viewBox="0 0 ${W} ${h}" aria-hidden="true"><path d="M0 ${h / 2}H${W}" stroke="#46505e"/>${[[0, A], [h / 2, B]].map(([t, c]) => `<svg y="${t}" width="${W}" height="${h / 2}" viewBox="0 ${t} ${W} ${h / 2}" style="overflow:hidden"><path d="M0 ${h / 2}L${path}V${h / 2}Z" fill="${c}" opacity=".3"/><path d="M${path}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/></svg>`).join('')}${at == null ? '' : `<circle cx="${xOf(line, at).toFixed(1)}" cy="${y(line[at].p).toFixed(1)}" r="5.5" fill="#fff" stroke="#11161c" stroke-width="2"/>`}</svg>`;
 }
 export function stepsSvg(steps, total, fmt) {
   let at = 0;

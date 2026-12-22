@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { cleanTape } from './src/tape.js';
 import { POINTS, playerPoints } from './src/scoring.js';
 import { SETS, STATS } from './test/tape-sample.js';
-import { chances, moments, pointSteps, chanceSvg, stepsSvg } from '../public/fantasy-dart/tape.js';
+import { chances, moments, pointSteps, chanceSvg, stepsSvg, storyOf, miniSvg } from '../public/fantasy-dart/tape.js';
 
 const m = { id: 213, round: 2, p1: 'joe-hunt', p2: 'archie-self', done: true, s1: 2, s2: 3, stats: STATS };
 const fmt = n => (n > 0 ? '+' : '') + n;
@@ -35,6 +35,9 @@ describe('the tape of a match', () => {
     expect(line[line.length - 1]).toMatchObject({ p: 0, sets: [2, 3] });
     expect(line.every(x => x.p >= 0 && x.p <= 1)).toBe(true);
     expect(moments(line).map(x => line[x.i].co)).toEqual([128, 90, 130]);
+    expect(storyOf(line)).toMatch(/^Powrót z \d+% szans$/);
+    expect(storyOf(chances(legs.filter(g => [2, 4, 5].includes(g.set)), 3))).toBeTruthy();
+    expect(miniSvg(line, moments(line)[0].i)).not.toMatch(/NaN|undefined/);
     expect(chanceSvg(line, ['Hunt', 'Self'], moments(line), 'x')).not.toMatch(/NaN|undefined/);
   });
   it('splits the points of both sides into sets without losing any', () => {
