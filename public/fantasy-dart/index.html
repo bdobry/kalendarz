@@ -818,6 +818,9 @@
   .fk-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
   .brow .more-link { flex: none; font-size: 12.5px; color: var(--muted); padding: 6px 0 6px 12px; margin: -6px 0; }
   .fk-line .more-link { flex: none; white-space: nowrap; }
+  .fk-why { margin: 5px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+  .fk-why b { font-weight: 600; color: var(--text); }
+  #deck-why { min-height: 2.9em; }   /* two lines, so the page does not jump while the carousel scrolls */
   .fcard[data-act] { cursor: pointer; }
   .deck { display: flex; gap: 14px; margin: 0 -12px; padding: 6px calc(50% - 98px) 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .deck::-webkit-scrollbar { display: none; }
@@ -5391,13 +5394,40 @@ function cardCaption(u, ev, of = '') {
   const what = rar + (ev.pid ? `${shortName(ev.pid)} · ${S.rounds[ev.round].name}` : ev.k === 'round' ? `${S.rounds[ev.round].name} · ${fmtPts(ev.pts)} pkt` : ev.k === 'season' ? `${ev.rank}. miejsce z ${ev.of} · ${fmtPts(ev.pts)} pkt${ev.top ? ` · najlepszy: ${shortName(ev.top)}` : ''}` : ev.k === 'leader' ? `pierwszy raz ${dayLong(ev.day)}` : dayLong(ev.day));
   return `<b>${SPECIALS[ev.k]}${of}</b><span class="muted">${esc(what)}</span>`;
 }
+/** Why a special card was given, one sentence with the deciding thing in bold (the rules and the thresholds: specialCards
+ * in fantasy-dart/src/scoring.js). It never says "you": the same line stands under the cards of others. */
+function cardWhy(ev) {
+  if (!ev) return '';
+  const dog = BT_CAT1[P(ev.pid)?.cat] || 'zawodnik', Dog = dog[0].toUpperCase() + dog.slice(1);
+  const best = when => `Najlepszy wynik ligi ${when}${ev.n > 1 ? ', ex aequo' : ''}.`;
+  switch (ev.k) {
+    case 'season': return 'Pamiątka po finale <b>dla każdego, kto miał skład</b>.';
+    case 'nine': return 'Zawodnik ze składu skończył lega <b>9 lotkami</b>, szybciej się nie da.';
+    case 'xmas': return best('w ostatni dzień gry <b>przed świętami</b>');
+    case 'nye': return best('w ostatni dzień gry <b>w starym roku</b>');
+    case 'ny': return best('<b>w Nowy Rok</b>');
+    case 'cinder': return `${Dog} ze składu doszedł aż do <b>${['1/8 finału', 'ćwierćfinału', 'półfinału'][ev.stage - 1]}</b>.`;
+    case 'killer': return `${Dog} ze składu wyrzucił z turnieju <b>${esc(genitive(shortName(ev.opp)))}, nr ${ev.seed} rozstawienia</b>.`;
+    case 'cap': return `Kapitan zdobył <b>${fmtPts(ev.pts)} pkt w jednym meczu</b>. Karta jest od 50.`;
+    case 'vice': return `Wicekapitan zdobył <b>${fmtPts(ev.pts)} pkt w jednym meczu</b>. Karta jest od 30.`;
+    case 'dom': return `Dzień wygrany z <b>przewagą ${fmtPts(ev.lead)} pkt</b> nad drugim w lidze. Karta jest od 25.`;
+    case 'leader': return 'Pierwszy dzień zakończony <b>samodzielnie na 1. miejscu</b> w lidze.';
+    case 'battle': return `Mecz podzielił ${ev.n} managerów, a <b>wygrał obóz ${esc(genitive(shortName(ev.pid)))}</b>.`;
+    case 'round': return 'Najlepszy wynik ligi <b>w całej rundzie</b>.';
+    case 'fish': return 'Zawodnik ze składu zamknął lega <b>ze 170</b>, wyżej się nie da.';
+    case 'day': return 'Najlepszy wynik ligi <b>tego dnia</b>.';
+    case 'ton': return `Zawodnik ze składu zagrał mecz na <b>średniej ${ev.avg.toLocaleString('pl-PL', { maximumFractionDigits: 2 })}</b>. Karta jest od 100.`;
+    case 'mvp': return 'Zawodnik ze składu zagrał <b>najlepiej punktowany mecz dnia</b>.';
+    default: return '';
+  }
+}
 /** The caption of a pile in the carousel: the card on top and, in a pile, which one of how many it is. */
 function pileCaption(u, list, p, top) {
   return cardCaption(u, list[top], p.length > 1 ? ` · ${p.indexOf(top) + 1} z ${p.length}` : '');
 }
-/** Under the single card: what lies on top and the way into the carousel. */
+/** Under the single card: what lies on top, the way into the carousel and why the card was given. */
 function cardLine(u, ev) {
-  return ev ? `<div class="fk-line"><span class="fk-cap">${cardCaption(u, ev)}</span><button class="more-link" data-act="card-deck">wszystkie karty ›</button></div>` : '';
+  return ev ? `<div class="fk-line"><span class="fk-cap">${cardCaption(u, ev)}</span><button class="more-link" data-act="card-deck">wszystkie karty ›</button></div><p class="fk-why">${cardWhy(ev)}</p>` : '';
 }
 /** The carousel: every card of the user side by side, the one in the middle is the chosen one. */
 function cardDeck(u) {
@@ -5414,7 +5444,7 @@ function cardDeck(u) {
   ui.deck.flipped = null;
   return `<div class="deck${stacked ? ' piles' : ''}" data-uid="${u.id}">${piles.map((p, pi) => `<div class="deck-it${pi === at ? ' on' : ''}">${pile(p, pi)}</div>`).join('')}</div>
     <div class="deck-dots">${piles.map((_, pi) => `<i class="${pi === at ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="fk-line"><span class="fk-cap" id="deck-cap">${pileCaption(u, list, piles[at], ui.deck.idx)}</span><button class="more-link" data-act="deck-close">gotowe ›</button></div>`;
+    <div class="fk-line"><span class="fk-cap" id="deck-cap">${pileCaption(u, list, piles[at], ui.deck.idx)}</span><button class="more-link" data-act="deck-close">gotowe ›</button></div><p class="fk-why" id="deck-why">${cardWhy(list[ui.deck.idx])}</p>`;
 }
 const DECK_STEP = 210;      // card width + gap
 /** Scrolling the carousel: the card nearest the middle becomes the chosen one. */
@@ -5431,7 +5461,7 @@ document.addEventListener('scroll', e => {
   [...el.children].forEach((c, i) => c.classList.toggle('on', i === pi));
   [...el.parentNode.querySelectorAll('.deck-dots i')].forEach((d, i) => d.classList.toggle('on', i === pi));
   const cap = $('#deck-cap');
-  if (cap) cap.innerHTML = pileCaption(u, list, piles[pi], ui.deck.idx);
+  if (cap) { cap.innerHTML = pileCaption(u, list, piles[pi], ui.deck.idx); $('#deck-why').innerHTML = cardWhy(list[ui.deck.idx]); }
 }, true);
 /** Flipping through a pile: step 1 puts the top card at the bottom, -1 brings the bottom one to the top. */
 function deckFlip(pi, step) {
