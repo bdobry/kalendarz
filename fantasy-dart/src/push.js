@@ -383,6 +383,8 @@ const DAY_PIC = { kurier: '📰 Kurier Dartowy', punkty: '🏆 Punkty dnia', wyr
 export const chatBody = text => {
   const tape = text.match(/https?:\/\/\S*#czat\/tasma-\d+/);
   if (tape) { const rest = text.replace(tape[0], '').trim(); return `📈 Przebieg meczu${rest ? ` · ${rest}` : ''}`.slice(0, 140); }
+  const half = text.match(/https?:\/\/\S*#czat\/polmetek-\d+-[a-z]+/);
+  if (half) { const rest = text.replace(half[0], '').trim(); return `🌗 Slajd z półmetka${rest ? ` · ${rest}` : ''}`.slice(0, 140); }
   const m = text.match(/https?:\/\/\S*#czat\/(kurier|punkty|wyroznienia)-(\d{4})-(\d\d)-(\d\d)/);
   if (!m) return text.slice(0, 140);
   const rest = text.replace(m[0], '').trim();

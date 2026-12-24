@@ -273,13 +273,13 @@
   .kc-app .kc-th { border-color: rgba(255,255,255,.18); background: #1a2029; border-radius: 4px; }
   .kc-app .kc-txt { flex: 1; gap: 5px; }
   .kc-app .kc-mast { font: 800 18px/1 'Barlow Condensed', sans-serif; letter-spacing: .02em; color: #ffd772; margin-bottom: 2px; }
-  .kc-aw .kc-mast { color: #7dd3fc; }
+  .kc-aw .kc-mast { color: #7dd3fc; } .kc-half .kc-mast { color: #ffe08a; }
   .kc-row { display: flex; align-items: baseline; gap: 6px; width: 100%; font-size: 13px; line-height: 1.2; }
   .kc-row i { flex: none; font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.55); }
   .kc-row .ellipsis { flex: 1; min-width: 0; }
   .kc-row b { flex: none; font-variant-numeric: tabular-nums; }
   .kc-app .kc-more { color: rgba(255,255,255,.7); }
-  .kread-pts .story-box, .kread-aw .story-box { background: #11161c; }
+  .kread-pts .story-box, .kread-aw .story-box, .kread-half .story-box { background: #11161c; }
   .kread .story-box { aspect-ratio: var(--kw) / var(--kh); height: min(100dvh, calc(100vw * var(--kh) / var(--kw))); }   /* the page as long as it is drawn */
   /* the Kurier on the whole screen: the page, and two round buttons in its corners */
   .kread .kread-bg { position: absolute; inset: 0; }
@@ -1539,7 +1539,7 @@ function applyRoute(hash) {
     }
     else if (s.startsWith('zawodnik-') && P(s.slice(9)) && S.me) ui.player = { pid: s.slice(9), uid: null };
     else if (!S.me || ui.player) continue;     // sheets need a manager; nothing goes over the darter's drawer
-    else if (/^(kurier|punkty|wyroznienia)-\d{4}-\d\d-\d\d$/.test(s) && ui.tab === 'chat') { const a = dayChatOf('/fantasy-dart/#czat/' + s); setTimeout(() => openKurier(a.key, a.what)); }   // a day's picture linked from outside
+    else if (/^((kurier|punkty|wyroznienia)-\d{4}-\d\d-\d\d|polmetek-\d+-[a-z]+)$/.test(s) && ui.tab === 'chat') { const a = dayChatOf('/fantasy-dart/#czat/' + s); setTimeout(() => openKurier(a.key, a.what)); }   // a picture of the chat linked from outside
     else if (sh?.type === 'user' && Object.values(USER_TAB_SLUG).includes(s)) sh.tab = Object.keys(USER_TAB_SLUG).find(k => USER_TAB_SLUG[k] === s);
     else if (s === 'konto') ui.sheet = { type: 'user', id: S.me.id, tab: 'squad' };
     else if (/^gracz-\d+$/.test(s) && userById(num(s))) ui.sheet = { type: 'user', id: num(s), tab: 'squad' };
@@ -1557,7 +1557,7 @@ function applyRoute(hash) {
     else if (s === 'admin') ui.sheet = { type: 'admin' };
   }
 }
-const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, rankOdds: !!ui.rankOdds, adminMatch: ui.adminMatch || null, kread: kread && { key: S.recaps[kread.day].key, what: kread.what } });
+const navState = () => ({ h: routeHash(), tab: ui.tab, sheet: ui.sheet, player: ui.player || null, round: ui.round, openMatch: ui.openMatch, rankRound: ui.rankRound, rankOdds: !!ui.rankOdds, adminMatch: ui.adminMatch || null, kread: kread && { key: kread.key, what: kread.what } });
 const navUrl = h => location.pathname + location.search + h;
 /** A new history entry for what `ui` shows now. */
 function navPush() { const st = navState(); st.d = (history.state?.d || 0) + 1; history.pushState(st, '', navUrl(st.h)); }
@@ -1780,23 +1780,24 @@ function richText(t, links) {
 // A message carries only a link to the day's picture (…/fantasy-dart/#czat/kurier-2026-12-17, punkty-…, wyroznienia-…),
 // put before what one wrote. Every phone draws the picture itself from the league state it already has: nothing but the link is stored or sent.
 const DAY_CHAT = { news: { slug: 'kurier', name: 'Kurier Dartowy', ico: '📰' }, pts: { slug: 'punkty', name: 'Punkty dnia', ico: '🏆' }, aw: { slug: 'wyroznienia', name: 'Wyróżnienia dnia', ico: '🏅' },
-  tape: { slug: 'tasma', name: 'Przebieg meczu', ico: '📈' } };   // of a match: its key is the match's id
-const DAY_CHAT_RE = /\/fantasy-dart\/#czat\/(?:(kurier|punkty|wyroznienia)-(\d{4}-\d\d-\d\d)|(tasma)-(\d+))$/;
+  tape: { slug: 'tasma', name: 'Przebieg meczu', ico: '📈' },     // of a match: its key is the match's id
+  half: { slug: 'polmetek', name: 'Półmetek', ico: '🌗' } };       // a slide of a manager's half-time: its key is "<user id>-<slide>"
+const DAY_CHAT_RE = /\/fantasy-dart\/#czat\/(?:(kurier|punkty|wyroznienia)-(\d{4}-\d\d-\d\d)|(tasma)-(\d+)|(polmetek)-(\d+-[a-z]+))$/;
 const dayChatUrl = a => `${location.origin}${location.pathname}#czat/${DAY_CHAT[a.what].slug}-${a.key}`;
-const dayChatOf = u => { const m = u.match(DAY_CHAT_RE); return m ? { what: Object.keys(DAY_CHAT).find(w => DAY_CHAT[w].slug === (m[1] || m[3])), key: m[2] || m[4] } : null; };
-/** Is what the link names still there (the day, the finished match)? */
-const dayChatHas = a => (a.what === 'tape' ? S.matches.some(m => m.id === Number(a.key) && m.done) : dayIdx(a.key) >= 0);
+const dayChatOf = u => { const m = u.match(DAY_CHAT_RE); return m ? { what: Object.keys(DAY_CHAT).find(w => DAY_CHAT[w].slug === (m[1] || m[3] || m[5])), key: m[2] || m[4] || m[6] } : null; };
+/** Is what the link names still there (the day, the finished match, the manager's slide)? */
+const dayChatHas = a => (a.what === 'half' ? !!halfRef(a.key) : a.what === 'tape' ? S.matches.some(m => m.id === Number(a.key) && m.done) : dayIdx(a.key) >= 0);
 const kurierDate = key => { const d = dayDate(key); return `${d.getUTCDate()}.${d.getUTCMonth() + 1}`; };
-const dayChatLabel = a => a.what === 'tape' ? `📈 Przebieg meczu${dayChatHas(a) ? ` · ${tapeName(S.matches.find(m => m.id === Number(a.key)))}` : ''}` : `${DAY_CHAT[a.what].ico} ${DAY_CHAT[a.what].name} · ${kurierDate(a.key)}`;
+const dayChatLabel = a => a.what === 'half' ? `🌗 Półmetek${dayChatHas(a) ? ` · ${halfRef(a.key).u.name}` : ''}` : a.what === 'tape' ? `📈 Przebieg meczu${dayChatHas(a) ? ` · ${tapeName(S.matches.find(m => m.id === Number(a.key)))}` : ''}` : `${DAY_CHAT[a.what].ico} ${DAY_CHAT[a.what].name} · ${kurierDate(a.key)}`;
 const dayIdx = key => S.recaps.findIndex(r => r.key === key);
 const dayThumbs = new Map();   // "what:day key" -> { at, thumb: data URL | promise, story }, until the day's results change
-function dayThumbOf(i, what) {
-  const rc = S.recaps[i], id = `${what}:${rc.key}`;
+const dayThumbOf = (i, what) => thumbOf(`${what}:${S.recaps[i].key}`, S.recaps[i].at, () => dayCanvas(i, what, .5));
+function thumbOf(id, at, draw) {
   let k = dayThumbs.get(id);
-  if (!k || k.at !== rc.at) dayThumbs.set(id, k = { at: rc.at, thumb: null });
+  if (!k || k.at !== at) dayThumbs.set(id, k = { at, thumb: null });
   if (!k.thumb) {
     // the picture in a small size, drawn once; the cards already on screen get it when it is ready
-    k.thumb = dayCanvas(i, what, .5).then(cv => {
+    k.thumb = draw().then(cv => {
       k.thumb = cv.toDataURL('image/jpeg', .85);
       document.querySelectorAll(`img[data-kthumb="${id}"]`).forEach(im => { im.src = k.thumb; });
     }).catch(() => { k.thumb = null; });
@@ -1804,7 +1805,8 @@ function dayThumbOf(i, what) {
   return k;
 }
 function kurierOf(i) { const k = dayThumbOf(i, 'news'); if (!k.story) k.story = dayStory(dayModel(i)); return k; }
-const dayThumb = (i, what) => { const k = dayThumbOf(i, what); return `<img class="kc-th" data-kthumb="${what}:${S.recaps[i].key}" ${typeof k.thumb === 'string' ? `src="${k.thumb}"` : ''} alt="">`; };
+const thumbImg = (id, k) => `<img class="kc-th" data-kthumb="${id}" ${typeof k.thumb === 'string' ? `src="${k.thumb}"` : ''} alt="">`;
+const dayThumb = (i, what) => thumbImg(`${what}:${S.recaps[i].key}`, dayThumbOf(i, what));
 function kurierCard(key) {
   const i = dayIdx(key), st = kurierOf(i).story;
   return `<button type="button" class="kc" data-act="kurier-open" data-id="${key}" aria-label="Kurier Dartowy z ${kurierDate(key)}: ${esc(st.head)}">${dayThumb(i, 'news')}<span class="kc-txt"><span class="kc-mast">Kurier Dartowy</span><span class="kc-kick">${esc(st.kick)}</span><span class="kc-head">${esc(st.head)}</span><span class="kc-more">${kurierDate(key)} · Czytaj ›</span></span></button>`;
@@ -1812,6 +1814,7 @@ function kurierCard(key) {
 /** The card of a day's picture in a message: the Kurier as a tabloid, the points and the awards with their first three. */
 function dayCard(a) {
   if (a.what === 'tape') return tapeCard(a.key);
+  if (a.what === 'half') return halfCard(a.key);
   if (a.what === 'news') return kurierCard(a.key);
   const i = dayIdx(a.key), who = s => (s.id === S.me.id ? 'Ty' : esc(s.name));
   const lines = a.what === 'pts'
@@ -1824,35 +1827,36 @@ function dayCard(a) {
 function dayAttached() {
   const a = ui.dayAtt, i = dayIdx(a.key), x = '<button type="button" class="katt-x" data-act="kurier-detach" aria-label="Nie wysyłaj">✕</button>';
   if (a.what === 'tape') { const m = dayChatHas(a) && S.matches.find(y => y.id === Number(a.key)); return m ? `<div class="katt"><span class="tp-duo">${face(P(m.p1))}${face(P(m.p2))}</span><div class="grow"><b>${esc(tapeName(m))} ${m.s1}:${m.s2}</b><span class="small muted">przebieg meczu</span></div>${x}</div>` : ''; }
+  if (a.what === 'half') return dayChatHas(a) ? `<div class="katt">${halfThumb(a.key)}<div class="grow"><b>${HALF_NAMES[halfRef(a.key).id]}</b><span class="small muted">slajd z półmetka</span></div>${x}</div>` : '';
   if (i < 0) return '';
   const date = dayDate(a.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return `<div class="katt">${dayThumb(i, a.what)}<div class="grow"><b>${DAY_CHAT[a.what].name}${a.what === 'news' ? ` · nr ${i + 1}` : ''}</b><span class="small muted">${date}</span></div>${x}</div>`;
 }
 /** A day's picture on the whole screen, to read, save or send on; an entry of its own in the history, so back closes it. */
 function openKurier(key, what = 'news') {
-  if (dayIdx(key) < 0) return toast('Nie ma takiego dnia', true);
-  kread = { day: dayIdx(key), what }; navPush();
+  if (!dayChatHas({ what, key })) return toast(what === 'half' ? 'Nie ma takiego slajdu' : 'Nie ma takiego dnia', true);
+  kread = { day: dayIdx(key), what, key }; navPush();
   showKurier(key, what);
 }
 /** Shows the picture of the current history entry. */
 function showKurier(key, what) {
   const i = dayIdx(key);
-  if (i < 0) return;
-  kread = { day: i, what, url: null, d: history.state?.d || 0 }; renderKread();
-  dayCanvas(i, what, 3).then(cv => { if (kread && kread.day === i && kread.what === what) { kread.url = cv.toDataURL('image/jpeg', .92); renderKread(); } }).catch(() => {});
+  if (!dayChatHas({ what, key })) return;
+  kread = { day: i, what, key, url: null, d: history.state?.d || 0 }; renderKread();
+  (what === 'half' ? halfPicture(key, 3) : dayCanvas(i, what, 3)).then(cv => { if (kread && kread.key === key && kread.what === what) { kread.url = cv.toDataURL('image/jpeg', .92); renderKread(); } }).catch(() => {});
 }
 /** The picture on the whole screen; sharing it is one button away. */
-let kread = null;   // { day, what, url, d: its place in the history, closing }
+let kread = null;   // { day, what, key, url, d: its place in the history, closing }
 function renderKread() {
   const el = $('#kread');
   if (!kread || kread.closing) { el.innerHTML = ''; return; }
-  const k = dayThumbOf(kread.day, kread.what), src = kread.url || (typeof k.thumb === 'string' ? k.thumb : '');
-  const a = { what: kread.what, key: S.recaps[kread.day].key }, alt = kread.what === 'news' ? kurierOf(kread.day).story.head : dayChatLabel(a);
-  const [kw, kh] = dayDims(dayModel(kread.day), kread.what);
-  el.innerHTML = `<div class="story kread kread-${kread.what}" style="--kw:${kw};--kh:${kh}" role="dialog" aria-label="${dayChatLabel(a)}"><div class="kread-bg" data-act="kurier-close"></div>
+  const half = kread.what === 'half', k = half ? halfThumbOf(kread.key) : dayThumbOf(kread.day, kread.what), src = kread.url || (typeof k.thumb === 'string' ? k.thumb : '');
+  const a = { what: kread.what, key: kread.key }, alt = kread.what === 'news' ? kurierOf(kread.day).story.head : dayChatLabel(a);
+  const [kw, kh] = half ? [360, 640] : dayDims(dayModel(kread.day), kread.what);
+  el.innerHTML = `<div class="story kread kread-${kread.what}" style="--kw:${kw};--kh:${kh}" role="dialog" aria-label="${esc(dayChatLabel(a))}"><div class="kread-bg" data-act="kurier-close"></div>
     <div class="story-box">${src ? `<img src="${src}" alt="${esc(alt)}">` : ''}</div>
     <button class="kread-btn x" data-act="kurier-close" aria-label="Zamknij">×</button>
-    <button class="kread-btn" data-act="kurier-share" aria-label="Udostępnij" title="Udostępnij">${SHARE_SVG}</button></div>`;
+    ${half ? '' : `<button class="kread-btn" data-act="kurier-share" aria-label="Udostępnij" title="Udostępnij">${SHARE_SVG}</button>`}</div>`;
 }
 // ---------- X (Twitter) posts in comments ----------
 // A link to a post gets a card below it: author, text, photos and a playable video. The post is read through the
@@ -2380,7 +2384,8 @@ function oddsLoad() {
   const done = odds => {
     if (oddsBox !== box) return;
     box.busy = false; if (odds) box.odds = odds; else { box.failed = true; box.odds = null; }
-    if (halfAssets) { halfAssets.cv = {}; halfPaint(); }
+    const half = S.me && halfAssets?.by[S.me.id];
+    if (half) { half.cv = {}; halfPaint(); }
     if (ui.tab === 'rank' && ui.rankOdds && !ui.sheet && !ui.player) render();
   };
   import(oddsUrl()).then(mod => {
@@ -4009,29 +4014,37 @@ function idealSquad() {
   const total = cats.flatMap(x => x.list).reduce((t, x) => t + x.pts, 0) + (cap?.pts || 0) + (vice?.pts || 0) / 2;
   return { cats, cap: cap?.p.id, vice: vice?.p.id, total };
 }
-function halfData() {
-  const me = userById(S.me.id), ranked = S.standings.filter(s => s.hasSquad), ser = seriesOf(me.id);
+/** Everybody a manager had in the first two rounds: those who came in a later window do not count. */
+const halfHad = u => { const early = new Set((u.moves || []).filter(m => m.r <= 2).flatMap(m => [m.in, m.out])), late = new Set((u.moves || []).filter(m => m.r > 2 && !early.has(m.in)).map(m => m.in)); return new Set([...everHad(u)].filter(id => !late.has(id))); };
+/** The half-time of a manager as it was after the 2nd round: a slide in the chat stays the same when the league plays on. */
+function halfData(uid) {
+  const end = S.timeline.days.reduce((n, d, i) => (d.ids.some(id => id < 300) ? i + 1 : n), 0);
+  const cut = id => { const s = seriesOf(id); return { pts: s.pts.slice(0, end), cum: s.cum.slice(0, end), rank: s.rank.slice(0, end) }; };
+  const at = u => cut(u.id).rank[end - 1] ?? u.rank;
+  const ranked = S.standings.filter(s => s.hasSquad).sort((a, b) => at(a) - at(b)), ser = cut(uid), user = userById(uid), byPlayer = {};
+  for (const x of ownMatches(uid)) if (x.r <= 2) byPlayer[x.pid] = (byPlayer[x.pid] || 0) + x.pts;
+  const me = { ...user, byPlayer, rank: ser.rank[end - 1] ?? user.rank, total: ser.cum[end - 1] ?? user.total };
   const bestI = ser.pts.length ? ser.pts.indexOf(Math.max(...ser.pts)) : -1;
   const mvp = Object.entries(me.byPlayer).sort((a, b) => b[1] - a[1])[0];
   const moves = ranked.flatMap(u => (u.moves || []).filter(m => m.r === 2).map(m => ({ u, ...m, net: (basePtsIn(m.in, [2]) || 0) - (basePtsIn(m.out, [2]) || 0) }))).sort((a, b) => b.net - a.net);
   // every manager's costliest armband of the two rounds, the costliest first
   const bands = ranked.map(u => HALF_ROUNDS.map(r => bandOf(u, r)).filter(Boolean).sort((a, b) => b.loss - a.loss)[0]).filter(Boolean).sort((a, b) => b.loss - a.loss);
-  const ideal = idealSquad(), mine = everHad(me), all = new Set(ranked.flatMap(u => [...everHad(u)]));
+  const ideal = idealSquad(), mine = halfHad(me), all = new Set(ranked.flatMap(u => [...halfHad(u)]));
   const ten = ideal.cats.flatMap(x => x.list.map(y => y.p.id));
   return {
-    me, n: ranked.length, ranked, ranks: ser.rank, others: ranked.filter(s => s.id !== me.id).map(s => seriesOf(s.id).rank),
-    days: S.timeline.days.length, done: S.matches.filter(m => m.done).length, left: S.matches.filter(m => m.round > 2).length,
+    me, n: ranked.length, ranked, ranks: ser.rank, others: ranked.filter(s => s.id !== me.id).map(s => cut(s.id).rank),
+    days: end, done: S.matches.filter(m => m.done && m.round <= 2).length, left: S.matches.filter(m => m.round > 2).length,
     best: bestI < 0 || ser.pts[bestI] <= 0 ? null : { pts: ser.pts[bestI], key: S.timeline.days[bestI].key, place: ranked.filter(u => (seriesOf(u.id).pts[bestI] || 0) > ser.pts[bestI]).length + 1 },
     mvp: mvp && mvp[1] > 0 ? { pid: mvp[0], pts: mvp[1] } : null, moves, bands, ideal, mine,
     had: ten.filter(id => mine.has(id)).length, ten: ten.length, nobody: ten.filter(id => !all.has(id)),
   };
 }
-/** `share`: only slides without the names of the others. */
+/** `share`: only slides without the names of the others; `chat`: with them, so only for the league's chat. */
 const halfList = D => [
   { id: 'cover', tone: 'cover', share: true, alt: `Półmetek turnieju: ${D.me.name}` },
   { id: 'path', tone: 'fish', share: true, alt: `${D.me.rank}. miejsce z ${D.n}, ${fmtPts(D.me.total)} pkt` },
-  D.moves.length && { id: 'moves', tone: 'tr', alt: `Najlepszy transfer pierwszego okna: ${P(D.moves[0].in).name}, ${signed(D.moves[0].net)} pkt` },
-  D.bands[0]?.loss > 0 && { id: 'band', tone: 'cap', alt: `Najdroższa opaska: ${D.bands[0].u.name}, ${signed(-D.bands[0].loss)} pkt` },
+  D.moves.length && { id: 'moves', tone: 'tr', chat: true, alt: `Najlepszy transfer pierwszego okna: ${P(D.moves[0].in).name}, ${signed(D.moves[0].net)} pkt` },
+  D.bands[0]?.loss > 0 && { id: 'band', tone: 'cap', chat: true, alt: `Najdroższa opaska: ${D.bands[0].u.name}, ${signed(-D.bands[0].loss)} pkt` },
   { id: 'ideal', tone: 'leader', share: true, alt: `Skład idealny: ${fmtPts(D.ideal.total)} pkt, w Twoim składzie ${D.had} z ${D.ten}` },
   { id: 'next', tone: 'day', alt: 'O co jeszcze grasz' },
 ].filter(Boolean);
@@ -4048,17 +4061,21 @@ function halfGoal(D) {
   return { v: show(1 - last), t: `szans na uniknięcie ostatniego miejsca. ${gapTo(D.me.rank - 2)}` };
 }
 
-let halfAssets = null;       // like wrapAssets
-function halfLoad() {
-  if (halfAssets && halfAssets.S === S) return halfAssets;
-  const D = halfData(), A = halfAssets = { S, D, pics: halfAssets?.pics || {}, cv: {}, ready: null };
-  oddsLoad();
+let halfAssets = null;       // like wrapAssets, but with the half-time of everyone whose slide is in the chat: { S, pics, by: { user id: { D, cv, ready } } }
+function halfLoad(uid = S.me.id) {
+  if (halfAssets?.S !== S) halfAssets = { S, pics: halfAssets?.pics || {}, by: {} };
+  return (halfAssets.by[uid] ||= { D: halfData(uid), cv: {}, ready: null });
+}
+/** The pictures and the fonts of a manager's slides; the promise is kept until the league's state changes. */
+function halfReady(uid = S.me.id) {
+  const A = halfLoad(uid), D = A.D, pics = halfAssets.pics;
+  if (A.ready) return A.ready;
+  if (uid === S.me.id) oddsLoad();
   const want = new Map();
   for (const u of D.ranked) { const a = avatarSrc(u.avatar); if (a) want.set(a[0], a[1]); }
   for (const id of [D.mvp?.pid, ...D.moves.flatMap(m => [m.in, m.out]), ...D.bands.flatMap(b => [b.cap, b.best]), ...D.ideal.cats.flatMap(x => x.list.map(y => y.p.id))]) { const p = id && P(id); if (p?.img) want.set(p.img, true); }
   const fonts = [`800 68px 'Barlow Condensed'`, `700 21px 'Barlow Condensed'`].map(f => document.fonts.load(f).catch(() => {}));
-  A.ready = Promise.all([...fonts, ...[...want].filter(([src]) => !A.pics[src]).map(([src, cors]) => loadPic(src, cors).then(im => { A.pics[src] = im; }))]).then(() => { A.cv = {}; if (halfAssets === A) halfPaint(); });
-  return A;
+  return (A.ready = Promise.all([...fonts, ...[...want].filter(([src]) => !pics[src]).map(([src, cors]) => loadPic(src, cors).then(im => { pics[src] = im; }))]).then(() => { A.cv = {}; if (S.me && halfAssets.by[S.me.id] === A) halfPaint(); }));
 }
 
 const HALF_GOOD = '#6ee7b7', HALF_BAD = '#fca5a5';
@@ -4071,7 +4088,8 @@ function halfRow(g, y, { pid, u, title, sub, val, color, mine }) {
   g.text(g.cut(sub, w, g.ui(11.5)), 80, y + 39, g.ui(11.5), '#b4bcc6');
   g.text(val, 322, y + 34, g.bc(26), color, 'right');
 }
-const whoIs = (D, u) => (u.id === D.me.id ? 'Ty' : u.name);
+const whoIs = u => (u.id === S.me.id ? 'Ty' : u.name);   // whoever looks, also at a slide of somebody else in the chat
+const halfOwn = D => D.me.id === S.me.id;
 const HALF_DRAW = {
   cover(g, D) {
     const { ctx, T } = g;
@@ -4081,17 +4099,17 @@ const HALF_DRAW = {
     g.kick(g.cut(D.me.name, 220, g.bc(14, 700)), 330);
     g.text('PÓŁMETEK', 22, 408, g.bc(g.fit('PÓŁMETEK', 314, 92)));
     g.text(`${D.me.rank}. MIEJSCE`, 24, 456, g.bc(38), T.ink);
-    g.text('Co się udało, co nie i o co jeszcze grasz.', 24, 490, g.ui(14), 'rgba(255,255,255,.8)');
+    g.text(halfOwn(D) ? 'Co się udało, co nie i o co jeszcze grasz.' : 'Dwie rundy za nami.', 24, 490, g.ui(14), 'rgba(255,255,255,.8)');
     g.three(520, [[String(D.days), 'dni gry'], [String(D.done), 'meczów'], [String(D.left), 'zostało']]);
   },
   path(g, D) {
-    g.bg(72, 140); g.kick('Twoja droga');
+    g.bg(72, 140); g.kick(halfOwn(D) ? 'Twoja droga' : g.cut(`Droga: ${D.me.name}`, 230, g.bc(14, 700)));
     g.place(D, 170, 214);
     const first = D.ranks[0], text = [D.ranks.length > 1 && (first === D.me.rank ? `Po pierwszym dniu też ${first}. miejsce.` : `Po pierwszym dniu: ${first}. miejsce.`),
       D.best && `Najlepszy dzień: ${dayNice(D.best.key)}, ${signed(D.best.pts)} pkt (${D.best.place}. wynik w lidze).`].filter(Boolean).join(' ');
     g.para(text, 24, 250, 312, 20, g.ui(14));
     g.panel(24, 320, 312, 200); g.label('Miejsce po każdym dniu meczowym', 38, 342); g.chart(D, 38, 356, 284, 150);
-    if (D.mvp) halfRow(g, 532, { pid: D.mvp.pid, title: P(D.mvp.pid).name, sub: 'najwięcej punktów dla Ciebie', val: signed(D.mvp.pts), color: g.T.ink });
+    if (D.mvp) halfRow(g, 532, { pid: D.mvp.pid, title: P(D.mvp.pid).name, sub: halfOwn(D) ? 'najwięcej punktów dla Ciebie' : 'najwięcej punktów w składzie', val: signed(D.mvp.pts), color: g.T.ink });
   },
   moves(g, D) {
     const [top, ...rest] = D.moves, my = rest.filter(m => m.u.id === D.me.id), col = n => (n >= 0 ? HALF_GOOD : HALF_BAD);
@@ -4100,9 +4118,9 @@ const HALF_DRAW = {
     g.face(top.out, 50, 248, 24, true); g.text('›', 86, 256, g.bc(26), 'rgba(255,255,255,.6)', 'center'); g.face(top.in, 146, 240, 44);
     const big = signed(top.net); g.text(big, 336, 266, g.bc(g.fit(big, 130, 84)), col(top.net), 'right');
     g.text(g.cut(`${shortName(top.in)} za: ${shortName(top.out)}`, 312, g.ui(16, 700)), 24, 318, g.ui(16, 700));
-    g.text(g.cut(top.u.id === D.me.id ? 'To Twój transfer.' : top.u.name, 312, g.ui(14)), 24, 338, g.ui(14), '#b4bcc6');
+    g.text(g.cut(top.u.id === S.me.id ? 'To Twój transfer.' : top.u.name, 312, g.ui(14)), 24, 338, g.ui(14), '#b4bcc6');
     const rows = [...rest.filter(m => m.u.id !== D.me.id).slice(0, 4 - Math.min(2, my.length)), ...my.slice(0, 2)].sort((a, b) => b.net - a.net);
-    rows.forEach((m, i) => halfRow(g, 356 + i * 56, { pid: m.in, title: `${shortName(m.in)} za: ${shortName(m.out)}`, sub: whoIs(D, m.u), val: signed(m.net) || '0', color: col(m.net), mine: m.u.id === D.me.id }));
+    rows.forEach((m, i) => halfRow(g, 356 + i * 56, { pid: m.in, title: `${shortName(m.in)} za: ${shortName(m.out)}`, sub: whoIs(m.u), val: signed(m.net) || '0', color: col(m.net), mine: m.u.id === D.me.id }));
     g.text('Punkty nowego minus starego w 2. rundzie, bez opaski.', 24, 596, g.ui(11.5), 'rgba(255,255,255,.65)');
   },
   band(g, D) {
@@ -4113,9 +4131,9 @@ const HALF_DRAW = {
     const big = signed(-top.loss); g.text(big, 22, 262, g.bc(96), g.T.ink);
     g.face(top.cap, 240, 232, 26, true); g.face(top.best, 302, 232, 26);
     g.text(signed(top.pts) || '0', 240, 278, g.bc(18), HALF_BAD, 'center'); g.text(signed(top.bestPts), 302, 278, g.bc(18), HALF_GOOD, 'center');
-    g.para(`${top.u.id === D.me.id ? 'Ty' : top.u.name}, ${top.r}. runda. Kapitan: ${shortName(top.cap)}. Najlepszy w składzie: ${shortName(top.best)}.`, 24, 304, 312, 19, g.ui(14));
+    g.para(`${whoIs(top.u)}, ${top.r}. runda. Kapitan: ${shortName(top.cap)}. Najlepszy w składzie: ${shortName(top.best)}.`, 24, 304, 312, 19, g.ui(14));
     const rows = [...rest.filter(b => b !== my).slice(0, my ? 3 : 4), ...(my ? [my] : [])].sort((a, b) => b.loss - a.loss);
-    rows.forEach((b, i) => halfRow(g, 356 + i * 56, { u: b.u, title: whoIs(D, b.u), sub: line(b), val: b.loss ? signed(-b.loss) : '0', color: b.loss ? HALF_BAD : HALF_GOOD, mine: b === my }));
+    rows.forEach((b, i) => halfRow(g, 356 + i * 56, { u: b.u, title: whoIs(b.u), sub: line(b), val: b.loss ? signed(-b.loss) : '0', color: b.loss ? HALF_BAD : HALF_GOOD, mine: b === my }));
     g.text('Najdroższa opaska każdego z 1. i 2. rundy.', 24, 596, g.ui(11.5), 'rgba(255,255,255,.65)');
   },
   ideal(g, D) {
@@ -4143,7 +4161,7 @@ const HALF_DRAW = {
     };
     const ids = S.cats.map(c => c.id); row(ids.slice(0, 1), 176); row(ids.slice(1, 3), 290); row(ids.slice(3), 404);
     ctx.beginPath(); ctx.arc(30, 533, 5, 0, Math.PI * 2); ctx.fillStyle = '#34d399'; ctx.fill();
-    g.text(`W Twoim składzie: ${D.had} z ${D.ten}. Masz ${fmtPts(D.me.total)} pkt.`, 42, 538, g.ui(13.5, 700));
+    g.text(halfOwn(D) ? `W Twoim składzie: ${D.had} z ${D.ten}. Masz ${fmtPts(D.me.total)} pkt.` : `${g.cut(D.me.name, 120, g.ui(13.5, 700))}: ${D.had} z ${D.ten}, ${fmtPts(D.me.total)} pkt.`, 42, 538, g.ui(13.5, 700));
     g.para(D.nobody.length ? `Nikt w lidze nie miał: ${D.nobody.map(id => shortName(id)).join(', ')}.` : 'Każdego z nich ktoś w lidze miał.', 24, 560, 290, 18, g.ui(13));
   },
   next(g, D) {
@@ -4160,11 +4178,38 @@ const HALF_DRAW = {
 };
 function halfCanvas(id) {
   const A = halfLoad();
-  if (A.cv[id]) return A.cv[id];
-  const sl = halfList(A.D).find(s => s.id === id), cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
-  const ctx = cv.getContext('2d'); ctx.scale(3, 3);
-  HALF_DRAW[id](wrapKit(ctx, WRAP_TONES[sl.tone]).use(A.D), A.D);
-  return (A.cv[id] = cv);
+  return (A.cv[id] ||= halfDraw(A.D, id, 3));
+}
+function halfDraw(D, id, scale) {
+  const sl = halfList(D).find(s => s.id === id), cv = document.createElement('canvas'); cv.width = 360 * scale; cv.height = 640 * scale;
+  const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
+  HALF_DRAW[id](wrapKit(ctx, WRAP_TONES[sl.tone]).use(D), D);
+  return cv;
+}
+// A slide in the chat: like a day's picture the message has only a link (…/#czat/polmetek-<user id>-<slide>), and every
+// phone draws the slide of that manager itself.
+const HALF_NAMES = { cover: 'Półmetek', path: 'Dwie rundy', moves: 'Najlepszy transfer', band: 'Opaska na złej ręce', ideal: 'Skład idealny' };
+/** Whose slide and which: { u, id, D }, null when there is no such one. */
+function halfRef(key) {
+  const [uid, id] = key.split('-'), u = userById(Number(uid));
+  if (!u?.hasSquad || !HALF_NAMES[id]) return null;
+  const D = halfLoad(u.id).D;
+  return halfList(D).some(s => s.id === id && (s.share || s.chat)) ? { u, id, D } : null;
+}
+const halfPicture = (key, scale) => { const { u, id } = halfRef(key); return halfReady(u.id).then(() => halfDraw(halfLoad(u.id).D, id, scale)); };
+function halfThumbOf(key) {
+  const { u, D } = halfRef(key);
+  return thumbOf('half:' + key, `${S.recaps[D.days - 1]?.at}|${u.name}|${u.avatar}`, () => halfPicture(key, .5));
+}
+const halfThumb = key => thumbImg('half:' + key, halfThumbOf(key));
+/** The card of a slide in a message: whose it is and what it says. */
+function halfCard(key) {
+  const { u, id, D } = halfRef(key), row = (l, v, c = '') => `<span class="kc-row"><span class="ellipsis">${l}</span><b class="${c}">${v}</b></span>`;
+  const rows = id === 'moves' ? [row(esc(shortName(D.moves[0].in)), signed(D.moves[0].net) || '0', cls(D.moves[0].net)), row(`za: ${esc(shortName(D.moves[0].out))}`, ''), row(esc(whoIs(D.moves[0].u)), '')]
+    : id === 'band' ? [row(esc(whoIs(D.bands[0].u)), signed(-D.bands[0].loss), 'neg'), row(`C ${esc(shortName(D.bands[0].cap))}`, signed(D.bands[0].pts) || '0'), row(esc(shortName(D.bands[0].best)), signed(D.bands[0].bestPts))]
+    : id === 'ideal' ? [row('Ideał', fmtPts(D.ideal.total)), row(esc(whoIs(u)), fmtPts(D.me.total)), row('Trafieni', `${D.had} z ${D.ten}`)]
+    : [row(esc(whoIs(u)), ''), row('Miejsce', `${D.me.rank}. z ${D.n}`), row('Punkty', fmtPts(D.me.total))];
+  return `<button type="button" class="kc kc-app kc-half" data-act="kurier-open" data-id="half|${key}" aria-label="${HALF_NAMES[id]}, slajd z półmetka: ${esc(u.name)}">${halfThumb(key)}<span class="kc-txt"><span class="kc-mast">${HALF_NAMES[id]}</span>${rows.join('')}<span class="kc-more">Półmetek · Zobacz ›</span></span></button>`;
 }
 function halfPaint() {
   const cv = $('#half-cv');
@@ -4173,12 +4218,12 @@ function halfPaint() {
 function halfSheet(sh) {
   if (!userById(S.me.id)?.hasSquad) return '';
   const list = halfList(halfLoad().D), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
-  const fresh = halfSheet.shown !== i; halfSheet.shown = i;
+  const fresh = halfSheet.shown !== i; halfSheet.shown = i; halfReady();
   return `<div class="story"><div class="story-box">
       <canvas id="half-cv" class="story-cv${fresh ? ' in' : ''}" width="1080" height="1920" data-id="${sl.id}" role="img" aria-label="${esc(sl.alt)}"></canvas>
       <button class="story-tap prev" data-act="half-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="half-nav" data-id="1" aria-label="Następny slajd"></button>
       ${sl.id === 'next' ? '<div class="story-end"><button class="btn ghost" data-act="tab" data-id="rank">Ranking</button><button class="btn" data-act="tab" data-id="squad">Do składu</button></div>' : ''}
-      ${sl.share ? `<button class="story-share" data-act="half-share" aria-label="Udostępnij ten slajd" title="Udostępnij ten slajd">${SHARE_SVG}</button>` : ''}
+      ${sl.share || sl.chat ? `<button class="story-share" data-act="half-share" aria-label="Udostępnij ten slajd" title="Udostępnij ten slajd">${SHARE_SVG}</button>` : ''}
       <div class="story-bars">${list.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
       <button class="story-x" data-act="close" aria-label="Zamknij">×</button>
       ${halfOpen() ? '' : '<div class="story-note">Podgląd admina: dane niepełne</div>'}</div></div>`;
@@ -6614,7 +6659,7 @@ async function buildShare() {
     return done(blob, job.fmt, 'bitwa');
   }
   if (job.kind === 'half') {
-    await halfLoad().ready;
+    await halfReady();
     let blob = null;
     try { blob = await new Promise(res => halfCanvas(job.slide).toBlob(res, 'image/jpeg', .92)); } catch (e) { console.error(e); }
     if (share === job && !blob) toast('Nie udało się narysować obrazka', true);
@@ -6640,7 +6685,8 @@ function renderShare() {
   const el = $('#share');
   if (!share) { el.innerHTML = ''; return; }
   const canSend = share.file && navigator.canShare && navigator.canShare({ files: [share.file] });
-  const wrap = share.kind === 'wrap', half = share.kind === 'half', bat = share.kind === 'battle', day = share.kind === 'day', toChat = day && share.what in DAY_CHAT;
+  const wrap = share.kind === 'wrap', half = share.kind === 'half', bat = share.kind === 'battle', day = share.kind === 'day', toChat = half || (day && share.what in DAY_CHAT);
+  const inside = half && !halfList(halfLoad().D).find(s => s.id === share.slide)?.share;   // others are named on it: only for the league
   const title = share.only ? `${DAY_CHAT[share.what].name} · ${kurierDate(S.recaps[share.day].key)}` : day ? 'Udostępnij dzień meczowy' : bat ? 'Udostępnij okładkę' : half ? 'Udostępnij slajd' : wrap ? 'Udostępnij podsumowanie' : 'Udostępnij kartę';
   const seg = (act, list, on) => `<div class="seg">${list.map(([id, l]) => `<button data-act="${act}" data-id="${id}" aria-pressed="${on === id}">${l}</button>`).join('')}</div>`;
   const segs = share.only ? '' : day ? seg('share-what', DAY_SHARE.filter(([w]) => (w !== 'me' || S.me.squad) && (w !== 'aw' || recapAwards(S.recaps[share.day]).length)), share.what) : bat || half ? '' : !wrap ? seg('share-fmt', SHARE_NAMES, share.fmt)
@@ -6650,9 +6696,9 @@ function renderShare() {
     <i class="shr-grip"></i><div class="row"><b class="grow" style="font-size:17px">${title}</b><button class="btn sm ghost" data-act="share-close">Zamknij</button></div>
     ${segs}
     <div class="shr-prev">${share.file ? `<img src="${share.url}" alt="Podgląd obrazka">` : '<span class="small muted">Rysuję obrazek…</span>'}</div>
-    <div class="small muted" style="text-align:center">${share.file ? `${esc(share.file.name)} · JPG ${size[0]} × ${size[1]}` : '&nbsp;'}</div>
+    <div class="small muted" style="text-align:center">${inside ? 'Są na nim inni gracze, więc tylko na czat ligi.' : share.file ? `${esc(share.file.name)} · JPG ${size[0]} × ${size[1]}` : '&nbsp;'}</div>
     ${toChat ? '<button class="btn" data-act="share-chat">💬 Wyślij na czat ligi</button>' : ''}
-    <div class="shr-acts">${canSend ? `<button class="btn ${toChat ? 'ghost' : ''}" data-act="share-send">Wyślij…</button>` : ''}<button class="btn ${canSend || toChat ? 'ghost' : ''}" data-act="share-save" ${share.file ? '' : 'disabled'}>Zapisz JPG</button></div></div>`;
+    ${inside ? '' : `<div class="shr-acts">${canSend ? `<button class="btn ${toChat ? 'ghost' : ''}" data-act="share-send">Wyślij…</button>` : ''}<button class="btn ${canSend || toChat ? 'ghost' : ''}" data-act="share-save" ${share.file ? '' : 'disabled'}>Zapisz JPG</button></div>`}</div>`;
 }
 function closeShare() {
   if (!share) return;
@@ -7151,7 +7197,7 @@ const actions = {
   chat: () => { goTab('chat'); ui.reactFor = null; chatStick = true; markChatSeen(); render(); },
   'share-chat': () => { if (!share) return;
     const over = !!kread; kread = null; renderKread();
-    ui.dayAtt = { what: share.what, key: S.recaps[share.day].key }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare();
+    ui.dayAtt = share.kind === 'half' ? { what: 'half', key: `${S.me.id}-${share.slide}` } : { what: share.what, key: S.recaps[share.day].key }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; closeShare();
     // the picture's history entry goes away: back to the chat below it, or it becomes the chat
     if (over && ui.tab === 'chat' && !ui.sheet && !ui.player) history.back();
     else if (over) { ui.tab = 'chat'; ui.sheet = ui.player = ui.adminMatch = null; navReplace(); }
