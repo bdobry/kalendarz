@@ -671,6 +671,7 @@
   .case-ft > div { max-width: 532px; margin: 0 auto; display: grid; grid-template-columns: 48px 1fr 48px; gap: 10px; align-items: center; text-align: center; font-size: 14px; }
   .case-ft button { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line); font-size: 24px; line-height: 1; }
   .case-ft span { display: block; }
+  .case-ft button { align-self: end; }   /* the arrows stay put when a caption takes more lines */
   .story-note { position: absolute; left: 0; right: 0; top: 52px; z-index: 3; text-align: center; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .story-cv.in, .story-card.in { animation: none; } }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
@@ -904,7 +905,10 @@
   @keyframes rv-hue { to { --hue: 360deg; } }
   .rv.burst .rv-front .fc-shine { animation: fc-sweep 1.1s .6s ease-in-out backwards; }
   .rv.burst .rv-front .fc-av, .rv.burst .rv-front .fs-photo { animation: fc-pop .55s .55s cubic-bezier(.3, 1.6, .5, 1) backwards; }
-  .rv-hint { position: relative; z-index: 2; min-height: 118px; display: grid; gap: 10px; align-content: start; justify-items: center; text-align: center; font-size: 14px; color: var(--muted); } .rv-hint b { color: var(--text); font-size: 16px; }
+  .rv-hint { position: relative; z-index: 2; min-height: 180px; display: grid; gap: 10px; align-content: start; justify-items: center; text-align: center; font-size: 14px; color: var(--muted); } .rv-hint b { color: var(--text); font-size: 16px; }
+  .rv-hint .fk-why { margin: 0; max-width: 300px; } .rv-hint .fk-why b { font-size: inherit; }
+  /* min-height: room for all that comes in after the burst, so the card does not jump; a low screen gets a smaller card */
+  @media (max-height: 720px) { .rv-stage { scale: .85; } } @media (max-height: 640px) { .rv-stage { scale: .68; } }
   .rv-hint > * { animation: rv-up .45s var(--w, 0s) cubic-bezier(.2, 1.2, .4, 1) backwards; }
   @keyframes rv-up { from { opacity: 0; transform: translateY(12px); } }
   .rv-tap { animation: rv-blink 1.6s ease-in-out infinite !important; } @keyframes rv-blink { 50% { opacity: .45; } }
@@ -5740,7 +5744,7 @@ function burstReveal() {
   const cap = cardCaption(userById(S.me.id), ev).replace(/^<b>.*?<\/b>/, '').replace(/<span class="fk-pill">.*$/, '').replace(/>(Zwykła|Rzadka|Epicka|Legendarna)( · unikat)? · /, '>');
   R.timers.push(setTimeout(() => {
     $('#rv-hint').innerHTML = `<span class="rv-rar" style="--metal:linear-gradient(135deg,${METALS[rar].join(',')})"><svg width="11" height="11" viewBox="0 0 11 11"><path d="${GEM}" fill="currentColor"/></svg>${RARITY_NAMES[rar]}${cardUnique(ev) ? ' · unikat' : ''}</span>
-      <span style="--w:.25s"><b>${SPECIALS[ev.k]}</b><br>${cap}</span><button class="btn sm" style="--w:.45s">${more ? 'Następna ›' : 'Super!'}</button>`;
+      <span style="--w:.25s"><b>${SPECIALS[ev.k]}</b><br>${cap}</span><span class="fk-why" style="--w:.35s">${cardWhy(ev)}</span><button class="btn sm" style="--w:.45s">${more ? 'Następna ›' : 'Super!'}</button>`;
   }, calm ? 0 : 700));
 }
 // ---------- a match day to share: its points, its awards, my day and the front page of the day ----------

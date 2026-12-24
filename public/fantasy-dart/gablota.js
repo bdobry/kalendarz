@@ -134,7 +134,7 @@ window.Gablota = (() => {
     const slotOf = i => slots.find(s => s.p.includes(i));
     function choose(i) {   // -2 nothing, -1 the trophy, else a card of the list
       sel = i; idle = 0;
-      if (i >= 0) { const s = slotOf(i); if (s.at !== i) { s.at = i; dress(s); } cap.innerHTML = cardCaption(u, list[i], s.p.length > 1 ? ` · ${s.p.indexOf(i) + 1} z ${s.p.length}` : ''); }
+      if (i >= 0) { const s = slotOf(i); if (s.at !== i) { s.at = i; dress(s); } cap.innerHTML = cardCaption(u, list[i], s.p.length > 1 ? ` · ${s.p.indexOf(i) + 1} z ${s.p.length}` : '') + (list[i] ? `<span class="fk-why">${cardWhy(list[i])}</span>` : ''); }
       else if (CUP) cap.innerHTML = champ ? '<b>Puchar ligi</b><span class="muted">Sezon 2026/27</span>' : '<b>Puchar ligi</b><span class="muted">Czeka na mistrza do finału</span>';
       else cap.innerHTML = '<b>Kolekcja sezonu</b><span class="muted">Dotknij karty, żeby ją obejrzeć</span>';
     }
