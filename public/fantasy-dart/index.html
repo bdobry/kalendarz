@@ -211,7 +211,12 @@
   .cr-list { display: grid; gap: 4px; max-height: 34vh; overflow-y: auto; }
   .cmt-tail { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
   .cmt-rxs { margin-top: 4px; }
-  .cmt-extra, .cmt-list, .social-rx { display: contents; }
+  .cmt-extra, .social-rx { display: contents; }
+  /* a long thread under a match scrolls in a box of its own; laid out from its end, so it opens at the newest comment and
+     stays there while pictures load or the keyboard slides in (the sides leave room for the ring around a flashed comment) */
+  .cmt-list { display: flex; flex-direction: column-reverse; max-height: min(55vh, 440px); margin: -2px -8px; padding: 2px 8px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+  .cmt-list:empty { display: none; }
+  .cmt-in { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   /* an answer: the start of the message it answers, above it; a tap goes there */
   .cmt-q { display: flex; gap: 6px; align-items: center; max-width: 100%; min-width: 0; margin: 4px 0 1px; padding: 3px 9px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--surface2); color: var(--muted); font-size: 12.5px; line-height: 1.4; text-align: left; }
   .social .cmt-q { background: var(--surface); }
@@ -1654,7 +1659,7 @@ function patchThreads() {
     box.scrollTop = chatStick || chatPinned() ? box.scrollHeight : ui.chatPrepended ? top + box.scrollHeight - (box._sh || box.scrollHeight) : top;
     ui.chatPrepended = false; box._sh = box.scrollHeight;
   }
-  document.querySelectorAll('.cmt-list').forEach(el => { el.innerHTML = commentsHtml(thread(Number(el.dataset.id))); });
+  document.querySelectorAll('.cmt-list').forEach(el => { const at = threadPlace(el); el.innerHTML = threadHtml(Number(el.dataset.id)); threadBack(at); });
   document.querySelectorAll('.social-rx').forEach(el => { el.innerHTML = reactBar(el.dataset.id); });
   for (const v of videos) { const n = document.querySelector(`video.xv[data-k="${v.dataset.k}"]`); if (n && n !== v) n.replaceWith(v); }
   reportRead();
@@ -1987,12 +1992,28 @@ const commentForm = (mid, placeholder) => `<div class="cmt-extra" data-id="${mid
   <form class="cmt-form" data-form="comment" autocomplete="off"><input type="hidden" name="match" value="${mid}">
   <button type="button" class="cmt-emo" data-act="emote-pick" data-id="${mid}" aria-label="Wstaw emotkę" aria-expanded="${ui.emoFor === mid}">😀</button>
   <textarea name="text" rows="1" data-ph="${placeholder}" maxlength="${S.maxComment - (mid === 0 && ui.dayAtt ? dayChatUrl(ui.dayAtt).length + 1 : 0)}" placeholder="${mid === 0 && ui.dayAtt ? 'Dodaj coś od siebie (nie trzeba)…' : placeholder}" data-input="comment" data-id="${mid}" enterkeyhint="send">${esc(ui.cdraft[mid] || '')}</textarea><button class="cmt-send" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>`;
+/** What the scrolling box of a thread under a match (`.cmt-list`) holds; nothing before the first comment. */
+const threadHtml = mid => { const h = commentsHtml(thread(mid)); return h && `<div class="cmt-in">${h}</div>`; };
+/** The reader's place in that box, for threadBack() after a redraw: null at the newest comment (scrollTop 0, older ones are
+    below zero), where the box stays by itself; otherwise the first comment on screen and how far from the top it stands. */
+function threadPlace(el) {
+  if (!el || el.scrollTop > -40) return null;
+  const top = el.getBoundingClientRect().top, c = [...el.querySelectorAll('.cmt')].find(x => x.getBoundingClientRect().bottom > top);
+  return c ? { mid: el.dataset.id, cid: c.dataset.cid, y: c.getBoundingClientRect().top - top, st: el.scrollTop } : null;
+}
+function threadBack(at) {
+  const el = at && $(`.cmt-list[data-id="${at.mid}"]`);
+  if (!el) return;
+  el.scrollTop = at.st;
+  const c = el.querySelector(`.cmt[data-cid="${at.cid}"]`);
+  if (c) el.scrollTop += c.getBoundingClientRect().top - el.getBoundingClientRect().top - at.y;
+}
 /** Reactions and comments under an opened match. */
 function socialBlock(m) {
   const a = P(m.p1), b = P(m.p2);
   const fs = a?.fs && b?.fs ? `<a class="fs-link" href="https://www.flashscore.pl/mecz/dart/${a.fs}/${b.fs}/" target="_blank" rel="noopener">Flashscore ↗</a>` : '';
   return `<div class="pad social"><div class="social-top"><div class="social-rx" data-id="m${m.id}">${reactBar('m' + m.id)}</div>${fs}</div>
-    <div class="cmt-list" data-id="${m.id}">${commentsHtml(thread(m.id))}</div>${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
+    <div class="cmt-list" data-id="${m.id}">${threadHtml(m.id)}</div>${commentForm(m.id, 'Napisz coś o tym meczu')}</div>`;
 }
 const matchLabel = m => (m.p1 && m.p2 ? `${P(m.p1).name.split(' ').slice(1).join(' ')} – ${P(m.p2).name.split(' ').slice(1).join(' ')}` : S.rounds[m.round].name);
 /** Mini chat on the ranking screen: the latest few messages and a field that opens the full thread. */
@@ -2082,13 +2103,14 @@ function render() {
   if (S.me && openThread() === 0) markChatSeen();   // however the chat was reached
   const app = $('#app');
   const box = $('#chat-box');
-  const keep = box && { top: box.scrollTop, fromBottom: box.scrollHeight - box.scrollTop };
+  const keep = box && { top: box.scrollTop, fromBottom: box.scrollHeight - box.scrollTop }, inThread = threadPlace($('.cmt-list'));
   const videos = [...document.querySelectorAll('video.xv')].filter(v => v.currentTime > 0);   // started ones live on
   if (ui.newCode) app.innerHTML = viewCode();
   else if (!S.me) app.innerHTML = viewAuth();
   else {
     const view = { home: viewHome, rank: viewRank, squad: viewSquad, matches: viewMatches, chat: viewChat }[ui.tab] || viewHome;
     app.innerHTML = view() + tabs();
+    threadBack(inThread);
   }
   const scrollKey = (ui.sheet ? `${ui.sheet.type}|${ui.sheet.id ?? ''}` : '') + '#' + (ui.player ? ui.player.pid : '');
   const same = scrollKey === render.scrollKey, [sk, pk] = same ? ['.sheet', '.psheet'].map(q => $('#sheet ' + q)?.scrollTop || 0) : [0, 0];
@@ -7386,6 +7408,7 @@ const forms = {
     outbox.push(p);
     ui.cdraft[mid] = ''; ui.emoFor = null; ui.reply[mid] = null; if (att) ui.dayAtt = null;
     if (mid === 0) chatStick = true;
+    else if ($('.cmt-list')) $('.cmt-list').scrollTop = 0;   // to the newest, where the sent one shows
     if (commentField() === f.text) {
       f.text.value = ''; f.text.style.height = '';
       f.text.maxLength = S.maxComment; f.text.placeholder = f.text.dataset.ph;
