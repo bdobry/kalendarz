@@ -34,7 +34,7 @@ export const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '�
   '🎯', '🍺', '🍻', '💯', '🎣', '🐟', '🐳', '🏆', '😱', '🤯', '😬', '🙈', '👀', '🥶', '🙏', '🍀', '😴', '🫠',
   ':180:', ':170:', ':26:', ':polish-eagle:', ':ratajhype:', ':ratajletsgo:', ':ratajsigma:',
   ':dirklol:', ':dirkrage:', ':asp:', ':lukegoat:', ':gianyou:', ':giansigma:', ':bullyhuh:', ':bullyyes:',
-  ':bigfish:', ':littler:', ':mvg:', ':bunting:', ':bunting3:', ':price:', ':gezzy-huh:', ':price-cant-hear:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
+  ':bigfish:', ':littler:', ':tomattler:', ':mvg:', ':bunting:', ':bunting3:', ':price:', ':gezzy-huh:', ':price-cant-hear:', ':whistle:', ':cinema:', ':dartstime:', ':darts:'];
 export const MAX_COMMENT = 280;
 export const COMMENTS_SHOWN = 1500;  // comments under matches in the state: a safety cap, meant to hold the whole tournament (they have no pages)
 export const CHAT_SHOWN = 150;       // latest messages of the league-wide thread in the state; older ones come in pages
