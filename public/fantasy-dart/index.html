@@ -4777,15 +4777,17 @@ const tbd = (m, side, plain) => { const c = candidates(m, side); return c ? (pla
 /** Up to four small faces in the place of one. */
 const candFaces = c => `<span class="cand-ph n${c.length}">${c.map(pid => face(P(pid))).join('')}</span>`;
 /** A round's days, one at a time from the strip: those of its matches' times and those of its scheduled sessions (a day
- *  can be in the schedule with no match on it yet); a match without a planned time goes to "termin ?" at the end. */
+ *  can be in the schedule with no match on it yet). A match without a planned time goes to the one day that still has room
+ *  for it in the schedule (the day of a one-day round, or the last day left), else to "termin ?" at the end. */
 function roundDaysOf(r) {
   const list = S.matches.filter(m => m.round == r).sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || Date.parse(a.planned || a.start) - Date.parse(b.planned || b.start) || a.id - b.id);
   const days = new Map(), undated = [];
   for (const m of list) { const s = sessionOf(m); if (s) { if (!days.has(s.day)) days.set(s.day, []); days.get(s.day).push(m); } else undated.push(m); }
   for (const [sr, t] of SCHED) if (sr == r && !days.has(ymd(t))) days.set(ymd(t), []);
-  // a round played on one day (quarter-finals, semi-finals, final) has its matches on that day, time known or not
-  const one = [...new Set(SCHED.filter(([sr]) => sr == r).map(([, t]) => ymd(t)))];
-  if (one.length === 1 && undated.length) days.get(one[0]).push(...undated.splice(0));
+  const room = new Map();
+  for (const [sr, t, n] of SCHED) if (sr == r) room.set(ymd(t), (room.get(ymd(t)) ?? -days.get(ymd(t)).length) + n);
+  const free = [...room].filter(([, n]) => n > 0);
+  if (undated.length && free.length === 1 && free[0][1] >= undated.length) days.get(free[0][0]).push(...undated.splice(0));
   const keys = [...days.keys()].sort();
   if (undated.length && keys.length) keys.push('later');
   return { r: Number(r), list, days, undated, keys };
@@ -4868,8 +4870,11 @@ function viewMatches() {
     const rs = k === 'later' ? [R.r] : roundsOn(k), on = k === day && rs.includes(Number(ui.round)), rn = rs.map(r => S.rounds[r].name).join(' i ');
     if (k === 'later') return `<button data-act="mday" data-id="${R.r}|later" data-rs="${R.r}" aria-pressed="${on}" aria-label="${esc(rn)}: mecze bez terminu"><span>termin</span><b>?</b><i></i></button>`;
     const ms = matchesOn(k), d = new Date(k + 'T12:00:00'), n = ms.filter(mineIn).length;
-    const dated = ms.filter(sessionOf);
-    const dots = dated.length ? sessions(dated).map(s => `<u class="${s.every(m => m.done) ? 'd' : playing(s) ? 'on' : ''}"></u>`).join('') : [...new Set(rs.flatMap(r => schedOf(r, k)).map(([, t]) => t))].map(() => `<u class="${ms.length && ms.every(m => m.done) ? 'd' : ''}"></u>`).join('');
+    // the sessions of the schedule with their matches (n = how many there will be), and those only the matches tell of (round 1)
+    const parts = new Map(), part = key => parts.get(key) || parts.set(key, { n: 0, ms: [] }).get(key);
+    for (const [, t, n] of rs.flatMap(r => schedOf(r, k))) part(sessionOf({ planned: t }).key).n += n;
+    for (const m of ms) if (sessionOf(m)) part(sessionOf(m).key).ms.push(m);
+    const dots = [...parts.values()].map(s => `<u class="${ms.length && (ms.every(m => m.done) || (s.ms.length && s.ms.length >= s.n && s.ms.every(m => m.done))) ? 'd' : playing(s.ms) ? 'on' : ''}"></u>`).join('');
     const wd = k === today ? 'dziś' : d.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
     return `<button data-act="mday" data-id="${R.r}|${k}" data-rs="${rs}" class="${k === today ? 'today' : ''}" aria-pressed="${on}" aria-label="${esc(d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(rn)}${n ? `, grają Twoi: ${n}` : ''}"><span>${wd}</span><b>${d.getDate()}</b><i>${dots}</i>${n ? '<em class="mine"></em>' : ''}</button>`;
   };
@@ -4893,8 +4898,8 @@ function viewMatches() {
   const anim = ui.dayAnim ? ` in-${ui.dayAnim}` : ''; ui.dayAnim = null;
   // A scheduled day with no match on it yet: its sessions, and the way to the round's matches without a time.
   const part = t => `${new Date(t).getHours() < 17 ? 'Popołudnie' : 'Wieczór'} · ${fmtHM(t)}`;
-  // matches of a one-day round without their own times: the day's sessions from the schedule as the head
-  const schedHead = () => { const ss = schedOf(ui.round, day); return ss.length ? `<div class="shead"><span class="tiny">${ss.length === 1 ? part(ss[0][1]) : 'Sesje · ' + ss.map(([, t]) => fmtHM(t)).join(' i ')}</span></div>` : ''; };
+  // matches whose day is known but not the time: the day's sessions from the schedule that still have room, in the head
+  const schedHead = () => { const ss = schedOf(ui.round, day).filter(([, t, n]) => shown.filter(m => m.round == ui.round && sessionOf(m)?.key === sessionOf({ planned: t }).key).length < n); return !ss.length ? '' : ss.length === 1 ? `<div class="shead"><span class="tiny">${part(ss[0][1])}</span></div>` : `<div class="shead"><span class="tiny">Godzina jeszcze nieznana</span><span class="st">sesje ${ss.map(([, t]) => fmtHM(t)).join(' i ')}</span></div>`; };
   const planned = () => schedOf(ui.round, day).map(([, t, n]) => `<section><div class="shead"><span class="tiny">${part(t)}</span><span class="st">${n} ${plural(n, 'mecz', 'mecze', 'meczów')}</span></div><div class="card pad small muted">Kolejność gry jeszcze nieogłoszona.</div></section>`).join('')
     + (undated.length ? `<button class="card all-link" data-act="mday" data-id="${ui.round}|later"><span class="grow">Mecze etapu bez terminu <span class="muted">(${undated.length})</span></span><span class="muted" style="font-size:18px">›</span></button>` : '');
   const rows = ms => `<div class="card list">${ms.map(card).join('')}</div>`;
