@@ -404,11 +404,14 @@
   .days .dpill { position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 10px; background: var(--surface2); box-shadow: inset 0 0 0 1px #3a414d; pointer-events: none; }
   .days:not(.pilled) .dpill { display: none; }
   .days.pilled button[aria-pressed=true]:not(.today) { background: transparent; box-shadow: none; }
-  .days button.near span { color: var(--text); }
+  .days button.near:not(.today) span { color: var(--text); }
   .mrounds { position: relative; }
   .mrounds .clens { position: absolute; left: 0; top: 0; width: max-content; display: flex; gap: 6px; background: var(--text); pointer-events: none; clip-path: inset(0 100% 0 0); }
   .mrounds:not(.pilled) .clens { display: none; }
   .mrounds .clens .chip { background: none; border-color: transparent; color: var(--bg); } .mrounds .clens .chip.on { font-weight: 600; }
+  /* two rounds on one day: the lens covers both, with a cut between them */
+  .mrounds .clens .chip.cut { position: relative; }
+  .mrounds .clens .chip.cut::after { content: ''; position: absolute; right: -5px; top: -4px; bottom: -4px; width: 2px; background: var(--bg); transform: rotate(18deg); }
   .mrounds.pilled .chip[aria-pressed=true] { background: var(--surface); border-color: var(--line); color: var(--muted); }
   .chat-box.in-l { animation: day-in-l .24s cubic-bezier(.2, .8, .2, 1); } .chat-box.in-r { animation: day-in-r .24s cubic-bezier(.2, .8, .2, 1); }
   .chat-view .seg button.near:not([aria-pressed=true]) { color: var(--text); }
@@ -418,6 +421,8 @@
   .shead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
   .shead .st { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .shead .st.on, .match .when.now { color: var(--accent); font-weight: 600; }
+  /* the next round starts in the middle of a day: a line across the list (as between the rounds in the strip of days) and its name */
+  .rhead { margin: 16px 2px 6px; padding-top: 13px; border-top: 1px solid var(--text); }
   .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; animation: live 1.6s infinite; }
   @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } }
   .h2h { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
@@ -440,7 +445,14 @@
   .cand-ph.n3 .face:nth-child(3) { left: 11px; bottom: 0; } .cand-ph.n4 .face:nth-child(3) { left: 0; bottom: 0; } .cand-ph.n4 .face:nth-child(4) { right: 0; bottom: 0; }
   .h2-mid { display: grid; justify-items: center; min-width: 64px; }
   .h2-sc { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
-  .h2-mid .when { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .h2-mid .when { grid-column: auto; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  /* the same in one low row, the faces at the edges: the round that ends on a day with two rounds */
+  .h2h.low .h2-side { grid-template-columns: 34px minmax(0, 1fr); column-gap: 7px; row-gap: 2px; justify-items: start; align-items: center; text-align: left; }
+  .h2h.low .h2-side:last-child { grid-template-columns: minmax(0, 1fr) 34px; justify-items: end; text-align: right; }
+  .h2h.low .h2-side > * { grid-column: 2; } .h2h.low .h2-side:last-child > * { grid-column: 1; }
+  .h2h.low .h2-side > :first-child { grid-column: 1; grid-row: 1 / 3; width: 34px; height: 34px; } .h2h.low .h2-side:last-child > :first-child { grid-column: 2; }
+  .h2h.low .h2-side.solo .h2-nm { grid-row: 1 / 3; }
+  .h2h.low { gap: 3px; margin: 0 -2px; } .h2h.low .h2-mid { min-width: 40px; } .h2h.low .h2-sc { font-size: 17px; }
   .h2-sum { align-items: center; } .h2-sum .rxs { justify-content: center; }
   .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; scroll-snap-type: x proximity; }
   .strip::-webkit-scrollbar { display: none; }
@@ -4781,18 +4793,25 @@ function roundDaysOf(r) {
 function viewMatches() {
   const mine = new Set(S.me.squad ? S.me.squad.picks : []);
   const freshRounds = new Set(S.comments.filter(c => c.m !== 0 && isNew(c)).map(c => Math.floor(c.m / 100)));
-  const chips = Object.entries(S.rounds).map(([r, info]) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${ui.round == r}">${info.name}${freshRounds.has(Number(r)) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : ''}</button>`).join('');
-  // the same chips in dark letters on white, shown only through the lens over the chosen round
-  const lens = Object.entries(S.rounds).map(([r, info]) => `<span class="chip${ui.round == r ? ' on' : ''}">${info.name}${freshRounds.has(Number(r)) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : ''}</span>`).join('');
-  // One strip of days for the whole tournament: going past a round's last day moves to the next round.
+  // One strip of days for the whole tournament: going past a round's last day moves to the next round. A day on which one
+  // round ends and the next begins (29 December) is there once, under the earlier round, with the matches of both.
   const all = Object.keys(S.rounds).map(Number).sort((a, b) => a - b).map(roundDaysOf);
-  const { list, days, undated, keys } = all.find(x => x.r == ui.round);
+  const { list, undated, keys } = all.find(x => x.r == ui.round);
+  const roundsOn = k => all.filter(R => R.days.has(k)).map(R => R.r);
+  const matchesOn = k => (k === 'later' ? undated : all.flatMap(R => R.days.get(k) || []));
+  const dayId = (r, k) => `${k === 'later' ? r : roundsOn(k)[0]}|${k}`;
   const today = ymd(new Date()), now = Date.now();
   // An opened match shows its day; otherwise the day picked in the strip, today, the next match day, or the last one.
-  const open = ui.openMatch && list.find(m => m.id === ui.openMatch);
+  const open = ui.openMatch && keys.find(k => matchesOn(k).some(m => m.id === ui.openMatch));
   const picked = ui.day && ui.day.r == ui.round && keys.includes(ui.day.k) ? ui.day.k : null;
-  const day = (open && (sessionOf(open)?.day || 'later')) || picked || (keys.includes(today) ? today : keys.find(k => k !== 'later' && k > today) || keys.filter(k => k !== 'later').pop() || null);
-  const shown = !keys.length ? list : day === 'later' ? undated : days.get(day);
+  const day = open || picked || (keys.includes(today) ? today : keys.find(k => k !== 'later' && k > today) || keys.filter(k => k !== 'later').pop() || null);
+  const shown = keys.length ? matchesOn(day) : list;
+  const both = roundsOn(day).length > 1 ? roundsOn(day) : null;   // the two rounds of the day
+  const lit = both || [Number(ui.round)];
+  const freshDot = r => (freshRounds.has(r) ? ' <span class="dot" style="margin:0 0 0 2px"></span>' : '');
+  const chips = all.map(({ r }) => `<button class="chip" data-act="round" data-id="${r}" aria-pressed="${lit.includes(r)}">${S.rounds[r].name}${freshDot(r)}</button>`).join('');
+  // the same chips in dark letters on white, shown only through the lens over the chosen round (or both rounds of a day)
+  const lens = all.map(({ r, keys }) => `<span class="chip${lit.includes(r) ? ' on' : ''}${keys.some(k => roundsOn(k).length > 1 && roundsOn(k)[0] === r) ? ' cut' : ''}">${S.rounds[r].name}${freshDot(r)}</span>`).join('');
   const mineIn = m => ['p1', 'p2'].some(s => m[s] && ((m.owners?.[s] || []).some(o => o.id === S.me.id) || (!m.done && mine.has(m[s]))));
   const sessions = ms => { const g = new Map(); for (const m of ms) { const k = sessionOf(m)?.key || ''; if (!g.has(k)) g.set(k, []); g.get(k).push(m); } return [...g.values()]; };
   const sessionStart = ms => Math.min(...ms.map(m => Date.parse(m.round === 1 ? m.start : m.planned || '')).filter(Number.isFinite));
@@ -4802,8 +4821,9 @@ function viewMatches() {
 
   const name = (pid, m, side) => pid ? `${flag(P(pid))}<span class="ellipsis ${m.done && (m.s1 > m.s2 ? m.p1 : m.p2) === pid ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${esc(P(pid).name)}</span>` : `<span class="ellipsis">${tbd(m, side)}</span>`;
   const whenOf = m => (liveId.has(m.id) ? '<span class="live"></span> trwa' : !m.done && m.planned ? plannedLabel(m, false) : '');
-  // Head to head with photos on a day of at most four matches (the later rounds).
-  const wide = shown.length <= 4;
+  // Head to head with photos on a day of at most four matches (the later rounds); on a day with two rounds the one that ends
+  // has low rows, so the whole day fits on the screen.
+  const wide = both || shown.length <= 4;
   // Slack-style replies: the faces of up to three people who wrote, latest first, then "5 odpowiedzi" and how many are new.
   const replies = (mid, n, fresh) => {
     const ids = [...new Set(S.comments.filter(c => c.m === mid).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(c => c.u))].slice(0, 3);
@@ -4823,18 +4843,18 @@ function viewMatches() {
     const partial = m.done && m.partial ? '<div class="tiny" style="margin-top:6px;color:var(--gold)">statystyki niepełne — punkty mogą jeszcze wzrosnąć</div>' : '';
     const when = whenOf(m), live = liveId.has(m.id) ? 'now' : '';
     if (wide) {
-      const w = m.done ? (m.s1 > m.s2 ? 'p1' : 'p2') : null;
+      const w = m.done ? (m.s1 > m.s2 ? 'p1' : 'p2') : null, low = both && m.round === both[0];
       const side = s => {
         const pid = m[s];
         if (!pid) { const c = candidates(m, s); return `<span class="h2-side">${c ? candFaces(c) : '<span class="face"></span>'}<span class="h2-nm ${c ? 'cand-2l' : 'muted'}">${c ? c.groups.map(g => `<span class="cand">${candNames(g)}</span>`).join('') : 'do ustalenia'}</span><span class="h2-meta"></span></span>`; }
         const pts = m.pts?.[s].total;
-        return `<span class="h2-side ${w && w !== s ? 'lost' : ''}">${face(P(pid))}<span class="h2-nm ellipsis ${w === s ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${flag(P(pid))}${esc(shortName(pid))}</span><span class="h2-meta">${m.done ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}${ownerChips(m.owners?.[s], 3)}</span></span>`;
+        return `<span class="h2-side ${w && w !== s ? 'lost' : ''} ${low && !m.done && !m.owners?.[s]?.length ? 'solo' : ''}">${face(P(pid))}<span class="h2-nm ellipsis ${w === s ? 'win' : ''}" ${mine.has(pid) ? 'style="color:var(--accent)"' : ''}>${flag(P(pid))}${esc(shortName(pid))}</span><span class="h2-meta">${m.done ? `<span class="num ${cls(pts)}">${signed(pts)}</span>` : ''}${ownerChips(m.owners?.[s], low && m.done ? 2 : 3)}</span></span>`;
       };
       const mid = m.done
         ? `<span class="h2-sc num"><span class="${w === 'p1' ? '' : 'muted'}">${m.s1}</span><span class="muted">:</span><span class="${w === 'p2' ? '' : 'muted'}">${m.s2}</span></span>`
         + (bv ? `<span class="bt-cap ${bv.k}">${bv.t}</span>` : '')
         : `${b ? '<span class="bt-vs">VS</span>' : ''}<span class="when ${live}">${when || '–'}</span>${b && b.n >= BT_CARD ? `<span class="bt-cap">${b.name}</span>` : ''}`;
-      return `<button class="match${bc}" data-act="match" data-id="${m.id}">${bem}<span class="h2h">${side('p1')}<span class="h2-mid">${mid}</span>${side('p2')}</span>${partial}${sum.replace('class="msum"', 'class="msum h2-sum"')}</button>${detail}`;
+      return `<button class="match${bc}" data-act="match" data-id="${m.id}">${bem}<span class="h2h${low ? ' low' : ''}">${side('p1')}<span class="h2-mid">${mid}</span>${side('p2')}</span>${partial}${sum.replace('class="msum"', 'class="msum h2-sum"')}</button>${detail}`;
     }
     // An unplayed match shows its planned start where the score will be.
     const whenEl = b && !m.done ? `<span class="when ${live} bt-when"><span class="bt-vs">VS</span>${when}</span>` : when ? `<span class="when ${live}">${when}</span>` : '';
@@ -4845,18 +4865,18 @@ function viewMatches() {
   // The strip: weekday and date, a dot per session (grey: over, white: being played), green corner dot: my player plays.
   // A day of a round whose order of play is not out yet gets an empty dot per scheduled session.
   const dayBtn = (R, k) => {
-    const on = R.r == ui.round && k === day, rn = S.rounds[R.r].name;
-    if (k === 'later') return `<button data-act="mday" data-id="${R.r}|later" aria-pressed="${on}" aria-label="${esc(rn)}: mecze bez terminu"><span>termin</span><b>?</b><i></i></button>`;
-    const ms = R.days.get(k), d = new Date(k + 'T12:00:00'), n = ms.filter(mineIn).length;
+    const rs = k === 'later' ? [R.r] : roundsOn(k), on = k === day && rs.includes(Number(ui.round)), rn = rs.map(r => S.rounds[r].name).join(' i ');
+    if (k === 'later') return `<button data-act="mday" data-id="${R.r}|later" data-rs="${R.r}" aria-pressed="${on}" aria-label="${esc(rn)}: mecze bez terminu"><span>termin</span><b>?</b><i></i></button>`;
+    const ms = matchesOn(k), d = new Date(k + 'T12:00:00'), n = ms.filter(mineIn).length;
     const dated = ms.filter(sessionOf);
-    const dots = dated.length ? sessions(dated).map(s => `<u class="${s.every(m => m.done) ? 'd' : playing(s) ? 'on' : ''}"></u>`).join('') : schedOf(R.r, k).map(() => `<u class="${ms.length && ms.every(m => m.done) ? 'd' : ''}"></u>`).join('');
+    const dots = dated.length ? sessions(dated).map(s => `<u class="${s.every(m => m.done) ? 'd' : playing(s) ? 'on' : ''}"></u>`).join('') : [...new Set(rs.flatMap(r => schedOf(r, k)).map(([, t]) => t))].map(() => `<u class="${ms.length && ms.every(m => m.done) ? 'd' : ''}"></u>`).join('');
     const wd = k === today ? 'dziś' : d.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
-    return `<button data-act="mday" data-id="${R.r}|${k}" class="${k === today ? 'today' : ''}" aria-pressed="${on}" aria-label="${esc(d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(rn)}${n ? `, grają Twoi: ${n}` : ''}"><span>${wd}</span><b>${d.getDate()}</b><i>${dots}</i>${n ? '<em class="mine"></em>' : ''}</button>`;
+    return `<button data-act="mday" data-id="${R.r}|${k}" data-rs="${rs}" class="${k === today ? 'today' : ''}" aria-pressed="${on}" aria-label="${esc(d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(rn)}${n ? `, grają Twoi: ${n}` : ''}"><span>${wd}</span><b>${d.getDate()}</b><i>${dots}</i>${n ? '<em class="mine"></em>' : ''}</button>`;
   };
-  const withDays = all.filter(R => R.keys.length);
-  const ids = withDays.flatMap(R => R.keys.map(k => `${R.r}|${k}`));
-  // a thin line between two rounds (the 29th December has matches of both the 3rd and the 4th round, so it is there twice)
-  const strip = ids.length > 1 ? `<div class="days"><i class="dpill"></i>${withDays.map(R => R.keys.map(k => dayBtn(R, k)).join('')).join('<hr class="rsep">')}</div>` : '';
+  const tiles = all.map(R => ({ R, ks: R.keys.filter(k => dayId(R.r, k) === `${R.r}|${k}`) })).filter(x => x.ks.length);
+  const ids = tiles.flatMap(({ R, ks }) => ks.map(k => `${R.r}|${k}`));
+  // a thin line between two rounds, but none after a day they share
+  const strip = ids.length > 1 ? `<div class="days"><i class="dpill"></i>${tiles.map(({ R, ks }, i) => (i && ks.length === R.keys.length ? '<hr class="rsep">' : '') + ks.map(k => dayBtn(R, k)).join('')).join('')}</div>` : '';
   const head = ms => {
     const t = sessionStart(ms);
     if (!Number.isFinite(t)) return '';
@@ -4867,7 +4887,9 @@ function viewMatches() {
     else if (t > now && ymd(new Date(t)) === today) { const min = Math.round((t - now) / 6e4); st = `<span class="st">za ${min < 60 ? min + ' min' : Math.round(min / 60) + ' h'}</span>`; }
     return `<div class="shead"><span class="tiny">${new Date(t).getHours() < 17 ? 'Popołudnie' : 'Wieczór'} · ${fmtHM(new Date(t).toISOString())}</span>${st}</div>`;
   };
-  matchDays = { keys: ids, day: day == null ? null : `${ui.round}|${day}` };
+  const shownId = day == null ? null : dayId(ui.round, day);
+  if (shownId === matchDays.day) ui.dayAnim = null;   // the other round of the same day: nothing slides in
+  matchDays = { keys: ids, day: shownId };
   const anim = ui.dayAnim ? ` in-${ui.dayAnim}` : ''; ui.dayAnim = null;
   // A scheduled day with no match on it yet: its sessions, and the way to the round's matches without a time.
   const part = t => `${new Date(t).getHours() < 17 ? 'Popołudnie' : 'Wieczór'} · ${fmtHM(t)}`;
@@ -4875,7 +4897,10 @@ function viewMatches() {
   const schedHead = () => { const ss = schedOf(ui.round, day); return ss.length ? `<div class="shead"><span class="tiny">${ss.length === 1 ? part(ss[0][1]) : 'Sesje · ' + ss.map(([, t]) => fmtHM(t)).join(' i ')}</span></div>` : ''; };
   const planned = () => schedOf(ui.round, day).map(([, t, n]) => `<section><div class="shead"><span class="tiny">${part(t)}</span><span class="st">${n} ${plural(n, 'mecz', 'mecze', 'meczów')}</span></div><div class="card pad small muted">Kolejność gry jeszcze nieogłoszona.</div></section>`).join('')
     + (undated.length ? `<button class="card all-link" data-act="mday" data-id="${ui.round}|later"><span class="grow">Mecze etapu bez terminu <span class="muted">(${undated.length})</span></span><span class="muted" style="font-size:18px">›</span></button>` : '');
-  const sections = shown.length ? sessions(shown).map(ms => `<section>${day === 'later' || !keys.length ? '' : head(ms) || schedHead()}<div class="card list">${ms.map(card).join('')}</div></section>`).join('') : planned();
+  const rows = ms => `<div class="card list">${ms.map(card).join('')}</div>`;
+  const nextRound = ms => (ms.length ? `<div class="shead rhead" data-r="${ms[0].round}"><span class="tiny">${S.rounds[ms[0].round].name}${ms[0].planned ? ' · ' + plannedLabel(ms[0], false) : ''}</span></div>${rows(ms)}` : '');
+  const inRounds = ms => { const a = ms.filter(m => m.round === both[0]), b = ms.filter(m => m.round !== both[0]); return (a.length ? rows(a) : '') + nextRound(b); };
+  const sections = shown.length ? sessions(shown).map(ms => `<section>${day === 'later' || !keys.length ? '' : head(ms) || schedHead()}${both ? inRounds(ms) : rows(ms)}</section>`).join('') : planned();
   const info = S.rounds[ui.round];
   return `<header class="top"><h1>Mecze</h1><span class="muted small">do ${(info.bestOf + 1) / 2} wygranych setów</span></header>
     <div class="stack"><div class="chips mrounds">${chips}<div class="clens" aria-hidden="true">${lens}</div></div>
@@ -4908,9 +4933,15 @@ const easeBack = p => 1 + 2.1 * (p - 1) ** 3 + 1.1 * (p - 1) ** 2;   // a small 
 function pillTarget(key) {
   const strip = $('#app .days'), rows = $('#app .mrounds');
   const db = strip && strip.querySelector(key ? `button[data-id="${key}"]` : 'button[aria-pressed=true]');
-  const cb = rows && rows.querySelector(key ? `button.chip[data-id="${key.split('|')[0]}"]` : 'button.chip[aria-pressed=true]');
-  const at = (box, el) => el ? { x: el.offsetLeft, w: el.offsetWidth, s: Math.max(0, Math.min(box.scrollWidth - box.clientWidth, el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2)) } : null;
-  return { d: strip && at(strip, db), c: rows && at(rows, cb) };
+  // the lens covers every round of the day: two on the day one ends and the next begins
+  const rs = key && (db?.dataset.rs || key.split('|')[0]).split(',');
+  const cs = rows ? [...rows.querySelectorAll('button.chip')].filter(c => (rs ? rs.includes(c.dataset.id) : c.getAttribute('aria-pressed') === 'true')) : [];
+  const at = (box, el, last = el) => {
+    if (!el) return null;
+    const x = el.offsetLeft, w = last.offsetLeft + last.offsetWidth - x;
+    return { x, w, s: Math.max(0, Math.min(box.scrollWidth - box.clientWidth, x - (box.clientWidth - w) / 2)) };
+  };
+  return { d: strip && at(strip, db), c: rows && at(rows, cs[0], cs[cs.length - 1]) };
 }
 const mixAt = (a, b, p, q) => (a && b ? { x: a.x + (b.x - a.x) * p, w: a.w + (b.w - a.w) * q, s: a.s + (b.s - a.s) * q } : b || a);
 const mixPills = (A, B, p, q = p) => ({ d: mixAt(A?.d, B.d, p, q), c: mixAt(A?.c, B.c, p, q) });
@@ -7369,9 +7400,12 @@ const actions = {
   'rank-sort': id => { ui.rankSort = id === 'avg' ? 'avg' : 'pts'; render(); },
   'rank-round': id => { ui.rankRound = id ? Number(id) : null; navReplace(); render(); },
   round: id => {
-    const prev = ui.round, was = pillPaint;
+    const prev = ui.round, was = pillPaint, day = matchDays.day;
     ui.round = Number(id); ui.openMatch = null; ui.dayAnim = ui.round > prev ? 'l' : ui.round < prev ? 'r' : null;
     navReplace(); render(); glidePills(was, null);
+    // the other round of the same day: the list stays, only scrolls to where that round starts
+    const next = matchDays.day === day && $('#app .rhead');
+    if (next) scrollTo({ top: next.dataset.r === id ? scrollY + next.getBoundingClientRect().top - innerHeight / 3 : 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   },
   tape: id => { openSheet({ type: 'tape', id: Number(id) }); render(); },
   // like a day's picture: it waits above the chat field and goes out with the next message
