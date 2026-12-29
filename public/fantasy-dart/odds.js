@@ -98,7 +98,9 @@ export function runForecast(input, only, n = 4000) {
 
 /**
  * { n, users: { id: { place: [share of runs on the 1st, 2nd, … place] } }, swings: [{ id, p1, p2, win: [n1, n2],
- *   title: { userId: [chance when p1 wins, chance when p2 wins] } }] }; swings are the next matches with both players known.
+ *   title: { userId: [chance when p1 wins, chance when p2 wins] }, sets: { "4:2": runs },
+ *   place: { userId: [the shares of the places when p1 wins, when p2 wins] } }] }; swings are the next matches with both
+ *   players known.
  */
 export function runOdds(input, n = 6000) {
   const { champPoints: cp } = input, st = strengths(input), U = input.users;
@@ -112,7 +114,7 @@ export function runOdds(input, n = 6000) {
   const bonus = { 5: cp.semi, 6: cp.final, 7: cp.winner };
   const place = Object.fromEntries(U.map(u => [u.id, Array(U.length).fill(0)]));
   const open = input.matches.filter(m => !m.done && m.p1 && m.p2);
-  const sw = Object.fromEntries(open.map(m => [m.id, { win: [0, 0], title: Object.fromEntries(U.map(u => [u.id, [0, 0]])) }]));
+  const sw = Object.fromEntries(open.map(m => [m.id, { win: [0, 0], title: Object.fromEntries(U.map(u => [u.id, [0, 0]])), sets: {}, place: Object.fromEntries(U.map(u => [u.id, [0, 1].map(() => Array(U.length).fill(0))])) }]));
 
   /** A manager's transfers in a window: up to two players who are out for the best ones left, the bands on the best two. */
   const trade = (q, gone) => {
@@ -137,6 +139,7 @@ export function runOdds(input, n = 6000) {
         const a = m.p1 || W[(r - 1) * 100 + 2 * k + 1], b = m.p2 || W[(r - 1) * 100 + 2 * k + 2];
         const { x, y, day } = play(form[a], form[b], need);
         W[id] = x > y ? a : b; gone.add(x > y ? b : a);
+        if (sw[id]) { const k = `${x}:${y}`; sw[id].sets[k] = (sw[id].sets[k] || 0) + 1; }
         if (bonus[r]) reach[W[id]] = bonus[r];
         for (const [p, won, lost, sign] of [[a, x, y, 1], [b, y, x, -1]]) {
           let got = null;
@@ -155,14 +158,15 @@ export function runOdds(input, n = 6000) {
     for (const m of open) {
       const s = sw[m.id], side = W[m.id] === m.p1 ? 0 : 1;
       s.win[side]++;
-      for (const e of end) if (e.at === 0) s.title[e.id][side]++;
+      for (const e of end) { if (e.at === 0) s.title[e.id][side]++; s.place[e.id][side][e.at]++; }
     }
   }
   return {
     n,
     users: Object.fromEntries(U.map(u => [u.id, { place: place[u.id].map(c => c / n) }])),
     swings: open.map(m => ({
-      id: m.id, p1: m.p1, p2: m.p2, win: sw[m.id].win,
+      id: m.id, p1: m.p1, p2: m.p2, win: sw[m.id].win, sets: sw[m.id].sets,
+      place: Object.fromEntries(U.map(u => [u.id, sw[m.id].place[u.id].map((l, i) => l.map(c => (sw[m.id].win[i] ? c / sw[m.id].win[i] : 0)))])),
       title: Object.fromEntries(U.map(u => [u.id, sw[m.id].title[u.id].map((c, i) => (sw[m.id].win[i] ? c / sw[m.id].win[i] : 0))])),
     })),
   };

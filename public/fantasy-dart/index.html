@@ -1299,12 +1299,7 @@
   .bt-split .h.l { clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); } .bt-split .h.l img, .bt-split .h.l .bt-noph { left: 0; }
   .bt-split .h.r { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); } .bt-split .h.r img, .bt-split .h.r .bt-noph { right: 0; }
   .bt-split .h::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(9,9,12,.95)); }
-  .bt-split .cut { position: absolute; left: 50%; top: -10%; bottom: -10%; width: 4px; background: linear-gradient(var(--h), var(--h2)); box-shadow: 0 0 22px var(--h2); transform: translateX(-50%) rotate(13.5deg); }
-  .bt-vsbig { position: absolute !important; left: 50%; top: 44%; translate: -50% -50%; font: italic 800 96px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: #fff; text-shadow: 0 0 30px var(--h2), 0 4px 0 #000; }
-  .bt-names2 { position: absolute !important; left: 18px; right: 18px; bottom: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .bt-names2 .r { text-align: right; }
-  .bt-names2 b { display: block; font: 800 30px/.9 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; }
-  .bt-names2 span { font-size: 12px; color: rgba(255,255,255,.7); }
+  .bt-split .cut { position: absolute; left: 50%; top: -10%; bottom: -10%; width: 4px; background: linear-gradient(var(--h), var(--h2)); box-shadow: 0 0 22px var(--h2); transform: translateX(-50%) rotate(7.7deg); }   /* the edge of the two halves in a 9:16 box */
   .bt-camp { display: grid; gap: 10px; }
   .bt-crow { display: flex; align-items: center; gap: 12px; }
   .bt-crow .avatar { width: 46px; height: 46px; font-size: 26px; border: 2px solid var(--h2); background: #17171d; }
@@ -1354,6 +1349,50 @@
   .bt-paper .pp { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }
   .bt-paper .pp img, .bt-paper .pp .bt-noph { width: 92px; height: 110px; object-fit: cover; object-position: 50% 12%; filter: grayscale(.3) contrast(1.1); border: 1px solid #15120d; background: #ddd; }
   .bt-paper p { margin: 0 0 5px; font: 12px/1.35 Georgia, serif; } .bt-paper .sub { font: 700 13px/1.2 Georgia, serif; }
+  /* the preview: red is always the first darter's side, blue the second's */
+  .bt-box { --ca: #ef4444; --cb: #3b82f6; --cat: #fca5a5; --cbt: #93c5fd; }
+  .bt-foot { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,.55); }
+  .bt-foot .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 0; vertical-align: -1px; } .bt-foot .dot + .dot, .bt-foot .dot:not(:first-child) { margin-left: 12px; }
+  .bt-dark .h::after { background: linear-gradient(transparent 22%, rgba(9,9,12,.72) 52%, rgba(9,9,12,.97) 80%); }
+  .bt-dark .h.l img, .bt-dark .h.l .bt-noph { left: -10%; } .bt-dark .h.r img, .bt-dark .h.r .bt-noph { right: -13%; }
+  .bt-dark .cut { background: linear-gradient(var(--h), var(--h2) 45%, transparent 66%); box-shadow: none; }
+  .bt-vst { display: grid; gap: 7px; text-transform: uppercase; }
+  .bt-vst > div { display: grid; gap: 4px; } .bt-vst > .r { justify-items: end; text-align: right; }
+  .bt-vst b { font: italic 800 64px/.88 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 3px 0 #000, 0 0 26px var(--ca); } .bt-vst .r b { text-shadow: 0 3px 0 #000, 0 0 26px var(--cb); }
+  .bt-vst span { font-size: 13px; text-transform: none; color: rgba(255,255,255,.85); }
+  .bt-vst > i { justify-self: center; font: italic 800 22px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: var(--h); }
+  .bt-nm3 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
+  .bt-nm3 > div { display: grid; gap: 4px; align-content: start; justify-items: start; min-width: 0; } .bt-nm3 > .r { justify-items: end; text-align: right; }
+  .bt-nm3 b { font: 800 19px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; } .bt-nm3 > div > span:not(.owners) { font-size: 12.5px; color: rgba(255,255,255,.7); } .bt-nm3 .owners { padding-left: 7px; }
+  .btc-vst { display: block; min-height: 27px; padding: 9px 14px 0; font: italic 800 18px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; } .btc-vst i { color: var(--h); font-size: 14px; }
+  .bt-pp { display: grid; gap: 11px; margin-top: 4px; }
+  .bt-pp .duo { display: flex; justify-content: space-between; } .bt-pp .duo span { display: flex; align-items: center; gap: 8px; font-size: 14px; } .bt-pp .duo span:last-child { flex-direction: row-reverse; } .bt-pp .duo .face { width: 40px; height: 40px; border: 2px solid var(--ca); } .bt-pp .duo span:last-child .face { border-color: var(--cb); }
+  .bt-pp .rw { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 3px; align-items: baseline; } .bt-pp .rw > b { font: 800 23px/1 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.5); } .bt-pp .rw > b.on { color: #fff; } .bt-pp .rw > b:nth-of-type(2) { text-align: right; } .bt-pp .rw > span { font-size: 12.5px; color: rgba(255,255,255,.75); }
+  .bt-pp .rw em { grid-column: 1 / -1; display: flex; gap: 4px; } .bt-pp .rw em i { flex: 1; display: flex; height: 7px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; } .bt-pp .rw em i.l { justify-content: flex-end; }
+  .bt-pp .rw u { display: block; height: 100%; border-radius: 4px; background: rgba(255,255,255,.28); } .bt-pp .rw i.l.on u { background: var(--ca); } .bt-pp .rw i.r.on u { background: var(--cb); }
+  .bt-rd { display: grid; gap: 7px; margin-top: 4px; } .bt-rd .duo { display: flex; align-items: center; gap: 9px; font: 800 20px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; } .bt-rd .duo .face { width: 34px; height: 34px; }
+  .bt-rd .rw { display: grid; grid-template-columns: 22px minmax(0,1fr) 96px 34px; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.055); }
+  .bt-rd .n { font: 800 13px/1 'Barlow Condensed', system-ui, sans-serif; color: rgba(255,255,255,.5); } .bt-rd .o { min-width: 0; } .bt-rd .o b { display: block; font-size: 14px; } .bt-rd .o b i { font-style: normal; font-weight: 600; font-size: 12px; color: rgba(255,255,255,.6); } .bt-rd .o small { display: block; font-size: 11.5px; line-height: 1.25; color: rgba(255,255,255,.65); } .bt-rd .o small.bt-hl { color: var(--h); }
+  .bt-rd .sp svg { display: block; width: 96px; height: 34px; } .bt-rd .sc { font: 800 21px/1 'Barlow Condensed', system-ui, sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
+  .bt-who { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; }
+  .bt-cn .bt-bgph { height: 52%; } .bt-cn.many .bt-bgph { height: 38%; } .bt-cn .bt-crow { align-items: flex-start; } .bt-cn .bt-crow b { display: inline; } .bt-cn .bt-crow small { font-size: 12px; color: rgba(255,255,255,.55); } .bt-cn .bt-crow > span > span { display: block; line-height: 1.35; } .bt-cn .bt-crow .delta { padding-top: 2px; }
+  .bt-ev { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 10px; padding: 12px 12px 13px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); }
+  .bt-ev .em { font-size: 27px; line-height: 1.15; } .bt-ev p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,.8); }
+  .bt-ev .wh { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-bottom: 5px; font-size: 13px; } .bt-ev .wh .avatar { width: 20px; height: 20px; font-size: 12px; } .bt-ev .wh b { margin-right: 6px; }
+  .bt-du { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 4px 8px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); font-size: 13.5px; }
+  .bt-du > span { display: flex; align-items: center; gap: 7px; min-width: 0; } .bt-du > span.r { flex-direction: row-reverse; text-align: right; } .bt-du .avatar { flex: none; width: 30px; height: 30px; font-size: 17px; } .bt-du > span b { line-height: 1.15; overflow-wrap: anywhere; }
+  .bt-du > b { font: 800 32px/1 'Barlow Condensed', system-ui, sans-serif; color: rgba(255,255,255,.4); font-variant-numeric: tabular-nums; } .bt-du > b i { font-style: normal; color: rgba(255,255,255,.6); } .bt-du > b i.on { color: #fff; }
+  .bt-du small { grid-column: 1 / -1; text-align: center; font-size: 12px; color: rgba(255,255,255,.65); } .bt-du em { font-style: normal; font-weight: 700; color: var(--h); }
+  .bt-hist { display: flex; align-items: flex-end; gap: 6px; height: 166px; margin: 4px 0; } .bt-hist > span { flex: 1; display: grid; gap: 5px; justify-items: center; font-size: 12px; color: rgba(255,255,255,.7); }
+  .bt-hist i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; opacity: .62; } .bt-hist em { font-style: normal; font-size: 11px; font-variant-numeric: tabular-nums; } .bt-hist b { font-weight: 700; font-variant-numeric: tabular-nums; } .bt-hist .top { color: #fff; } .bt-hist .top i { opacity: 1; box-shadow: 0 0 18px -2px rgba(255,255,255,.45); }
+  .bt-hist.thin { gap: 3px; } .bt-hist.thin > span { font-size: 10px; } .bt-hist.thin em { font-size: 9px; }
+  .fresh .bt-hist .a-grow { animation: bt-growy .7s var(--d, 0s) cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom; } @keyframes bt-growy { from { transform: scaleY(0); } }
+  .bt-or { font-size: 26px; vertical-align: 14px; color: rgba(255,255,255,.6); }
+  .bt-sw { display: grid; gap: 9px; margin-top: 4px; } .bt-sw > div { display: grid; grid-template-columns: 30px minmax(0,1fr) 84px 34px; gap: 9px; align-items: center; }
+  .bt-sw .avatar { width: 30px; height: 30px; font-size: 17px; background: #17171d; } .bt-sw .nm { min-width: 0; font-size: 13.5px; line-height: 1.2; } .bt-sw .nm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bt-sw .nm small { font-size: 11.5px; color: rgba(255,255,255,.6); }
+  .bt-sw .tr { position: relative; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); } .bt-sw .tr u { position: absolute; top: 0; height: 100%; background: rgba(255,255,255,.55); } .bt-sw .tr i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid #09090c; }
+  .bt-sw .vl { display: grid; justify-items: end; font-size: 12.5px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  @media (max-width: 350px), (max-height: 625px) { .bt-sl { zoom: .84; } }
   /* entrances (only when a slide comes in, not on a re-render) */
   .fresh .a-in, .fresh .a-slam, .fresh .a-fromL, .fresh .a-fromR, .fresh .a-drop { animation-delay: var(--d, 0s); animation-fill-mode: both; }
   .fresh .a-in { animation-name: bt-in; animation-duration: .6s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
@@ -2409,6 +2448,7 @@ function oddsLoad() {
     const half = S.me && halfAssets?.by[S.me.id];
     if (half) { half.cv = {}; halfPaint(); }
     if (ui.tab === 'rank' && ui.rankOdds && !ui.sheet && !ui.player) render();
+    if ($('#bt-box[data-odds]')) { bst.key = null; render(); }   // the slide that was waiting for them starts over
   };
   import(oddsUrl()).then(mod => {
     if (oddsBox !== box) return;
@@ -2662,12 +2702,11 @@ const btNames = l => btJoin(l.map(o => (o.id === S.me.id ? '<b class="pos">Ty</b
 /** A verb for a list of managers: one / me alone / many / many with me. */
 const btVerb = (l, [one, you, many, youMany]) => (l.length === 1 ? (l[0].id === S.me.id ? you : one) : l.some(o => o.id === S.me.id) ? youMany : many);
 /** The genitive of a surname, near enough for the names on the tour ("obóz Doetsa", "Ratajskiego"). */
-const btGen = s => (/(ski|cki|dzki)$/.test(s) ? s.slice(0, -1) + 'iego' : /[kg]a$/.test(s) ? s.slice(0, -1) + 'i' : /a$/.test(s) ? s.slice(0, -1) + 'y' : /[bcdfghjklłmnprstwxzy]$/i.test(s) ? s + 'a' : s);
+const btGen = s => genitive(s);
 const BT_CAT1 = { fav: 'faworyt', con: 'pretendent', otw: 'warty uwagi', out: 'outsider', long: 'kwalifikant', deb: 'debiutant' };
 const BT_CAT_ACC = { fav: 'faworyta', con: 'pretendenta', otw: 'wartego uwagi', out: 'outsidera', long: 'kwalifikanta', deb: 'debiutanta' };
 const btTag = pid => { const p = P(pid); return p.seed ? `#${p.seed}` : BT_CAT1[p.cat] || ''; };
 const BT_CORNER = { NED: 'holenderskim', POL: 'biało-czerwonym', ENG: 'angielskim', SCO: 'szkockim', WAL: 'walijskim', NIR: 'północnoirlandzkim', IRL: 'irlandzkim', GER: 'niemieckim', BEL: 'belgijskim', AUT: 'austriackim', AUS: 'australijskim', NZL: 'nowozelandzkim', USA: 'amerykańskim', CAN: 'kanadyjskim', JPN: 'japońskim', PHI: 'filipińskim', PHL: 'filipińskim', ESP: 'hiszpańskim', POR: 'portugalskim', SWE: 'szwedzkim', NOR: 'norweskim', LTU: 'litewskim', LVA: 'łotewskim', CZE: 'czeskim', HUN: 'węgierskim', RSA: 'południowoafrykańskim', CHN: 'chińskim', HKG: 'hongkońskim', IND: 'indyjskim', KEN: 'kenijskim', TUR: 'tureckim', ARG: 'argentyńskim', MAC: 'makauskim' };
-const BT_NUM = { 2: 'Dwóch', 3: 'Trzech', 4: 'Czterech', 5: 'Pięciu', 6: 'Sześciu', 7: 'Siedmiu', 8: 'Ośmiu', 9: 'Dziewięciu', 10: 'Dziesięciu' };
 
 // ---------- the table if one or the other wins, and after the match ----------
 /** What a winner and a loser get on average (this round once it has a few results, else the whole tournament). */
@@ -2756,12 +2795,13 @@ const btPhoto = (pid, cls = '') => (P(pid).img
   ? `<img class="${cls}" src="${esc(bigPhoto(P(pid).img))}" alt="" referrerpolicy="no-referrer">`
   : `<span class="${cls} bt-noph">${esc(initials(P(pid).name))}</span>`);
 function battlePoster(b) {
-  const m = b.m, story = b.n >= BT_STORY;
+  const m = b.m, story = b.n >= BT_STORY, head = btPrepare(b) ? btLib.versus(btX(), m).map(v => esc(v.name)) : null;
   const camp = (l, r) => `<span class="btc-camp ${r ? 'r' : ''}">${ownerChips(l, 6)}<span class="btc-who ellipsis">${btNames(l)}</span></span>`;
   const nm = (s, r) => `<span class="btc-nm ${r ? 'r' : ''}"><small>${r ? '' : flag(P(m[s]))}${esc(btTag(m[s]))}${r ? ' ' + flag(P(m[s])) : ''}</small>${esc(shortName(m[s]))}</span>`;
   return `<button class="btc bt${b.tier}" data-act="${story ? 'battle' : 'goto-match'}" data-id="${m.id}">${b.tier >= 3 ? btEmbers(b.tier === 4 ? 20 : 12) : ''}
     <span class="btc-top">${btMeter(b.n)}<span class="bt-name">${b.name}</span><span class="when">${esc(dayLabel(b.at))}${m.planned ? ' ' + fmtHM(m.planned) : ''}</span></span>
     <span class="btc-stage"><span class="btc-bg"></span><span class="btc-ph l">${btPhoto(m.p1)}</span><span class="btc-ph r">${btPhoto(m.p2)}</span><span class="btc-vs">VS</span>${nm('p1')}${nm('p2', 1)}</span>
+    <span class="btc-vst">${head ? `${head[0]} <i>kontra</i> ${head[1]}` : ''}</span>
     <span class="btc-camps">${camp(b.o1)}${camp(b.o2, 1)}</span>
     <span class="btc-stake">${btStake(b)}</span>
     <span class="btc-foot">${btCdBox(b)}${story ? '<span class="bt-play">Zapowiedź</span>' : ''}</span></button>`;
@@ -2840,68 +2880,132 @@ function btGoliath(b) {
   if (!(big > 0 && small * 2 <= big)) return null;
   return { s1, s2, under, literal: P(b.m[under]).name.split(' ')[0] === 'Dawid' };
 }
-function btQuip(b, o, side, I, tw) {
-  const u = userById(o.id), n = S.standings.length;
-  if (o.id === S.me.id && I) { const w = btRow(I[side], o.id).to; return w < u.rank ? `Wygrana daje Ci ${w}. miejsce.` : `Wygrana trzyma Cię na ${w}. miejscu.`; }
-  if (tw?.traitor === o.id) return `Ma ${esc(shortName(b.m[side]))}. I za chwilę wyjaśnienia.`;
-  if (o.role === 'c') return 'Ma go na kapitana: punkty ×2.';
-  if (o.role === 'v') return 'Wicekapitan: punkty ×1,5.';
-  if (u.rank === 1) return 'Lider. Nie przyszedł tu przegrywać.';
-  if (u.rank === n) return 'Z piwnicy widać tylko w górę.';
-  if (u.rank === 2) return 'Wicelider. Czuje zapach fotela.';
-  const pool = ['Trzyma kciuki od rana.', 'Wierzy. Na razie.', 'Liczy na komplet setów.', 'Plan prosty: wygrać.', 'Spokojny jak lotka w dwudziestce.'];
-  return pool[(o.id * 7 + b.m.id) % pool.length];
+/** The preview's texts and numbers (preview.js), loaded with the tapes of both darters' matches when there is a battle to
+ *  come: match id → 'wait', then 'ok'. Until then the start card has no headline and the story waits. */
+let btLib = null;
+const btPrep = {};
+function btPrepare(b) {
+  const id = b.m.id;
+  if (btPrep[id]) return btPrep[id] === 'ok';
+  btPrep[id] = 'wait';
+  const show = () => { if (ui.sheet?.type === 'battle' ? ui.sheet.id === id : ui.tab === 'home' && !ui.sheet && !ui.player) refreshView(); };
+  const done = () => { if (btPrep[id] !== 'ok') { btPrep[id] = 'ok'; show(); } };
+  const lib = import('/fantasy-dart/preview.js?v=' + encodeURIComponent(PAGE_REV)).then(x => { btLib = x; });
+  const road = S.matches.filter(m => m.done && [m.p1, m.p2].some(p => p === b.m.p1 || p === b.m.p2)).map(m => tapeLoad(m.id));
+  // a tape that does not come only leaves its line out
+  lib.then(() => Promise.race([Promise.all(road), new Promise(ok => setTimeout(ok, 4000))]).then(done), () => {
+    delete btPrep[id];
+    if (ui.sheet?.type === 'battle' && ui.sheet.id === id) { closeSheet(); render(); toast('Nie udało się wczytać zapowiedzi. Spróbuj ponownie.', true); }
+  });
+  return false;
 }
-function btCorner(b, s, I, tw) {
-  const m = b.m, p = P(m[s]), other = P(m[btOther(s)]);
-  const corner = p.country !== other.country && BT_CORNER[p.country] ? BT_CORNER[p.country] : s === 'p1' ? 'czerwonym' : 'niebieskim';
+const btX = () => ({ S, tapes, story: line => tapeLib?.storyOf(line) || '', short: shortName, gen: genitive, woman: pid => WOMEN.has(pid), me: S.me.id });
+const btPct = p => (p > 0 && p < .01 ? '&lt;1%' : p < 1 && p > .99 ? '&gt;99%' : `${Math.round(p * 100)}%`);
+const btWho = id => `<b class="${id === S.me.id ? 'pos' : ''}">${esc(btName(id))}</b>`;
+/** The two styles, each on its darter's side: "Houdini kontra walec". */
+function btVersus(b) {
+  const size = n => (n.length <= 8 ? 64 : n.length <= 13 ? 50 : n.length <= 19 ? 38 : 32);
+  const [l, r] = btLib.versus(btX(), b.m).map((v, i) => `<div class="${i ? 'r a-fromR' : 'l a-fromL'}" ${btD(.7 + i * .7)}><b style="font-size:${size(v.name)}px">${esc(v.name)}</b><span>${esc(v.line)}</span></div>`);
+  return `<div class="bt-vst">${l}<i class="a-slam" ${btD(1.1)}>kontra</i>${r}</div>`;
+}
+function btPoster(b, when) {
+  const m = b.m, side = (pid, l, i) => `<div class="${i ? 'r' : ''} a-in" ${btD(2 + i * .15)}><b>${esc(P(pid).name)}</b><span>${btLib.NICK[pid] ? `„${esc(btLib.NICK[pid])}”` : `${flag(P(pid))}${esc(btTag(pid))}`}</span>${ownerChips(l, 5)}</div>`;
+  return { t: 6.5, shake: 1, cls: 'photo', html: `<div class="bt-split bt-dark"><div class="h l a-fromL">${btPhoto(m.p1)}</div><div class="h r a-fromR" ${btD(.15)}>${btPhoto(m.p2)}</div><div class="cut a-in" ${btD(.5)}></div></div>${b.tier >= 3 ? btEmbers(18) : ''}
+    <div class="bt-kick a-in" ${btD(.3)}>${b.name} · ${esc(when)}</div>${btVersus(b)}
+    <div class="bt-nm3">${side(m.p1, b.o1, 0)}${side(m.p2, b.o2, 1)}</div>` };
+}
+/** The numbers of both side by side, on scales of their own. */
+function btOnPaper(b) {
+  const m = b.m, { rows, won } = btLib.paper(btX(), m);
+  if (rows.length < 3) return null;
+  const f = won[0] >= won[1] ? 0 : 1, head = `${won[f]}:${won[1 - f]}${won[0] === won[1] ? ', czyli remis' : ` dla ${esc(genitive(shortName(f ? m.p2 : m.p1)))}`}`;
+  return { t: 7, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Na papierze</div><div class="bt-big a-in" ${btD(.3)}>${head}</div>
+    <div class="bt-pp"><div class="duo a-in" ${btD(.5)}><span>${face(P(m.p1))}<b>${esc(shortName(m.p1))}</b></span><span>${face(P(m.p2))}<b>${esc(shortName(m.p2))}</b></span></div>
+    ${rows.map((r, j) => `<div class="rw a-in" ${btD(.8 + j * .3)}><b class="${r.w === 0 ? 'on' : ''}">${r.s[0]}</b><span>${r.label}</span><b class="${r.w === 1 ? 'on' : ''}">${r.s[1]}</b><em><i class="l ${r.w === 0 ? 'on' : ''}"><u style="width:${(r.bar[0] * 100).toFixed(0)}%"></u></i><i class="r ${r.w === 1 ? 'on' : ''}"><u style="width:${(r.bar[1] * 100).toFixed(0)}%"></u></i></em></div>`).join('')}</div>
+    <div class="bt-foot a-in" ${btD(2.8)}>Tylko mecze tego turnieju. Przełamania: legi wygrane przy podaniu rywala.</div>` };
+}
+/** How they got here: their latest matches with the line of the chance of winning. */
+function btRoad(b) {
+  const m = b.m, X = btX(), all = [m.p1, m.p2].map(pid => btLib.road(X, pid));
+  if (all.some(l => !l.length)) return null;
+  const block = (R, i) => { const pid = i ? m.p2 : m.p1; return `<div class="bt-rd a-in" ${btD(.4 + i * 1.4)}><div class="duo">${face(P(pid))}<b>${esc(P(pid).name)}</b></div>
+    ${R.slice(-3).map((r, j) => { const s = P(r.opp)?.seed; return `<div class="rw a-in" ${btD(.7 + i * 1.4 + j * .3)}><span class="n">${r.m.round}R</span><span class="o"><b class="ellipsis">${esc(shortName(r.opp))}${s ? ` <i>#${s}</i>` : ''}</b>${r.story ? `<small class="${r.back ? 'bt-hl' : ''}">${esc(r.story)}</small>` : ''}</span><span class="sp">${r.own ? btLib.spark(r.own, i ? 'var(--cb)' : 'var(--ca)') : ''}</span><b class="sc">${r.won}:${r.lost}</b></div>`; }).join('')}</div>`; };
+  return { t: 8, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Jak tu dotarli</div>${all.map(block).join('')}
+    ${all.flat().some(r => r.own) ? `<div class="bt-foot a-in" ${btD(3.2)}>Linia: szansa na wygraną po każdej wizycie przy tarczy. Kropka: najgorszy moment.</div>` : ''}` };
+}
+function btCorner(b, s) {
+  const m = b.m, i = s === 'p1' ? 0 : 1, p = P(m[s]), other = P(m[btOther(s)]), X = btX();
+  const corner = p.country !== other.country && BT_CORNER[p.country] ? BT_CORNER[p.country] : i ? 'niebieskim' : 'czerwonym';
   const kick = p.country === 'POL' && corner === BT_CORNER.POL ? 'W narożniku <span style="color:#fff">biało-</span><span class="bt-red">czerwonym</span>' : `W narożniku ${corner}`;
-  const l = btCamp(b, s);
-  const rows = l.map((o, j) => `<div class="bt-crow a-slam" ${btD(1 + j * .5)}>${btAv(o.id, o.id === S.me.id ? 'me' : '')}<span><b class="${o.id === S.me.id ? 'pos' : ''}">${esc(btName(o.id))}${o.role ? ` <i class="bt-role ${o.role}">${o.role === 'c' ? 'C' : 'V'}</i>` : ''}</b>
-    <span>${userById(o.id).rank}. miejsce · ${fmtPts(userById(o.id).total)} pkt · ${btQuip(b, o, s, I, tw)}</span></span></div>`).join('');
-  return { t: 4 + l.length * .8, cls: `photo${l.length >= 4 ? ' many' : ''}`, html: `<div class="bt-bgph a-${s === 'p1' ? 'fromL' : 'fromR'}">${btPhoto(m[s])}</div>
-    <div class="bt-kick a-in" ${btD(.2)}>${kick}</div><div class="bt-big a-in" ${btD(.35)}>${esc(p.name)}</div>
-    <div class="bt-lead a-in" ${btD(.5, 'font-size:13px')}>${l.length > 1 ? 'Za nim stoją:' : 'Za nim stoi:'}</div><div class="bt-camp">${rows}</div>` };
+  const l = btCamp(b, s), about = [btLib.NICK[p.id] && `„${btLib.NICK[p.id]}”`, btLib.note(p.id, m.round)].filter(Boolean).join(' · ');
+  const rows = l.map((o, j) => { const w = btLib.why(X, m, i, o); return `<div class="bt-crow a-slam" ${btD(1 + j * .5)}>${btAv(o.id, o.id === S.me.id ? 'me' : '')}<span class="grow">${btWho(o.id)}${o.role ? ` <i class="bt-role ${o.role}">${o.role === 'c' ? 'C' : 'V'}</i>` : ''} <small>${userById(o.id).rank}. miejsce</small>
+    <span>${esc(w.text)}</span></span><span class="delta ${w.got > 0 ? '' : 'muted'}">${signed(w.got) || '0'}</span></div>`; }).join('');
+  return { t: 4.5 + l.length * 1.2, cls: `photo bt-cn${l.length >= 4 ? ' many' : ''}`, html: `<div class="bt-bgph a-${i ? 'fromR' : 'fromL'}">${btPhoto(m[s])}</div>
+    <div class="bt-kick a-in" ${btD(.2)}>${kick}</div><div class="bt-big a-in" ${btD(.35)}>${esc(p.name)}</div>${about ? `<div class="bt-lead a-in" ${btD(.45, 'font-size:13.5px')}>${esc(about)}</div>` : ''}
+    <div class="bt-who a-in" ${btD(.6)}><span>Za ${WOMEN.has(p.id) ? 'nią' : 'nim'} ${l.length > 1 ? 'stoją' : 'stoi'}</span><span>zdobyte pkt</span></div><div class="bt-camp">${rows}</div>` };
+}
+function btEvidence(b) {
+  const E = btLib.evidence(btX(), b.m);
+  if (!E.length) return null;
+  return { t: 3 + E.length * 2.4, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Chwileczkę…</div><div class="bt-big a-in" ${btD(.3)}>Akta sprawy</div>
+    ${E.map((e, j) => `<div class="bt-ev a-slam" ${btD(1 + j * 1.5)}><span class="em">${e.emoji}</span><div>${e.who.length ? `<div class="wh">${e.who.map(id => `${btAv(id)}${btWho(id)}`).join('')}</div>` : ''}<div class="bt-mid">${esc(e.big)}</div><p>${esc(e.text)}</p></div></div>`).join('')}` };
+}
+/** The managers of the two camps who have been on opposite sides before. */
+function btScores(b) {
+  const L = btLib.scores(btX(), b.m), me = x => (x.a === S.me.id || x.b === S.me.id ? 1 : 0);
+  if (!L.length || L[0].wa + L[0].wb < 2) return null;
+  const rows = [...L].sort((x, y) => me(y) - me(x)).slice(0, 4);
+  return { t: 4 + rows.length, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Po dwóch stronach tarczy</div><div class="bt-big a-in" ${btD(.3)}>Stare rachunki</div>
+    ${rows.map((x, j) => { const w = x.last.s1 > x.last.s2, W = w ? x.last.p1 : x.last.p2, Lo = w ? x.last.p2 : x.last.p1, zero = Math.min(x.wa, x.wb) === 0 && x.wa + x.wb > 1;
+      return `<div class="bt-du a-in" ${btD(.9 + j * .5)}><span>${btAv(x.a)}${btWho(x.a)}</span><b><i class="${x.wa > x.wb ? 'on' : ''}">${x.wa}</i>:<i class="${x.wb > x.wa ? 'on' : ''}">${x.wb}</i></b><span class="r">${btAv(x.b)}${btWho(x.b)}</span><small>${zero ? '<em>Pora na rewanż.</em> ' : ''}Ostatnio: ${esc(shortName(W))} ${winScore(x.last)} ${esc(shortName(Lo))}</small></div>`; }).join('')}
+    <div class="bt-foot a-in" ${btD(1.2 + rows.length * .5)}>Mecze tego turnieju, w których stali za przeciwnymi zawodnikami.</div>` };
+}
+const btSwing = m => oddsBox?.odds?.swings.find(s => s.id === m.id && s.p1 === m.p1 && s.p2 === m.p2 && s.sets) || null;
+/** The match played by the simulation thousands of times: how often each score. */
+function btPlayed(b) {
+  const m = b.m, sw = btSwing(m), kick = `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Symulacja</div>`;
+  if (!sw) return { t: 8, odds: 1, html: `${kick}<div class="bt-big">Rozgrywam ten mecz…</div><div class="bt-lead">Kilka tysięcy razy. Chwilka.</div>` };
+  const R = btLib.played(btX(), m, sw, (S.rounds[m.round].bestOf + 1) / 2), max = R.top.p, lab = (pid, p, i) => `<span class="${i ? 'r' : ''}"><b style="color:var(--${i ? 'cb' : 'ca'}t)">${btPct(p)}</b>${flag(P(pid))}${esc(shortName(pid))}</span>`;
+  return { t: 7.5, odds: 1, html: `${kick}<div class="bt-big a-in" ${btD(.3)}>Ten mecz już się odbył.<br><span class="bt-hl">${fmtPts(R.n)} razy.</span></div>
+    <div class="bt-tug a-in" ${btD(.8)}><div class="lbls">${lab(m.p1, R.p, 0)}${lab(m.p2, 1 - R.p, 1)}</div></div>
+    <div class="bt-hist${R.bars.length > 10 ? ' thin' : ''}">${R.bars.map((x, j) => `<span class="${x === R.top ? 'top' : ''}"><em class="a-in" ${btD(1.6 + j * .08)}>${btPct(x.p)}</em><i class="a-grow" style="--d:${(1 + j * .08).toFixed(2)}s;height:${Math.max(2, (x.p / max) * 120).toFixed(0)}px;background:var(--${x.side ? 'cb' : 'ca'})"></i><b>${x.score}</b></span>`).join('')}</div>
+    <div class="bt-lead a-in" ${btD(2.2)}>Najczęstszy wynik: <b style="color:#fff">${R.top.score}</b>. ${esc(R.text)}</div><div class="bt-foot a-in" ${btD(2.6)}>Model patrzy na rozstawienie i na formę z tego turnieju.</div>` };
+}
+/** What the match does to the league: everybody's own goal after the win of one and of the other. */
+function btStakes(b) {
+  const m = b.m, L = btSwing(m) ? btLib.stakes(btX(), m, oddsBox.odds) : [];
+  if (!L.length) return { t: 7, odds: 1, html: `<span class="bt-bggrad"></span><div class="bt-kick">Stawka</div><div class="bt-lead">Liczę, komu ile da ten mecz…</div>` };
+  const x = L[0], w = x.p[0] >= x.p[1] ? 0 : 1, g = i => esc(genitive(shortName(i ? m.p2 : m.p1)));
+  const what = { 'tytuł': 'na tytuł ligi', podium: 'na podium ligi' }[x.goal] || 'na ucieczkę z ostatniego miejsca';
+  return { t: 9, odds: 1, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Stawka</div><div class="bt-huge a-slam" ${btD(.4)}>${btPct(x.p[w])}<br><span class="bt-or">albo</span> <span class="bt-hl">${btPct(x.p[1 - w])}</span></div>
+    <div class="bt-lead a-in" ${btD(1.1)}>Tyle szans ${what} ${x.id === S.me.id ? 'masz <b class="pos">Ty</b>' : `ma <b style="color:#fff">${esc(btName(x.id))}</b>`}: po wygranej ${g(w)} i po wygranej ${g(1 - w)}.</div>
+    <div class="bt-sw">${L.map((r, j) => { const lo = Math.min(...r.p) * 100, hi = Math.max(...r.p) * 100; return `<div class="a-in" ${btD(1.6 + j * .3)}>${btAv(r.id, r.id === S.me.id ? 'me' : '')}<span class="nm">${btWho(r.id)}<small>${r.goal}</small></span><span class="tr"><u style="left:${lo}%;width:${hi - lo}%"></u><i style="left:${r.p[0] * 100}%;background:var(--ca)"></i><i style="left:${r.p[1] * 100}%;background:var(--cb)"></i></span><span class="vl"><b style="color:var(--cat)">${btPct(r.p[0])}</b><b style="color:var(--cbt)">${btPct(r.p[1])}</b></span></div>`; }).join('')}</div>
+    <div class="bt-foot a-in" ${btD(1.8 + L.length * .3)}><i class="dot" style="background:var(--ca)"></i>po wygranej ${g(0)} <i class="dot" style="background:var(--cb)"></i>po wygranej ${g(1)}</div>` };
+}
+/** The table if one or the other wins: instead of the two slides above when the simulation could not run. */
+function btIfTables(b) {
+  const m = b.m, I = btIfs(b);
+  const box = s => `<div class="bt-wi"><h5 class="${b.meSide === s ? 'pos' : b.meSide === btOther(s) ? 'neg' : ''}">Jeśli ${esc(shortName(m[s]))}</h5>${I[s].map(r => { const mv = r.from - r.to; return `<div class="r ${r.id === S.me.id ? 'me' : ''}"><span>${r.to}.</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·'}</span></div>`; }).join('')}</div>`;
+  return { t: 7, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Stawka</div><div class="bt-big a-in" ${btD(.3)}>ok. ${fmtPts(Math.round(I.win - I.lose))} pkt różnicy</div>
+    <div class="bt-lead a-in" ${btD(.5, 'font-size:13px')}>Zwycięzca dostaje u nas średnio ${fmtPts(I.win)} pkt, przegrany ${fmtPts(I.lose)}.</div>
+    <div class="bt-whatif"><div class="a-fromL" ${btD(1)}>${box('p1')}</div><div class="a-fromR" ${btD(1.3)}>${box('p2')}</div></div>` };
 }
 function btTableHtml(rows, mark) {
   return rows.map((r, j) => { const mv = r.from - r.to; return `<div class="bt-tr ${r.id === S.me.id ? 'me' : ''}" data-id="${r.id}" style="top:${j * 44}px"><span class="pl">${r.to}</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="pt">${fmtPts(r.after)}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mark ? (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·') : ''}</span></div>`; }).join('');
 }
 function btPreview(b) {
-  const m = b.m, I = btIfs(b), tw = btTwist(b), G = btGoliath(b), when = `${new Date(b.at).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}${m.planned ? ` · ${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : ''}`;
-  const [w1, w2] = b.name.split(' ');
-  const out = [];
-  out.push({ t: 4.5, html: `<span class="bt-bggrad"></span>${btEmbers(24)}<div class="bt-kick a-in" ${btD(.1)}>${esc(when)}</div><div class="a-in" ${btD(.4)}>${btMeter(b.n)}</div>
-    <div class="bt-huge a-slam" ${btD(.9)}>${w1}${w2 ? `<br><span class="bt-hl">${w2}</span>` : ''}</div>
-    <div class="bt-lead a-in" ${btD(1.6)}>${b.tier === 4 ? 'Cała liga w grze.<br>Nikt nie stoi z boku.' : `${BT_NUM[b.n] || b.n} managerów. Jedna tarcza.<br>Zero litości.`}</div>` });
-  out.push({ t: 4, shake: 1, html: `<div class="bt-split"><div class="h l a-fromL">${btPhoto(m.p1)}</div><div class="h r a-fromR" ${btD(.15)}>${btPhoto(m.p2)}</div><div class="cut a-in" ${btD(.6)}></div></div>
-    <div class="bt-vsbig a-slam" ${btD(.9)}>VS</div>
-    <div class="bt-names2"><div class="a-in" ${btD(1.2)}><span>${flag(P(m.p1))}${esc(btTag(m.p1))}</span><b>${esc(P(m.p1).name).replace(' ', '<br>')}</b></div><div class="r a-in" ${btD(1.35)}><span>${esc(btTag(m.p2))} ${flag(P(m.p2))}</span><b>${esc(P(m.p2).name).replace(' ', '<br>')}</b></div></div>` });
-  out.push(btCorner(b, 'p1', I, tw), btCorner(b, 'p2', I, tw));
-  if (tw) out.push({ t: 5.5, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Chwileczkę…</div><div class="bt-mid a-in" ${btD(.8)}>${tw.top}</div>
+  const m = b.m, tw = btTwist(b), sim = oddsLoad(), when = `${new Date(b.at).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' })}${m.planned ? `, ${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : ''}`;
+  const out = [btPoster(b, when), btOnPaper(b), btRoad(b), btCorner(b, 'p1'), btCorner(b, 'p2')];
+  if (tw?.kind === 'pol') out.push({ t: 5.5, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Zaraz, zaraz</div><div class="bt-mid a-in" ${btD(.8)}>${tw.top}</div>
     <div class="bt-big a-slam" ${btD(1.6)}>${tw.big}</div><div class="bt-emoji a-slam" ${btD(2.4)}>${tw.emoji}</div><div class="bt-lead a-in" ${btD(3)}>${tw.lead}</div>` });
-  if (G) {
-    const lab = s => `<span><b class="${b.meSide === s ? 'pos' : ''}">${fmtPts(s === 'p1' ? G.s1 : G.s2)}</b>pkt · ${flag(P(m[s]))}${esc(shortName(m[s]))}</span>`;
-    const meUnder = b.meSide === G.under, meBig = b.meSide === btOther(G.under);
-    out.push({ t: 6, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Siła obozów</div>
-      <div class="bt-big a-in" ${btD(.3)}>Dawid kontra Goliat.${G.literal ? '<br><span class="bt-hl">Dosłownie.</span>' : ''}</div>
-      <div class="bt-tug a-in" ${btD(.8)}><div class="lbls">${lab('p1')}${lab('p2').replace('<span>', '<span style="text-align:right">')}</div>
-        <div class="bar"><i class="${b.meSide === 'p1' ? 'me' : ''}" style="flex:${Math.max(G.s1, .5)}"></i><i class="${b.meSide === 'p2' ? 'me' : ''}" style="flex:${Math.max(G.s2, .5)}"></i></div>
-        <div class="lbls"><span>${ownerChips(b.o1, 6)}</span><span>${ownerChips(b.o2, 6)}</span></div></div>
-      <div class="bt-lead a-in" ${btD(1.9)}>${tw?.kind === 'top2' ? 'Lider i wicelider w jednym okopie. Dziś trzymają kciuki za to samo.' : meUnder ? 'Ty jesteś po stronie Dawida. Proca naładowana?' : meBig ? 'Ty jesteś Goliatem. Uważaj na procę.' : 'Historia lubi Dawidów.'}</div>` });
-  }
-  const box = s => { const me = btRow(I[s], S.me.id), now = userById(S.me.id).rank;
-    const note = b.meSide && b.meSide !== 'both' ? (me.to < now ? `Awansujesz na ${me.to}. miejsce.` : me.to > now ? `Spadasz na ${me.to}. miejsce.` : 'Zostajesz na swoim miejscu.') : '';
-    return `<div class="bt-wi"><h5 class="${b.meSide === s ? 'pos' : b.meSide === btOther(s) ? 'neg' : ''}">Jeśli ${esc(shortName(m[s]))}</h5>${I[s].map(r => { const mv = r.from - r.to; return `<div class="r ${r.id === S.me.id ? 'me' : ''}"><span>${r.to}.</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·'}</span></div>`; }).join('')}${note ? `<div class="note">${note}</div>` : ''}</div>`; };
-  out.push({ t: 7, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Stawka</div><div class="bt-big a-in" ${btD(.3)}>ok. ${fmtPts(Math.round(I.win - I.lose))} pkt różnicy</div>
-    <div class="bt-lead a-in" ${btD(.5, 'font-size:13px')}>Zwycięzca dostaje u nas średnio ${fmtPts(I.win)} pkt, przegrany ${fmtPts(I.lose)}.</div>
-    <div class="bt-whatif"><div class="a-fromL" ${btD(1)}>${box('p1')}</div><div class="a-fromR" ${btD(1.3)}>${box('p2')}</div></div>` });
+  out.push(btEvidence(b), btScores(b), ...(sim.failed ? [btIfTables(b)] : [btPlayed(b), btStakes(b)]));
   const mine = b.meSide && b.meSide !== 'both' ? `Twój okop: <b class="pos">${esc(shortName(m[b.meSide]))}</b>. ` : '';
   out.push({ t: 9, html: `<span class="bt-bggrad"></span>${btEmbers(18)}<div class="bt-kick a-in" ${btD(.1)}>Do pierwszej lotki</div>
     <div class="bt-cdbig a-slam" ${btD(.4)}>${btCdBox(b)}</div>
     <div class="bt-lead a-in" ${btD(1)}>${mine}Rozgrzewka pod meczem:</div>
     <div class="bt-ui bt-rx a-in" ${btD(1.4)}>${reactBar('m' + m.id)}</div>
     <button class="bt-ui bt-chat a-in" ${btD(1.8)} data-act="goto-match" data-id="${m.id}">💬 Do czatu meczu ›</button>` });
-  return out;
+  return out.filter(Boolean);
 }
 /** The headline of the special edition. */
 function btHeadline(b, tw, G) {
@@ -3008,11 +3112,12 @@ let bst = { key: null };      // the story on screen: slide key, when its time s
 function battleSheet(sh) {
   const m = S.matches.find(x => x.id === sh.id), b = battleOf(m);
   if (!b) return '';
+  if (!(m.done && m.pts) && !btPrepare(b)) return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}" id="bt-box" data-key="${m.id}|wait|0" data-t="9" data-n="1"><div class="bt-sl"><span class="bt-bggrad"></span>${btEmbers(18)}<div class="bt-kick" style="text-align:center">${b.name}</div></div><button class="story-x" data-act="close" aria-label="Zamknij">×</button></div></div>`;
   const list = btSlides(b), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
   if (m.done && m.pts && !btSeen[m.id]) { btSeen[m.id] = 1; localStorage.setItem(LS.btSeen, JSON.stringify(btSeen)); }
   const key = `${m.id}|${m.done ? 'after' : 'before'}|${i}`, fresh = bst.key !== key;
   const hd = m.done ? `<span class="pos">●</span><span>Po bitwie · ${esc(shortName(m.p1))} ${m.s1}:${m.s2} ${esc(shortName(m.p2))}</span>` : `${btMeter(b.n)}<span>Zapowiedź · ${esc(shortName(m.p1))} – ${esc(shortName(m.p2))}</span>`;
-  return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}${sl.shake && fresh ? ' a-shake' : ''}" id="bt-box" data-key="${key}" data-t="${sl.t}" data-n="${list.length}">
+  return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}${sl.shake && fresh ? ' a-shake' : ''}" id="bt-box" data-key="${key}" data-t="${sl.t}" data-n="${list.length}"${sl.odds ? ' data-odds="1"' : ''}>
     <div class="bt-sl ${sl.cls || ''}${fresh ? ' fresh' : ''}">${sl.html}</div>
     <button class="story-tap prev" data-act="battle-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="battle-nav" data-id="1" aria-label="Następny slajd"></button>
     <div class="story-bars bt-bars">${list.map((_, k) => `<i class="${k < i ? 'on' : ''}">${k === i ? '<b></b>' : ''}</i>`).join('')}</div>
@@ -5836,8 +5941,11 @@ function dayModel(i) {
   return { i, rc, rows, table, ms, n180: sum('t180'), co100: sum('co100'), avg, aw: recapAwards(rc), mine, myPts,
     myPlace: rows.filter(x => x.p > myPts).length + 1, me: rows.find(x => x.s.id === S.me.id) };
 }
+/** The women in the field: a surname like Greaves stays as it is in every case. */
+const WOMEN = new Set(['beau-greaves', 'fallon-sherrock', 'gemma-hayter', 'lisa-ashton']);
 /** A surname in the genitive, the way Polish declines foreign ones: Białecki → Białeckiego, Herberg → Herberga, Price → Price'a. */
 function genitive(name) {
+  if ([...WOMEN].some(id => P(id) && (' ' + P(id).name).endsWith(' ' + name))) return name;
   const parts = name.split(' '), w = parts.pop();
   const g = /(s|c|dz)ki$/.test(w) ? w + 'ego' : /[kg]a$/.test(w) ? w.slice(0, -1) + 'i' : /a$/.test(w) ? w.slice(0, -1) + 'y'
     : /[^aeiouy]e$/.test(w) ? w + "'a" : /[^aeiouóąęé]$|[aeo]y$/.test(w) ? w + 'a' : w;
