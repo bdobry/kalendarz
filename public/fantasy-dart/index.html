@@ -1205,30 +1205,7 @@
   .btc.bt4 { animation: bt-pulse 2.2s ease-in-out infinite; }
   @keyframes bt-pulse { 50% { box-shadow: 0 0 34px -4px var(--glow); } }
   .btc > span { position: relative; z-index: 1; }
-  .btc-top { display: flex; align-items: center; gap: 8px; padding: 11px 14px 0; z-index: 2 !important; }
-  .btc-top .when { margin-left: auto; font-size: 12px; color: var(--muted); }
-  .btc-stage { display: block; height: 150px; margin-top: -30px; }
-  .btc-stage > * { display: block; position: absolute; }
-  .btc-bg { inset: 0; background: radial-gradient(60% 90% at 50% 60%, var(--glow), transparent 70%); }
-  .btc-ph { top: 0; bottom: 0; width: 58%; }
-  .btc-ph.l { left: 0; } .btc-ph.r { right: 0; }
-  .btc-ph img, .btc-ph .bt-noph { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; display: block; opacity: .8; }
-  .btc-ph.l img, .btc-ph.l .bt-noph { -webkit-mask: linear-gradient(90deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); mask-composite: intersect; }
-  .btc-ph.r img, .btc-ph.r .bt-noph { -webkit-mask: linear-gradient(270deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); -webkit-mask-composite: source-in; mask: linear-gradient(270deg, #000 35%, transparent 92%), linear-gradient(0deg, transparent, #000 45%); mask-composite: intersect; }
   .bt-noph { display: grid !important; place-items: center; background: var(--surface2); color: var(--muted); font: 800 40px/1 'Barlow Condensed', system-ui, sans-serif; }
-  .btc-vs { left: 50%; top: 56%; transform: translate(-50%, -50%) skewX(-8deg); font: italic 800 42px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: #fff; text-shadow: 0 0 18px var(--h2), 0 2px 0 #000; z-index: 3; }
-  .bt1 .btc-vs, .bt2 .btc-vs { font-size: 34px; }
-  .btc-nm { bottom: 8px; z-index: 3; font: 800 22px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; text-shadow: 0 1px 8px #000; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; left: 14px; }
-  .btc-nm.r { left: auto; right: 14px; text-align: right; }
-  .btc-nm small { display: block; font: 600 11px/1.3 system-ui, sans-serif; color: var(--muted); text-transform: none; text-shadow: none; margin-bottom: 3px; }
-  .btc-camps { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 14px 4px; }
-  .btc-camp { display: grid; gap: 5px; min-width: 0; justify-items: start; }
-  .btc-camp.r { justify-items: end; text-align: right; }
-  .btc-camp .own { width: 26px; height: 26px; font-size: 14px; margin-left: -6px; } .btc-camp .own:first-child { margin-left: 0; }
-  .btc-camp .owners, .bt-tug .owners { padding-left: 0; }
-  .btc-who { font-size: 11.5px; color: var(--muted); max-width: 100%; }
-  .btc-stake { display: block; padding: 0 14px 2px; font-size: 12.5px; }
-  .btc-stake em { font-style: normal; color: var(--h); font-weight: 700; }
   .btc-foot { display: flex !important; align-items: center; gap: 10px; padding: 8px 14px 12px; }
   .bt-cd { flex: 1; display: grid; gap: 3px; min-width: 0; }
   .bt-cd b { font: 800 32px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: #fff; transform-origin: left center; }
@@ -1273,7 +1250,7 @@
   .bt-box { background: #09090c; color: #fff; user-select: none; -webkit-user-select: none; }
   .bt-sl { position: absolute; inset: 0; padding: 64px 24px 30px; display: flex; flex-direction: column; justify-content: center; gap: 10px; overflow: hidden; }
   .bt-sl > * { position: relative; z-index: 2; }
-  .bt-sl > .bt-embers, .bt-sl > .bt-confetti, .bt-sl > .bt-bggrad, .bt-sl > .bt-bgph, .bt-sl > .bt-split { position: absolute; z-index: 0; }
+  .bt-sl > .bt-embers, .bt-sl > .bt-confetti, .bt-sl > .bt-bggrad, .bt-sl > .bt-bgph { position: absolute; z-index: 0; }
   .bt-sl.photo { justify-content: flex-end; }
   .bt-sl.many .bt-bgph { height: 44%; } .bt-sl.many .bt-camp { gap: 7px; } .bt-sl.many .bt-crow .avatar { width: 38px; height: 38px; font-size: 21px; }
   .bt-ui { position: relative; z-index: 5 !important; }
@@ -1285,21 +1262,12 @@
   @keyframes bt-bar { to { width: 100%; } }
   .bt-bggrad { inset: 0; background: radial-gradient(90% 60% at 50% 100%, var(--glow), transparent 70%), radial-gradient(70% 40% at 50% 0%, rgba(255,255,255,.05), transparent); }
   .bt-kick { font: 800 13px/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--h); }
-  .bt-huge { font: 800 68px/.86 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; }
   .bt-big { font: 800 40px/.94 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
   .bt-mid { font: 800 26px/1.02 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
-  .bt-hl { color: var(--h); }
   .bt-lead { font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.82); }
-  .bt-emoji { font-size: 54px; line-height: 1.1; }
   .bt-bgph { left: 0; right: 0; top: 0; height: 64%; }
   .bt-bgph img, .bt-bgph .bt-noph { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
-  .bt-split { inset: 0; }
-  .bt-split .h { position: absolute; inset: 0; overflow: hidden; }
-  .bt-split .h img, .bt-split .h .bt-noph { position: absolute; top: 0; height: 100%; width: 72%; object-fit: cover; object-position: 50% 12%; }
-  .bt-split .h.l { clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); } .bt-split .h.l img, .bt-split .h.l .bt-noph { left: 0; }
-  .bt-split .h.r { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); } .bt-split .h.r img, .bt-split .h.r .bt-noph { right: 0; }
-  .bt-split .h::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(9,9,12,.95)); }
-  .bt-split .cut { position: absolute; left: 50%; top: -10%; bottom: -10%; width: 4px; background: linear-gradient(var(--h), var(--h2)); box-shadow: 0 0 22px var(--h2); transform: translateX(-50%) rotate(7.7deg); }   /* the edge of the two halves in a 9:16 box */
+  /* the edge of the two halves in a 9:16 box */
   .bt-camp { display: grid; gap: 10px; }
   .bt-crow { display: flex; align-items: center; gap: 12px; }
   .bt-crow .avatar { width: 46px; height: 46px; font-size: 26px; border: 2px solid var(--h2); background: #17171d; }
@@ -1307,21 +1275,6 @@
   .bt-crow b { display: block; font-size: 16px; } .bt-crow > span > span { font-size: 12.5px; color: rgba(255,255,255,.65); }
   .bt-crow .delta { margin-left: auto; font: 800 26px/1 'Barlow Condensed', system-ui, sans-serif; }
   .bt-role { font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; vertical-align: 2px; background: var(--gold); color: #1a1200; } .bt-role.v { background: var(--silver); }
-  .bt-tug { display: grid; gap: 8px; }
-  .bt-tug .lbls { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: rgba(255,255,255,.7); }
-  .bt-tug .lbls b { display: block; font: 800 34px/1 'Barlow Condensed', system-ui, sans-serif; color: #fff; }
-  .bt-tug .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 3px; }
-  .bt-tug .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f43f5e, #ef4444); transform-origin: left; }
-  .bt-tug .bar i + i { transform-origin: right; background: linear-gradient(90deg, #60a5fa, #3b82f6); }
-  .bt-tug .bar i.me { background: var(--accent); }
-  .fresh .bt-tug .bar i { animation: bt-grow 1.2s 1s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes bt-grow { from { transform: scaleX(0); } }
-  .bt-whatif { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .bt-wi { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px; display: grid; gap: 5px; }
-  .bt-wi h5 { margin: 0 0 3px; font: 800 15px/1.05 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
-  .bt-wi .r { display: grid; grid-template-columns: 16px 20px 1fr auto; gap: 5px; align-items: center; font-size: 12px; }
-  .bt-wi .r .avatar { width: 20px; height: 20px; font-size: 11px; } .bt-wi .r.me { color: var(--accent); font-weight: 700; }
-  .bt-wi .mv { font-size: 10.5px; font-weight: 700; } .bt-wi .note { font-size: 11.5px; color: rgba(255,255,255,.7); margin-top: 3px; }
   .bt-cdbig .bt-cd b { font-size: 92px; text-shadow: 0 0 30px var(--h2); }
   .bt-cdbig .bt-cd.going b { font-size: 60px; }
   .bt-cdbig .bt-cd small { font-size: 13px; }
@@ -1351,48 +1304,98 @@
   .bt-paper p { margin: 0 0 5px; font: 12px/1.35 Georgia, serif; } .bt-paper .sub { font: 700 13px/1.2 Georgia, serif; }
   /* the preview: red is always the first darter's side, blue the second's */
   .bt-box { --ca: #ef4444; --cb: #3b82f6; --cat: #fca5a5; --cbt: #93c5fd; }
-  .bt-foot { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,.55); }
-  .bt-foot .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 0; vertical-align: -1px; } .bt-foot .dot + .dot, .bt-foot .dot:not(:first-child) { margin-left: 12px; }
-  .bt-dark .h::after { background: linear-gradient(transparent 22%, rgba(9,9,12,.72) 52%, rgba(9,9,12,.97) 80%); }
-  .bt-dark .h.l img, .bt-dark .h.l .bt-noph { left: -10%; } .bt-dark .h.r img, .bt-dark .h.r .bt-noph { right: -13%; }
-  .bt-dark .cut { background: linear-gradient(var(--h), var(--h2) 45%, transparent 66%); box-shadow: none; }
-  .bt-vst { display: grid; gap: 7px; text-transform: uppercase; }
-  .bt-vst > div { display: grid; gap: 4px; } .bt-vst > .r { justify-items: end; text-align: right; }
-  .bt-vst b { font: italic 800 64px/.88 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 3px 0 #000, 0 0 26px var(--ca); } .bt-vst .r b { text-shadow: 0 3px 0 #000, 0 0 26px var(--cb); }
-  .bt-vst span { font-size: 13px; text-transform: none; color: rgba(255,255,255,.85); }
-  .bt-vst > i { justify-self: center; font: italic 800 22px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: var(--h); }
-  .bt-nm3 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
-  .bt-nm3 > div { display: grid; gap: 4px; align-content: start; justify-items: start; min-width: 0; } .bt-nm3 > .r { justify-items: end; text-align: right; }
-  .bt-nm3 b { font: 800 19px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; } .bt-nm3 > div > span:not(.owners) { font-size: 12.5px; color: rgba(255,255,255,.7); } .bt-nm3 .owners { padding-left: 7px; }
-  .btc-vst { display: block; min-height: 27px; padding: 9px 14px 0; font: italic 800 18px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; } .btc-vst i { color: var(--h); font-size: 14px; }
-  .bt-pp { display: grid; gap: 11px; margin-top: 4px; }
-  .bt-pp .duo { display: flex; justify-content: space-between; } .bt-pp .duo span { display: flex; align-items: center; gap: 8px; font-size: 14px; } .bt-pp .duo span:last-child { flex-direction: row-reverse; } .bt-pp .duo .face { width: 40px; height: 40px; border: 2px solid var(--ca); } .bt-pp .duo span:last-child .face { border-color: var(--cb); }
-  .bt-pp .rw { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 3px; align-items: baseline; } .bt-pp .rw > b { font: 800 23px/1 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.5); } .bt-pp .rw > b.on { color: #fff; } .bt-pp .rw > b:nth-of-type(2) { text-align: right; } .bt-pp .rw > span { font-size: 12.5px; color: rgba(255,255,255,.75); }
-  .bt-pp .rw em { grid-column: 1 / -1; display: flex; gap: 4px; } .bt-pp .rw em i { flex: 1; display: flex; height: 7px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; } .bt-pp .rw em i.l { justify-content: flex-end; }
-  .bt-pp .rw u { display: block; height: 100%; border-radius: 4px; background: rgba(255,255,255,.28); } .bt-pp .rw i.l.on u { background: var(--ca); } .bt-pp .rw i.r.on u { background: var(--cb); }
-  .bt-rd { display: grid; gap: 7px; margin-top: 4px; } .bt-rd .duo { display: flex; align-items: center; gap: 9px; font: 800 20px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; } .bt-rd .duo .face { width: 34px; height: 34px; }
-  .bt-rd .rw { display: grid; grid-template-columns: 22px minmax(0,1fr) 96px 34px; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.055); }
-  .bt-rd .n { font: 800 13px/1 'Barlow Condensed', system-ui, sans-serif; color: rgba(255,255,255,.5); } .bt-rd .o { min-width: 0; } .bt-rd .o b { display: block; font-size: 14px; } .bt-rd .o b i { font-style: normal; font-weight: 600; font-size: 12px; color: rgba(255,255,255,.6); } .bt-rd .o small { display: block; font-size: 11.5px; line-height: 1.25; color: rgba(255,255,255,.65); } .bt-rd .o small.bt-hl { color: var(--h); }
-  .bt-rd .sp svg { display: block; width: 96px; height: 34px; } .bt-rd .sc { font: 800 21px/1 'Barlow Condensed', system-ui, sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
-  .bt-who { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; }
-  .bt-cn .bt-bgph { height: 52%; } .bt-cn.many .bt-bgph { height: 38%; } .bt-cn .bt-crow { align-items: flex-start; } .bt-cn .bt-crow b { display: inline; } .bt-cn .bt-crow small { font-size: 12px; color: rgba(255,255,255,.55); } .bt-cn .bt-crow > span > span { display: block; line-height: 1.35; } .bt-cn .bt-crow .delta { padding-top: 2px; }
-  .bt-ev { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 10px; padding: 12px 12px 13px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); }
-  .bt-ev .em { font-size: 27px; line-height: 1.15; } .bt-ev p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,.8); }
-  .bt-ev .wh { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-bottom: 5px; font-size: 13px; } .bt-ev .wh .avatar { width: 20px; height: 20px; font-size: 12px; } .bt-ev .wh b { margin-right: 6px; }
-  .bt-du { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 4px 8px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); font-size: 13.5px; }
-  .bt-du > span { display: flex; align-items: center; gap: 7px; min-width: 0; } .bt-du > span.r { flex-direction: row-reverse; text-align: right; } .bt-du .avatar { flex: none; width: 30px; height: 30px; font-size: 17px; } .bt-du > span b { line-height: 1.15; overflow-wrap: anywhere; }
-  .bt-du > b { font: 800 32px/1 'Barlow Condensed', system-ui, sans-serif; color: rgba(255,255,255,.4); font-variant-numeric: tabular-nums; } .bt-du > b i { font-style: normal; color: rgba(255,255,255,.6); } .bt-du > b i.on { color: #fff; }
-  .bt-du small { grid-column: 1 / -1; text-align: center; font-size: 12px; color: rgba(255,255,255,.65); } .bt-du em { font-style: normal; font-weight: 700; color: var(--h); }
-  .bt-hist { display: flex; align-items: flex-end; gap: 6px; height: 166px; margin: 4px 0; } .bt-hist > span { flex: 1; display: grid; gap: 5px; justify-items: center; font-size: 12px; color: rgba(255,255,255,.7); }
-  .bt-hist i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; opacity: .62; } .bt-hist em { font-style: normal; font-size: 11px; font-variant-numeric: tabular-nums; } .bt-hist b { font-weight: 700; font-variant-numeric: tabular-nums; } .bt-hist .top { color: #fff; } .bt-hist .top i { opacity: 1; box-shadow: 0 0 18px -2px rgba(255,255,255,.45); }
-  .bt-hist.thin { gap: 3px; } .bt-hist.thin > span { font-size: 10px; } .bt-hist.thin em { font-size: 9px; }
-  .fresh .bt-hist .a-grow { animation: bt-growy .7s var(--d, 0s) cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom; } @keyframes bt-growy { from { transform: scaleY(0); } }
-  .bt-or { font-size: 26px; vertical-align: 14px; color: rgba(255,255,255,.6); }
-  .bt-sw { display: grid; gap: 9px; margin-top: 4px; } .bt-sw > div { display: grid; grid-template-columns: 30px minmax(0,1fr) 84px 34px; gap: 9px; align-items: center; }
-  .bt-sw .avatar { width: 30px; height: 30px; font-size: 17px; background: #17171d; } .bt-sw .nm { min-width: 0; font-size: 13.5px; line-height: 1.2; } .bt-sw .nm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bt-sw .nm small { font-size: 11.5px; color: rgba(255,255,255,.6); }
-  .bt-sw .tr { position: relative; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); } .bt-sw .tr u { position: absolute; top: 0; height: 100%; background: rgba(255,255,255,.55); } .bt-sw .tr i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid #09090c; }
-  .bt-sw .vl { display: grid; justify-items: end; font-size: 12.5px; line-height: 1.25; font-variant-numeric: tabular-nums; }
-  @media (max-width: 350px), (max-height: 625px) { .bt-sl { zoom: .84; } }
+
+  /* the preview of a battle and its card: the screen cut in two, red for p1 and blue for p2; whoever is ahead has more of it */
+  .bt-cut, .cxc { --cr: #e5263c; --crt: #c81d33; --crd: #5d0d1c; --crl: #ff5b6e; --dr: #a51f30; --cb: #2a5bff; --cbt: #2049d8; --cbd: #0d1f66; --cbl: #7d9dff; --db: #2348b8; --ink: #08080c; }
+  .an { font-family: Anton, 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 400; font-style: normal; text-transform: uppercase; line-height: 1; }
+  .story-box.bt-cut { --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); width: min(100vw, 60dvh); height: 100dvh; aspect-ratio: auto; border-radius: 0; background: var(--ink); container-type: size; }
+  @media (min-aspect-ratio: 61/100) { .story-box.bt-cut { border-radius: 14px; } }
+  .bt-cut .story-bars { top: calc(10px + var(--st)); } .bt-cut .story-bars i { background: rgba(255,255,255,.32); } .bt-cut .story-x { top: calc(14px + var(--st)); }
+  .bt-cut .bt-sl { --u: min(100cqw / 390, (100cqh - var(--st) - var(--sb)) / 750); }   /* 1 = a pixel of a phone 390 wide */
+  .bt-cut .bt-sl > .cx { position: absolute; inset: 0; z-index: auto; display: flex; flex-direction: column; font-size: calc(var(--u) * 15); line-height: 1.35; }
+  .cx p { margin: 0; } .cx .kk { font: 700 calc(var(--u) * 18)/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .cx .hh { flex: none; padding: calc(var(--st) + var(--u) * 46) calc(var(--u) * 18) calc(var(--u) * 16); } .cx .hh .kk { padding-right: 44px; }
+  .cx .avatar { flex: none; width: calc(var(--u) * 34); height: calc(var(--u) * 34); font-size: calc(var(--u) * 19); background: #15151c; }
+  .cx .wh { display: flex; align-items: center; gap: calc(var(--u) * 7); } .cx .wh b { font-weight: 700; }
+  .cx b.pos { color: var(--ink); background: #fff; border-radius: 4px; padding: 0 5px; } .cx-st b.pos { color: var(--accent); background: none; padding: 0; }
+  .cx-own { display: inline-flex; } .cx-own .avatar + .avatar { margin-left: calc(var(--u) * -9); }
+  /* two halves and the line between them */
+  .cx .hf { position: absolute; inset: 0; --c: 50%; overflow: hidden; } .cx .hf.t { background: var(--cr); clip-path: polygon(0 0, 100% 0, 100% calc(var(--c) - 9cqw), 0 calc(var(--c) + 8.4cqw)); } .cx .hf.d { background: var(--cb); clip-path: polygon(0 calc(var(--c) + 9.4cqw), 100% calc(var(--c) - 8cqw), 100% 100%, 0 100%); }
+  .cx .hf img, .cx-cn .ph img, .cxc-h img { filter: grayscale(1) contrast(1.15) brightness(1.12); mix-blend-mode: multiply; }
+  .cx-po .hf img, .cx-po .hf .bt-noph { position: absolute; left: 0; width: 100%; height: 56%; object-fit: cover; object-position: 50% 0; } .cx-po .hf.t img { top: 0; } .cx-po .hf.d img, .cx-po .hf.d .bt-noph { top: 56%; height: 46%; }
+  .cx .bt-noph, .cxc .bt-noph { background: none; color: rgba(255,255,255,.28); font: 400 calc(var(--u, 1px) * 150)/1 Anton, sans-serif; }
+  .cx-po .hf::after { content: ''; position: absolute; inset: 0; } .cx-po .hf.t::after { background: linear-gradient(rgba(8,8,12,.55), transparent 18%, transparent 27%, rgba(150,14,34,.96) 47%); } .cx-po .hf.d::after { background: linear-gradient(#1a3cc0 56%, rgba(26,60,192,0) 70%, transparent 80%, rgba(6,12,50,.94) 96%); }
+  .cx-po .ax { position: absolute; left: 0; right: 0; top: 50%; height: 0; transform: rotate(-9.9deg); } .cx-po .ax > div { position: absolute; display: grid; gap: calc(var(--u) * 6); } .cx-po .ax .l { left: 11%; right: 5%; bottom: calc(var(--u) * 12); justify-items: start; } .cx-po .ax .r { left: 5%; right: 11%; top: calc(var(--u) * 13); justify-items: end; text-align: right; }
+  .cx-po .ax b { font-size: calc(var(--u) * 106); white-space: nowrap; } .cx-po .ax b:has(br) { font-size: calc(var(--u) * 62); line-height: 1.22; } .cx-po .ax .r:has(br) { top: calc(var(--u) * 6); gap: calc(var(--u) * 9); } .cx-po .ax .l:has(br) { bottom: calc(var(--u) * 7); } .cx-po .ax span { font: 700 calc(var(--u) * 17)/1.15 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .cx-po .tp { position: absolute; left: calc(var(--u) * 18); right: 60px; top: calc(var(--st) + var(--u) * 30); display: grid; gap: calc(var(--u) * 9); } .cx-po .bm { position: absolute; left: calc(var(--u) * 18); right: calc(var(--u) * 18); bottom: calc(var(--sb) + var(--u) * 20); justify-content: space-between; }
+  .cx-po .wh > b { font: 700 calc(var(--u) * 22)/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; } .cx-po .tp .wh { flex-direction: row-reverse; justify-content: flex-end; }
+  /* strips across the screen */
+  .cx-bd { position: relative; flex: 1; min-height: 0; margin-top: calc(var(--u) * 4); overflow: hidden; } .cx-bd > i { position: absolute; inset: 0; }
+  .cx-bd > i.l, .cx .fd > i.l { background: var(--crd); clip-path: polygon(0 0, calc(var(--x) + 1.8cqw) 0, calc(var(--x) - 2.8cqw) 100%, 0 100%); } .cx-bd > i.r, .cx .fd > i.r { background: var(--cbd); clip-path: polygon(calc(var(--x) + 2.8cqw) 0, 100% 0, 100% 100%, calc(var(--x) - 1.8cqw) 100%); }
+  .cx-bd > i.l.on, .cx-bd.eq > i.l { background: var(--cr); } .cx-bd > i.r.on, .cx-bd.eq > i.r { background: var(--cb); }
+  .cx-bd > .an { position: absolute; bottom: calc(var(--u) * 10); font-size: calc(var(--u) * 46); color: rgba(255,255,255,.62); } .cx-bd > .an.on { color: #fff; } .cx-bd > .an.l { left: calc(var(--u) * 17); } .cx-bd > .an.r { right: calc(var(--u) * 17); }
+  .cx-bd > .lb { position: absolute; left: calc(var(--u) * 18); top: calc(var(--u) * 9); font: 700 calc(var(--u) * 16)/1.1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .cx-pa .sc { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: calc(var(--u) * 8) 0 calc(var(--u) * 10); } .cx-pa .sc b { font-size: calc(var(--u) * 92); } .cx-pa .sc i { font-style: normal; opacity: .4; } .cx-pa .sc span.an { font-size: calc(var(--u) * 34); text-align: right; line-height: 1.12; min-width: 0; } .cx-pa .sc b span { font-size: inherit !important; }
+  .cx-pa > :last-child, .cx-sc > :last-child { margin-bottom: var(--sb); }
+  /* the way here */
+  .cx-ro section { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: calc(var(--u) * 20); } .cx-ro .t { background: var(--crt); padding-top: calc(var(--st) + var(--u) * 46); flex-grow: 1.08; } .cx-ro .d { background: var(--cbt); padding-bottom: var(--sb); }
+  .cx-ro .kk { padding: 0 calc(var(--u) * 18); } .cx-ro .nb { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 16); padding: calc(var(--u) * 6) calc(var(--u) * 18) calc(var(--u) * 14); } .cx-ro .nb > b { font-size: calc(var(--u) * 92); white-space: nowrap; }
+  .cx-ro .ch { position: relative; flex: 1; min-height: 0; } .cx-ro .ch > div { position: absolute; inset: 0; } .cx-ro svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .cx-ro .ar { fill: rgba(60,2,14,.5); } .cx-ro .d .ar { fill: rgba(8,20,90,.5); } .cx-ro .ln { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .cx-ro .md { stroke: rgba(255,255,255,.35); stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+  .cx-ro .lw { position: absolute; width: 0; height: 0; } .cx-ro .lw::before { content: ''; position: absolute; left: -7px; top: -7px; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 3px solid var(--crt); box-sizing: content-box; } .cx-ro .d .lw::before { border-color: var(--cbt); }
+  .cx-ro .lw b { position: absolute; right: 11px; bottom: -9px; font-size: calc(var(--u) * 21); -webkit-text-stroke: 5px var(--crt); paint-order: stroke fill; } .cx-ro .d .lw b { -webkit-text-stroke-color: var(--cbt); } .cx-ro .lw.rt b { right: auto; left: 11px; }
+  .cx-ro .ms { flex: none; display: flex; font: 700 calc(var(--u) * 16)/1.15 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; } .cx-ro .ms span { flex: none; min-width: 0; overflow: hidden; white-space: nowrap; padding: calc(var(--u) * 7) 2px calc(var(--u) * 12) calc(var(--u) * 7); } .cx-ro .ms span:first-child { padding-left: calc(var(--u) * 18); } .cx-ro .ms span + span { box-shadow: -1.5px 0 rgba(255,255,255,.4); } .cx-ro .ms.two { font-size: calc(var(--u) * 13.5); } .cx-ro .ms.two b { display: block; } .cx-ro .ms.two span:first-child { padding-left: calc(var(--u) * 7); }
+  .cx-ro .rs { flex: 1; display: flex; flex-wrap: wrap; align-content: center; gap: calc(var(--u) * 14) calc(var(--u) * 26); padding: 0 calc(var(--u) * 18); } .cx-ro .rs b { display: block; font-size: calc(var(--u) * 38); }
+  .fresh .a-reveal { animation: bt-reveal 1.5s var(--d, 0s) cubic-bezier(.4,.1,.3,1) both; } @keyframes bt-reveal { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+  /* a corner */
+  .cx-cn.t { background: var(--crt); } .cx-cn.d { background: var(--cbt); } .cx-cn .ph { position: relative; flex: 1; min-height: 0; background: var(--cr); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 17.4cqw), 0 100%); } .cx-cn.d .ph { background: var(--cb); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 17.4cqw)); }
+  .cx-cn .ph img, .cx-cn .ph .bt-noph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; } .cx-cn .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8,8,12,.5), transparent 24%); }
+  .cx-cn .tx { flex: none; position: relative; padding: 0 calc(var(--u) * 18) calc(var(--sb) + var(--u) * 20); margin-top: calc(var(--u) * -26); } .cx-cn.t .tx { margin-top: calc(var(--u) * 4); } .cx-cn .nm { display: block; font-size: calc(var(--u) * 56); white-space: nowrap; margin: calc(var(--u) * 5) 0; }
+  .cx-cn.d .kk, .cx-cn.d .nm, .cx-cn.d .tx > p { text-align: right; } .cx-cn.d .nm { transform-origin: right; }
+  .cx-cn .cp { display: flex; justify-content: space-between; margin-top: calc(var(--u) * 13); padding-top: calc(var(--u) * 9); border-top: 2px solid rgba(255,255,255,.4); font: 700 calc(var(--u) * 16)/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .cx-cn .mn { display: flex; align-items: flex-start; gap: calc(var(--u) * 11); margin-top: calc(var(--u) * 11); } .cx-cn .mn .avatar { width: calc(var(--u) * 42); height: calc(var(--u) * 42); font-size: calc(var(--u) * 24); } .cx-cn .mn .grow > b { font-size: calc(var(--u) * 16); } .cx-cn .mn small { font-size: calc(var(--u) * 13); opacity: .85; } .cx-cn .mn .grow > span { display: block; font-size: calc(var(--u) * 14); line-height: 1.32; } .cx-cn .mn > .an { font-size: calc(var(--u) * 28); padding-top: calc(var(--u) * 5); }
+  .cx-cn.many .mn { margin-top: calc(var(--u) * 7); } .cx-cn.many .mn .avatar { width: calc(var(--u) * 34); height: calc(var(--u) * 34); font-size: calc(var(--u) * 19); } .cx-cn.many .mn .grow > span { font-size: calc(var(--u) * 12.5); } .cx-cn.many .nm { font-size: calc(var(--u) * 46); }
+  /* facts */
+  .cx-ev section { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: calc(var(--u) * 9); padding: calc(var(--u) * 34) calc(var(--u) * 18) calc(var(--u) * 16); margin-top: -8.7cqw; clip-path: polygon(0 8.7cqw, 100% 0, 100% 100%, 0 100%); }
+  .cx-ev section + section::before { content: ''; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(0 8.7cqw, 100% 0, 100% 1cqw, 0 9.7cqw); }
+  .cx-ev section:first-child { margin-top: 0; clip-path: none; padding-top: calc(var(--st) + var(--u) * 40); } .cx-ev section:last-child { padding-bottom: calc(var(--sb) + var(--u) * 22); } .cx-ev section.t { background: var(--crt); } .cx-ev section.d { background: var(--cbt); } .cx-ev section.n { background: #1a1a22; } .cx-ev section.t + .t { background: #a5152a; } .cx-ev section.d + .d { background: #1a3bb0; } .cx-ev section.n + .n { background: #26262f; }
+  .cx-ev section > .an { font-size: calc(var(--u) * 41); line-height: 1.12; } .cx-ev p { font-size: calc(var(--u) * 16); max-width: 34em; } .cx-ev .wh { flex-wrap: wrap; } .cx-ev .wh b { margin-right: calc(var(--u) * 5); }
+  /* old scores */
+  .cx-sc .hh > .an { display: block; font-size: calc(var(--u) * 44); line-height: 1.12; margin: calc(var(--u) * 7) 0; } .cx-sc .hh p { color: rgba(255,255,255,.72); font-size: calc(var(--u) * 14); }
+  .cx-sc .cx-bd { max-height: calc(var(--u) * 190); } .cx-sc .cx-bd > .wh { position: absolute; top: calc(var(--u) * 11); max-width: 47%; font-size: calc(var(--u) * 14.5); line-height: 1.12; } .cx-sc .cx-bd > .wh b { min-width: 0; overflow-wrap: anywhere; } .cx-sc .wh.l { left: calc(var(--u) * 14); } .cx-sc .wh.r { right: calc(var(--u) * 14); text-align: right; } .cx-sc .cx-bd .avatar { width: calc(var(--u) * 28); height: calc(var(--u) * 28); font-size: calc(var(--u) * 16); }
+  .cx-sc .cx-bd > .an { bottom: auto; top: calc(var(--u) * 44); font-size: calc(var(--u) * 40); } .cx-sc .cx-bd > small { position: absolute; left: 0; right: 0; bottom: 0; padding: calc(var(--u) * 5) calc(var(--u) * 17); background: rgba(8,8,12,.42); font-size: calc(var(--u) * 13); line-height: 1.3; }
+  @container (min-aspect-ratio: 52/100) {   /* a low screen: Safari with its bars, a small phone */
+    .cx-pa .cx-bd > .an { font-size: calc(var(--u) * 37); bottom: calc(var(--u) * 7); } .cx-pa .cx-bd > .lb { font-size: calc(var(--u) * 14.5); top: calc(var(--u) * 7); }
+    .cx-sc .hh p { display: none; } .cx-sc .cx-bd > .wh { top: calc(var(--u) * 7); } .cx-sc .cx-bd > .an { top: calc(var(--u) * 39); font-size: calc(var(--u) * 33); } .cx-sc .cx-bd > small { font-size: calc(var(--u) * 12); padding-block: calc(var(--u) * 3.5); }
+  }
+  /* the simulation */
+  .cx .fd { position: relative; flex: none; height: calc(var(--st) + var(--u) * 326); } .cx .fd > i { position: absolute; inset: 0; } .cx .fd > i.l { background: var(--cr); clip-path: polygon(0 0, calc(var(--x) + 6.6cqw) 0, calc(var(--x) - 7.6cqw) 100%, 0 100%); } .cx .fd > i.r { background: var(--cb); clip-path: polygon(calc(var(--x) + 7.6cqw) 0, 100% 0, 100% 100%, calc(var(--x) - 6.6cqw) 100%); }
+  .cx-si .ttl { position: absolute; top: calc(var(--st) + var(--u) * 46); left: calc(var(--u) * 18); font-size: calc(var(--u) * 29); line-height: 1.28; } .cx-si .ttl.r { left: auto; right: calc(var(--u) * 18); top: calc(var(--st) + max(var(--u) * 54, 50px)); text-align: right; }
+  .cx-si .pc { position: absolute; bottom: calc(var(--u) * 13); display: grid; gap: calc(var(--u) * 5); } .cx-si .pc.l { left: calc(var(--u) * 15); } .cx-si .pc.r { right: calc(var(--u) * 15); text-align: right; } .cx-si .pc b { font-size: calc(var(--u) * var(--s)); } .cx-si .pc span { font: 700 calc(var(--u) * 18)/1.1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; }
+  .cx-dots { flex: 1; min-height: 0; width: calc(100% - var(--u) * 28); height: 0; margin: calc(var(--u) * 10) calc(var(--u) * 14) 0; } .cx-si > .ax { flex: none; display: flex; margin: calc(var(--u) * 5) calc(var(--u) * 14) 0; font: 700 calc(var(--u) * 18)/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; } .cx-si > .ax span { flex: 1; text-align: center; color: rgba(255,255,255,.65); } .cx-si > .ax .on { color: #fff; } .cx-si > .ax.thin { font-size: calc(var(--u) * 13); }
+  .cx-si > p { flex: none; padding: calc(var(--u) * 7) calc(var(--u) * 18) calc(var(--sb) + var(--u) * 18); font-size: calc(var(--u) * 14); color: rgba(255,255,255,.78); } .cx-si > .wt { font-size: calc(var(--u) * 16); padding-top: calc(var(--u) * 22); }
+  /* the stake */
+  .cx-st .hh { min-height: calc(var(--u) * 190); } .cx-st .hh > .an { display: block; font-size: calc(var(--u) * 64); margin: calc(var(--u) * 7) 0 calc(var(--u) * 10); white-space: nowrap; } .cx-st .hh i { font-style: normal; font-size: .45em; opacity: .6; vertical-align: .22em; }
+  .cx-st .sl { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } .cx-st .sl > i { position: absolute; inset: 0; } .cx-st .sl > i.l { background: var(--crd); clip-path: polygon(0 0, calc(var(--u) * 130) 0, calc(var(--u) * 104) 100%, 0 100%); } .cx-st .sl > i.r { background: var(--cbd); clip-path: polygon(calc(100% - var(--u) * 78) 0, 100% 0, 100% 100%, calc(100% - var(--u) * 104) 100%); }
+  .cx-st .h { position: absolute; top: calc(var(--u) * 11); font-size: calc(var(--u) * 16); line-height: 1.12; } .cx-st .h.l { left: calc(var(--u) * 14); } .cx-st .h.r { right: calc(var(--u) * 14); text-align: right; }
+  .cx-st .gr { position: relative; flex: 1; margin: calc(var(--u) * 66) 0 calc(var(--u) * 22); } .cx-st .gr > div { position: absolute; inset: 0 calc(var(--u) * 78) 0 calc(var(--u) * 122); } .cx-st svg { display: block; width: 100%; height: 100%; overflow: visible; } .cx-st path { fill: none; stroke: rgba(255,255,255,.34); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; } .cx-st path.hot { stroke: #fff; stroke-width: 6; } .cx-st path.me { stroke: var(--accent); stroke-width: 5; }
+  .cx-st .pt { position: absolute; display: flex; align-items: center; height: 0; color: rgba(255,255,255,.8); } .cx-st .pt.hot { color: #fff; } .cx-st .pt.me { color: var(--accent); } .cx-st .pt b { font-size: calc(var(--u) * 27); } .cx-st .pt.l { left: calc(var(--u) * 14); } .cx-st .pt.l b { width: calc(var(--u) * 64); } .cx-st .pt.r { right: calc(var(--u) * 14); }
+  .cx-st .lg { flex: none; display: flex; flex-wrap: wrap; gap: calc(var(--u) * 5) calc(var(--u) * 14); padding: calc(var(--u) * 11) calc(var(--u) * 16) calc(var(--sb) + var(--u) * 16); font-size: calc(var(--u) * 12.5); } .cx-st .lg span { display: inline-flex; align-items: center; gap: calc(var(--u) * 5); } .cx-st .lg .avatar { width: calc(var(--u) * 22); height: calc(var(--u) * 22); font-size: calc(var(--u) * 13); }
+  .cx-if .tb { position: relative; flex: 1; min-height: 0; } .cx-if .tb > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: calc(var(--u) * 14) 0 calc(var(--sb) + var(--u) * 14); } .cx-if .tb > .l { background: var(--crd); clip-path: polygon(0 0, 52.5% 0, 46.5% 100%, 0 100%); padding-left: calc(var(--u) * 14); padding-right: 54%; } .cx-if .tb > .r { background: var(--cbd); clip-path: polygon(53.5% 0, 100% 0, 100% 100%, 47.5% 100%); padding-left: 55%; padding-right: calc(var(--u) * 12); }
+  .cx-if .h { position: static; } .cx-if .rw { display: flex; align-items: center; gap: calc(var(--u) * 7); min-width: 0; font-size: calc(var(--u) * 14); font-weight: 600; } .cx-if .rw > .an { flex: none; width: calc(var(--u) * 15); font-size: calc(var(--u) * 24); } .cx-if .rw .avatar { width: calc(var(--u) * 28); height: calc(var(--u) * 28); font-size: calc(var(--u) * 16); } .cx-if .rw .ellipsis { flex: 1; min-width: 0; } .cx-if .rw em { font-style: normal; font-size: calc(var(--u) * 12); } .cx-if .rw.me { color: var(--accent); background: none; }
+  /* a Pole and the ones who bet against */
+  .cx-pl .bg { display: block; font-size: calc(var(--u) * 60); line-height: 1.16; margin: calc(var(--u) * 8) 0 calc(var(--u) * 12); } .cx-pl .bt-red { color: inherit; } .cx-pl.d .bg { text-align: right; }
+  /* the last one */
+  .cx-cd .md { position: absolute; left: calc(var(--u) * 20); right: calc(var(--u) * 20); top: calc(var(--st) + var(--u) * 70); bottom: calc(var(--sb) + var(--u) * 150); display: grid; align-content: center; justify-items: center; text-align: center; gap: calc(var(--u) * 14); } .cx-cd .kk { font-size: calc(var(--u) * 21); }
+  .cx-cd .bt-cdbig .bt-cd b { font: 400 calc(var(--u) * 104)/1 Anton, sans-serif; text-shadow: 0 calc(var(--u) * 3) 0 rgba(8,8,12,.35); color: #fff; } .cx-cd .bt-cdbig .bt-cd.going b { font-size: calc(var(--u) * 60); } .cx-cd .bt-cdbig .bt-cd small { font-size: calc(var(--u) * 15); color: #fff; } .cx-cd .bt-cd { justify-items: center; } .cx-cd .bt-cd b { transform-origin: center; }
+  .cx-cd .mr { max-width: 32em; padding: calc(var(--u) * 13) calc(var(--u) * 16) calc(var(--u) * 14); background: rgba(8,8,12,.82); border-radius: 12px; } .cx-cd .mr b.an { display: block; font-size: calc(var(--u) * 24); margin-bottom: calc(var(--u) * 6); line-height: 1.15; } .cx-cd .ft { position: absolute; left: calc(var(--u) * 20); right: calc(var(--u) * 20); bottom: calc(var(--sb) + var(--u) * 22); display: grid; gap: calc(var(--u) * 12); } .cx-cd .bt-chat { width: 100%; font-size: 16px; } .cx-cd .bt-rx .rx { background: rgba(8,8,12,.5); }
+  /* the card on the start screen */
+  .cxc { background: var(--ink); } .cxc-st { display: block; position: relative; height: 212px; overflow: hidden; } .cxc-h { position: absolute; inset: 0; } .cxc-h.l { background: var(--cr); clip-path: polygon(0 0, 57.4% 0, 42.4% 100%, 0 100%); } .cxc-h.r { background: var(--cb); clip-path: polygon(58.6% 0, 100% 0, 100% 100%, 43.6% 100%); }
+  .cxc-h img, .cxc-h .bt-noph { position: absolute; top: 0; left: 0; width: 57%; height: 112%; object-fit: cover; object-position: 50% 6%; --u: .6px; } .cxc-h.r img, .cxc-h.r .bt-noph { left: auto; right: 0; } .cxc-h::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 38%, rgba(110,8,24,.94) 82%); } .cxc-h.r::after { background: linear-gradient(transparent 38%, rgba(10,26,110,.94) 82%); }
+  .cxc-own { position: absolute; top: 11px; left: 12px; } .cxc-own.r { left: auto; right: 12px; } .cxc-own .owners { padding-left: 6px; } .cxc-own .own { width: 30px; height: 30px; font-size: 17px; background: #15151c; }
+  .cxc-nm { position: absolute; bottom: 11px; left: 14px; width: 42%; display: grid; gap: 5px; justify-items: start; align-content: end; } .cxc-nm.r { left: auto; right: 14px; justify-items: end; text-align: right; } .cxc-nm small { font: 700 17px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; } .cxc-nm b { font-size: 40px; white-space: nowrap; } .cxc-nm b:has(br) { font-size: 25px; line-height: 1.24; }
+  .cxc-ln { display: flex; flex-wrap: wrap; gap: 2px 9px; padding: 11px 14px 0; font-size: 13px; color: var(--muted); } .cxc-ln b { color: #fff; } .cxc-ln em { font-style: normal; font-weight: 700; color: #fff; } .cxc .bt-cd b { font: 400 31px/1 Anton, sans-serif; } .cxc .bt-cd.going b { font-size: 24px; } .cxc .bt-play { background: #fff; color: var(--ink); font: 700 18px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; padding: 11px 17px; }
+  @media (max-width: 350px), (max-height: 625px) { .bt-box:not(.bt-cut) .bt-sl { zoom: .84; } }
   /* entrances (only when a slide comes in, not on a re-render) */
   .fresh .a-in, .fresh .a-slam, .fresh .a-fromL, .fresh .a-fromR, .fresh .a-drop { animation-delay: var(--d, 0s); animation-fill-mode: both; }
   .fresh .a-in { animation-name: bt-in; animation-duration: .6s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
@@ -2795,15 +2798,13 @@ const btPhoto = (pid, cls = '') => (P(pid).img
   ? `<img class="${cls}" src="${esc(bigPhoto(P(pid).img))}" alt="" referrerpolicy="no-referrer">`
   : `<span class="${cls} bt-noph">${esc(initials(P(pid).name))}</span>`);
 function battlePoster(b) {
-  const m = b.m, story = b.n >= BT_STORY, head = btPrepare(b) ? btLib.versus(btX(), m).map(v => esc(v.name)) : null;
-  const camp = (l, r) => `<span class="btc-camp ${r ? 'r' : ''}">${ownerChips(l, 6)}<span class="btc-who ellipsis">${btNames(l)}</span></span>`;
-  const nm = (s, r) => `<span class="btc-nm ${r ? 'r' : ''}"><small>${r ? '' : flag(P(m[s]))}${esc(btTag(m[s]))}${r ? ' ' + flag(P(m[s])) : ''}</small>${esc(shortName(m[s]))}</span>`;
-  return `<button class="btc bt${b.tier}" data-act="${story ? 'battle' : 'goto-match'}" data-id="${m.id}">${b.tier >= 3 ? btEmbers(b.tier === 4 ? 20 : 12) : ''}
-    <span class="btc-top">${btMeter(b.n)}<span class="bt-name">${b.name}</span><span class="when">${esc(dayLabel(b.at))}${m.planned ? ' ' + fmtHM(m.planned) : ''}</span></span>
-    <span class="btc-stage"><span class="btc-bg"></span><span class="btc-ph l">${btPhoto(m.p1)}</span><span class="btc-ph r">${btPhoto(m.p2)}</span><span class="btc-vs">VS</span>${nm('p1')}${nm('p2', 1)}</span>
-    <span class="btc-vst">${head ? `${head[0]} <i>kontra</i> ${head[1]}` : ''}</span>
-    <span class="btc-camps">${camp(b.o1)}${camp(b.o2, 1)}</span>
-    <span class="btc-stake">${btStake(b)}</span>
+  const m = b.m, story = b.n >= BT_STORY, head = btPrepare(b) ? btLib.versus(btX(), m) : null;
+  // the headline when the texts are here, until then the surnames themselves
+  const nm = (s, i) => { const n = esc(shortName(m[s])), tag = `${flag(P(m[s]))}${esc(btTag(m[s]))}`; return `<span class="cxc-nm ${i ? 'r' : ''}"><small>${head ? n : tag}</small><b class="an" data-fit>${head ? cxName(head[i].name) : n}</b></span>`; };
+  const half = (s, i) => `<span class="cxc-h ${i ? 'r' : 'l'}">${btPhoto(m[s])}</span>`;
+  return `<button class="btc cxc bt${b.tier}" data-act="${story ? 'battle' : 'goto-match'}" data-id="${m.id}">
+    <span class="cxc-st">${half('p1', 0)}${half('p2', 1)}<span class="cxc-own">${ownerChips(b.o1, 6)}</span><span class="cxc-own r">${ownerChips(b.o2, 6)}</span>${nm('p1', 0)}${nm('p2', 1)}</span>
+    <span class="cxc-ln"><b>${b.name}</b><span>${btStake(b)}</span></span>
     <span class="btc-foot">${btCdBox(b)}${story ? '<span class="bt-play">Zapowiedź</span>' : ''}</span></button>`;
 }
 /** Who won, from the viewer's side: 'w' my camp won, 'l' it lost, 'n' not mine (or both sides mine). */
@@ -2863,7 +2864,7 @@ function btTwist(b) {
       top: btJoin(who.map(o => esc(btName(o.id)))),
       big: `${btVerb(who, ['stawia', 'stawiasz', 'stawiają', 'stawiacie'])} przeciwko <span class="bt-red">Polakowi</span>.`, emoji: '🇵🇱🤨',
       lead: pat && /orze|eagle/i.test(userById(pat.id).name) ? 'Orzełek z godła właśnie odwrócił wzrok. Komisja ligi przyjmuje wyjaśnienia na czacie.' : 'Patriotyzm patriotyzmem, punkty punktami. Komisja ligi przyjmuje wyjaśnienia na czacie.',
-      traitor: who.length === 1 ? who[0].id : null, kind: 'pol',
+      traitor: who.length === 1 ? who[0].id : null, kind: 'pol', side: s,
     };
   }
   for (const [a, z] of [[b.o1, b.o2], [b.o2, b.o1]]) if (a.length === 1 && z.length >= 3) return { top: esc(btName(a[0].id)), big: `${a[0].id === S.me.id ? 'jesteś sam' : 'sam'} przeciwko wszystkim.`, emoji: '🐺', lead: 'Albo bohater, albo memy na czacie.', kind: 'alone' };
@@ -2902,109 +2903,118 @@ function btPrepare(b) {
 const btX = () => ({ S, tapes, story: line => tapeLib?.storyOf(line) || '', short: shortName, gen: genitive, woman: pid => WOMEN.has(pid), me: S.me.id });
 const btPct = p => (p > 0 && p < .01 ? '&lt;1%' : p < 1 && p > .99 ? '&gt;99%' : `${Math.round(p * 100)}%`);
 const btWho = id => `<b class="${id === S.me.id ? 'pos' : ''}">${esc(btName(id))}</b>`;
-/** The two styles, each on its darter's side: "Houdini kontra walec". */
-function btVersus(b) {
-  const size = n => (n.length <= 8 ? 64 : n.length <= 13 ? 50 : n.length <= 19 ? 38 : 32);
-  const [l, r] = btLib.versus(btX(), b.m).map((v, i) => `<div class="${i ? 'r a-fromR' : 'l a-fromL'}" ${btD(.7 + i * .7)}><b style="font-size:${size(v.name)}px">${esc(v.name)}</b><span>${esc(v.line)}</span></div>`);
-  return `<div class="bt-vst">${l}<i class="a-slam" ${btD(1.1)}>kontra</i>${r}</div>`;
+// Every slide is cut in two, red for p1 and blue for p2, along the line of the poster: whoever is ahead has more of the
+// screen. `--x` is where the line goes, in % of the width.
+const cxOwn = (l, cls = '') => `<span class="cx-own ${cls}">${l.slice(0, 6).map(o => btAv(o.id)).join('')}</span>`;
+/** A headline that may be long: in two lines when it has where to break. */
+function cxName(s) {
+  if (s.length <= 12 || !s.includes(' ')) return esc(s);
+  const at = [...s.matchAll(/ /g)].map(x => x.index).sort((a, b) => Math.abs(a - s.length / 2) - Math.abs(b - s.length / 2))[0];
+  return `${esc(s.slice(0, at))}<br>${esc(s.slice(at + 1))}`;
 }
+const cxSlide = (cls, html) => `<div class="cx ${cls}">${html}</div>`;
+const cxKick = (s, d = .1) => `<div class="kk a-in" ${btD(d)}>${s}</div>`;
+/** A strip across the screen, cut in two: share = how much of it is red, w = who is ahead (0, 1 or null). */
+const cxBand = (share, w, inner, d, cls = '') => `<div class="cx-bd ${cls}" style="--x:${(Math.max(.3, Math.min(.7, share)) * 100).toFixed(1)}%"><i class="l a-fromL ${w === 0 ? 'on' : ''}" ${btD(d)}></i><i class="r a-fromR ${w === 1 ? 'on' : ''}" ${btD(d)}></i>${inner}</div>`;
+
 function btPoster(b, when) {
-  const m = b.m, side = (pid, l, i) => `<div class="${i ? 'r' : ''} a-in" ${btD(2 + i * .15)}><b>${esc(P(pid).name)}</b><span>${btLib.NICK[pid] ? `„${esc(btLib.NICK[pid])}”` : `${flag(P(pid))}${esc(btTag(pid))}`}</span>${ownerChips(l, 5)}</div>`;
-  return { t: 6.5, shake: 1, cls: 'photo', html: `<div class="bt-split bt-dark"><div class="h l a-fromL">${btPhoto(m.p1)}</div><div class="h r a-fromR" ${btD(.15)}>${btPhoto(m.p2)}</div><div class="cut a-in" ${btD(.5)}></div></div>${b.tier >= 3 ? btEmbers(18) : ''}
-    <div class="bt-kick a-in" ${btD(.3)}>${b.name} · ${esc(when)}</div>${btVersus(b)}
-    <div class="bt-nm3">${side(m.p1, b.o1, 0)}${side(m.p2, b.o2, 1)}</div>` };
+  const m = b.m, V = btLib.versus(btX(), m), who = (pid, l, r) => `<b>${esc(P(pid).name)}</b>${cxOwn(l, r)}`;
+  return { t: 6.5, shake: 1, html: cxSlide('cx-po', `<div class="hf t a-fromL">${btPhoto(m.p1)}</div><div class="hf d a-fromR" ${btD(.15)}>${btPhoto(m.p2)}</div>
+    <div class="ax"><div class="l"><span class="a-in" ${btD(1.5)}>${esc(V[0].line)}</span><b class="an a-fromL" data-fit ${btD(.6)}>${cxName(V[0].name)}</b></div>
+      <div class="r"><b class="an a-fromR" data-fit ${btD(1)}>${cxName(V[1].name)}</b><span class="a-in" ${btD(1.8)}>${esc(V[1].line)}</span></div></div>
+    <div class="tp a-in" ${btD(.3)}><span class="kk">${b.name}, ${esc(when)}</span><span class="wh">${who(m.p1, b.o1, '')}</span></div><div class="bm wh a-in" ${btD(2)}>${who(m.p2, b.o2, 'r')}</div>`) };
 }
-/** The numbers of both side by side, on scales of their own. */
+/** The numbers of both side by side, each a strip cut where the two stand to each other. */
 function btOnPaper(b) {
-  const m = b.m, { rows, won } = btLib.paper(btX(), m);
+  const m = b.m, X = btX(), A = btLib.paper(X, m), { rows, won } = A;
   if (rows.length < 3) return null;
-  const f = won[0] >= won[1] ? 0 : 1, head = `${won[f]}:${won[1 - f]}${won[0] === won[1] ? ', czyli remis' : ` dla ${esc(genitive(shortName(f ? m.p2 : m.p1)))}`}`;
-  return { t: 7, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Na papierze</div><div class="bt-big a-in" ${btD(.3)}>${head}</div>
-    <div class="bt-pp"><div class="duo a-in" ${btD(.5)}><span>${face(P(m.p1))}<b>${esc(shortName(m.p1))}</b></span><span>${face(P(m.p2))}<b>${esc(shortName(m.p2))}</b></span></div>
-    ${rows.map((r, j) => `<div class="rw a-in" ${btD(.8 + j * .3)}><b class="${r.w === 0 ? 'on' : ''}">${r.s[0]}</b><span>${r.label}</span><b class="${r.w === 1 ? 'on' : ''}">${r.s[1]}</b><em><i class="l ${r.w === 0 ? 'on' : ''}"><u style="width:${(r.bar[0] * 100).toFixed(0)}%"></u></i><i class="r ${r.w === 1 ? 'on' : ''}"><u style="width:${(r.bar[1] * 100).toFixed(0)}%"></u></i></em></div>`).join('')}</div>
-    <div class="bt-foot a-in" ${btD(2.8)}>Tylko mecze tego turnieju. Przełamania: legi wygrane przy podaniu rywala.</div>` };
+  const say = btLib.paperSay(X, m, A), sc = i => `<span style="color:var(--${i ? 'cbl' : 'crl'})">${won[i]}</span>`;
+  return { t: 7.5, html: cxSlide('cx-pa', `<div class="hh">${cxKick(esc(say.kick))}<div class="sc a-in" ${btD(.3)}><b class="an">${sc(0)}<i>:</i>${sc(1)}</b><span class="an">${esc(say.to)}</span></div><p class="a-in" ${btD(.6)}>${esc(say.text)}</p></div>
+    ${rows.map((r, j) => { const [p, q] = r.bar, share = r.label === 'stracone sety' ? q / (p + q) : p / (p + q);   // more of the screen is always better
+      return cxBand(share, r.w, `<span class="lb a-in" ${btD(1.1 + j * .28)}>${r.label}</span><b class="an l a-in ${r.w === 0 ? 'on' : ''}" ${btD(1.1 + j * .28)}>${r.s[0]}</b><b class="an r a-in ${r.w === 1 ? 'on' : ''}" ${btD(1.1 + j * .28)}>${r.s[1]}</b>`, .8 + j * .28); }).join('')}`) };
 }
-/** How they got here: their latest matches with the line of the chance of winning. */
+/** How they got here: one number for each, over the line of his chances through all his matches. */
 function btRoad(b) {
-  const m = b.m, X = btX(), all = [m.p1, m.p2].map(pid => btLib.road(X, pid));
-  if (all.some(l => !l.length)) return null;
-  const block = (R, i) => { const pid = i ? m.p2 : m.p1; return `<div class="bt-rd a-in" ${btD(.4 + i * 1.4)}><div class="duo">${face(P(pid))}<b>${esc(P(pid).name)}</b></div>
-    ${R.slice(-3).map((r, j) => { const s = P(r.opp)?.seed; return `<div class="rw a-in" ${btD(.7 + i * 1.4 + j * .3)}><span class="n">${r.m.round}R</span><span class="o"><b class="ellipsis">${esc(shortName(r.opp))}${s ? ` <i>#${s}</i>` : ''}</b>${r.story ? `<small class="${r.back ? 'bt-hl' : ''}">${esc(r.story)}</small>` : ''}</span><span class="sp">${r.own ? btLib.spark(r.own, i ? 'var(--cb)' : 'var(--ca)') : ''}</span><b class="sc">${r.won}:${r.lost}</b></div>`; }).join('')}</div>`; };
-  return { t: 8, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Jak tu dotarli</div>${all.map(block).join('')}
-    ${all.flat().some(r => r.own) ? `<div class="bt-foot a-in" ${btD(3.2)}>Linia: szansa na wygraną po każdej wizycie przy tarczy. Kropka: najgorszy moment.</div>` : ''}` };
+  const m = b.m, X = btX(), W = btLib.way(X, m);
+  if (!W) return null;
+  const half = i => { const pid = i ? m.p2 : m.p1, G = btLib.wayLine(W.R[i]), d = .3 + i * 1.6, two = G.L.length > 3 || G.L.some((r, j) => (shortName(r.opp).length + 4) * 7.2 > G.w[j] * 3.7);
+    const line = G.L.length ? `<div class="ch"><div class="a-reveal" ${btD(d + .4)}><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${G.area}"/><path class="md" d="M0 500H1000"/><path class="ln" d="${G.d}"/></svg></div>${G.dots.map(o => `<span class="lw a-in ${o.x < 22 ? 'rt' : ''}" style="left:${o.x.toFixed(1)}%;top:${o.y.toFixed(1)}%;--d:${d + 1.7}s"><b class="an">${o.p}</b></span>`).join('')}</div>
+      <div class="ms${two ? ' two' : ''}">${G.L.map((r, j) => `<span style="width:${G.w[j].toFixed(2)}%">${esc(shortName(r.opp))} <b>${r.won}:${r.lost}</b></span>`).join('')}</div>`
+      : `<div class="rs">${W.R[i].map(r => `<span><b class="an">${r.won}:${r.lost}</b>${esc(shortName(r.opp))}</span>`).join('')}</div>`;
+    return `<section class="${i ? 'd' : 't'} a-from${i ? 'R' : 'L'}" ${btD(i * .15)}>${cxKick(`${W.label}: ${esc(shortName(pid))}`, d)}<div class="nb"><b class="an a-slam" ${btD(d + .1)}>${esc(W.v[i])}</b><p class="a-in" ${btD(d + .3)}>${esc(W.note[i][0])}<br><b>${esc(W.note[i][1])}</b></p></div>${line}</section>`; };
+  return { t: 8, html: cxSlide('cx-ro', half(0) + half(1)) };
 }
 function btCorner(b, s) {
-  const m = b.m, i = s === 'p1' ? 0 : 1, p = P(m[s]), other = P(m[btOther(s)]), X = btX();
+  const m = b.m, i = s === 'p1' ? 0 : 1, p = P(m[s]), other = P(m[btOther(s)]), X = btX(), l = btCamp(b, s);
   const corner = p.country !== other.country && BT_CORNER[p.country] ? BT_CORNER[p.country] : i ? 'niebieskim' : 'czerwonym';
-  const kick = p.country === 'POL' && corner === BT_CORNER.POL ? 'W narożniku <span style="color:#fff">biało-</span><span class="bt-red">czerwonym</span>' : `W narożniku ${corner}`;
-  const l = btCamp(b, s), about = [btLib.NICK[p.id] && `„${btLib.NICK[p.id]}”`, btLib.note(p.id, m.round)].filter(Boolean).join(' · ');
-  const rows = l.map((o, j) => { const w = btLib.why(X, m, i, o); return `<div class="bt-crow a-slam" ${btD(1 + j * .5)}>${btAv(o.id, o.id === S.me.id ? 'me' : '')}<span class="grow">${btWho(o.id)}${o.role ? ` <i class="bt-role ${o.role}">${o.role === 'c' ? 'C' : 'V'}</i>` : ''} <small>${userById(o.id).rank}. miejsce</small>
-    <span>${esc(w.text)}</span></span><span class="delta ${w.got > 0 ? '' : 'muted'}">${signed(w.got) || '0'}</span></div>`; }).join('');
-  return { t: 4.5 + l.length * 1.2, cls: `photo bt-cn${l.length >= 4 ? ' many' : ''}`, html: `<div class="bt-bgph a-${i ? 'fromR' : 'fromL'}">${btPhoto(m[s])}</div>
-    <div class="bt-kick a-in" ${btD(.2)}>${kick}</div><div class="bt-big a-in" ${btD(.35)}>${esc(p.name)}</div>${about ? `<div class="bt-lead a-in" ${btD(.45, 'font-size:13.5px')}>${esc(about)}</div>` : ''}
-    <div class="bt-who a-in" ${btD(.6)}><span>Za ${WOMEN.has(p.id) ? 'nią' : 'nim'} ${l.length > 1 ? 'stoją' : 'stoi'}</span><span>zdobyte pkt</span></div><div class="bt-camp">${rows}</div>` };
+  const about = [btLib.NICK[p.id] && [btLib.NICK[p.id]].flat().map(n => `„${n}”`).join(' i '), btLib.note(p.id, m.round)].filter(Boolean).join(', '), W = l.map(o => btLib.why(X, m, i, o)), got = W.reduce((a, w) => a + w.got, 0);
+  const camp = btLib.turn(m, [`Za ${WOMEN.has(p.id) ? 'nią' : 'nim'} ${l.length > 1 ? 'stoją' : 'stoi'}`, `${l.length} z ${S.standings.length} składów ligi`, `Razem: ${signed(got) || 0} pkt dla obozu`], i);
+  const rows = l.map((o, j) => `<div class="mn a-in" ${btD(1 + j * .4)}>${btAv(o.id)}<span class="grow">${btWho(o.id)}${o.role ? ` <i class="bt-role ${o.role}">${o.role === 'c' ? 'C' : 'V'}</i>` : ''} <small>${userById(o.id).rank}. miejsce</small><span>${esc(W[j].text)}</span></span><b class="an">${signed(W[j].got) || '0'}</b></div>`).join('');
+  return { t: 4.5 + l.length * 1.2, html: cxSlide(`cx-cn ${i ? 'd' : 't'}${l.length >= 4 ? ' many' : ''}`, `<div class="ph a-${i ? 'fromR' : 'fromL'}">${btPhoto(m[s])}</div>
+    <div class="tx">${cxKick(`W narożniku ${corner}`, .2)}<b class="an nm a-in" data-fit ${btD(.35)}>${esc(p.name)}</b>${about ? `<p class="a-in" ${btD(.45)}>${esc(about)}</p>` : ''}
+    <div class="cp a-in" ${btD(.6)}><span>${camp}</span><span>zdobyte pkt</span></div>${rows}</div>`) };
 }
+/** Up to three things true only of this match, each on a strip in the colour of the camp it is about. */
 function btEvidence(b) {
   const E = btLib.evidence(btX(), b.m);
   if (!E.length) return null;
-  return { t: 3 + E.length * 2.4, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Chwileczkę…</div><div class="bt-big a-in" ${btD(.3)}>Akta sprawy</div>
-    ${E.map((e, j) => `<div class="bt-ev a-slam" ${btD(1 + j * 1.5)}><span class="em">${e.emoji}</span><div>${e.who.length ? `<div class="wh">${e.who.map(id => `${btAv(id)}${btWho(id)}`).join('')}</div>` : ''}<div class="bt-mid">${esc(e.big)}</div><p>${esc(e.text)}</p></div></div>`).join('')}` };
+  return { t: 3 + E.length * 2.4, html: cxSlide('cx-ev', E.map((e, j) => `<section class="${e.side === 0 ? 't' : e.side === 1 ? 'd' : 'n'} a-from${j % 2 ? 'R' : 'L'}" ${btD(.1 + j * 1.3)}>${e.who.length ? `<div class="wh">${e.who.map(id => `${btAv(id)}${btWho(id)}`).join('')}</div>` : ''}<b class="an a-in" ${btD(.5 + j * 1.3)}>${esc(e.big)}</b><p class="a-in" ${btD(.8 + j * 1.3)}>${esc(e.text)}</p></section>`).join('')) };
 }
 /** The managers of the two camps who have been on opposite sides before. */
 function btScores(b) {
-  const L = btLib.scores(btX(), b.m), me = x => (x.a === S.me.id || x.b === S.me.id ? 1 : 0);
+  const X = btX(), L = btLib.scores(X, b.m), me = x => (x.a === S.me.id || x.b === S.me.id ? 1 : 0);
   if (!L.length || L[0].wa + L[0].wb < 2) return null;
-  const rows = [...L].sort((x, y) => me(y) - me(x)).slice(0, 4);
-  return { t: 4 + rows.length, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Po dwóch stronach tarczy</div><div class="bt-big a-in" ${btD(.3)}>Stare rachunki</div>
-    ${rows.map((x, j) => { const w = x.last.s1 > x.last.s2, W = w ? x.last.p1 : x.last.p2, Lo = w ? x.last.p2 : x.last.p1, zero = Math.min(x.wa, x.wb) === 0 && x.wa + x.wb > 1;
-      return `<div class="bt-du a-in" ${btD(.9 + j * .5)}><span>${btAv(x.a)}${btWho(x.a)}</span><b><i class="${x.wa > x.wb ? 'on' : ''}">${x.wa}</i>:<i class="${x.wb > x.wa ? 'on' : ''}">${x.wb}</i></b><span class="r">${btAv(x.b)}${btWho(x.b)}</span><small>${zero ? '<em>Pora na rewanż.</em> ' : ''}Ostatnio: ${esc(shortName(W))} ${winScore(x.last)} ${esc(shortName(Lo))}</small></div>`; }).join('')}
-    <div class="bt-foot a-in" ${btD(1.2 + rows.length * .5)}>Mecze tego turnieju, w których stali za przeciwnymi zawodnikami.</div>` };
+  const rows = [...L].sort((x, y) => me(y) - me(x)).slice(0, 4), say = btLib.scoresSay(X, b.m, rows);
+  return { t: 4.5 + rows.length, html: cxSlide('cx-sc', `<div class="hh">${cxKick('Po dwóch stronach tarczy')}<b class="an a-in" ${btD(.3)}>${esc(say.head)}</b><p class="a-in" ${btD(.5)}>Mecze tego turnieju, w których stali za przeciwnymi zawodnikami.</p></div>
+    ${rows.map((x, j) => { const w = x.last.s1 > x.last.s2, W = w ? x.last.p1 : x.last.p2, Lo = w ? x.last.p2 : x.last.p1, d = .8 + j * .4;
+      return cxBand(x.wa / (x.wa + x.wb), x.wa === x.wb ? null : x.wa > x.wb ? 0 : 1, `<span class="wh l">${btAv(x.a)}${btWho(x.a)}</span><span class="wh r">${btWho(x.b)}${btAv(x.b)}</span><b class="an l a-in ${x.wa >= x.wb ? 'on' : ''}" ${btD(d + .3)}>${x.wa}</b><b class="an r a-in ${x.wb >= x.wa ? 'on' : ''}" ${btD(d + .3)}>${x.wb}</b><small class="a-in" ${btD(d + .4)}>${say.notes[j] ? `<b>${esc(say.notes[j])}</b> ` : ''}Ostatnio: ${esc(shortName(W))} ${winScore(x.last)} ${esc(shortName(Lo))}</small>`, d, x.wa === x.wb ? 'eq' : ''); }).join('')}`) };
 }
 const btSwing = m => oddsBox?.odds?.swings.find(s => s.id === m.id && s.p1 === m.p1 && s.p2 === m.p2 && s.sets) || null;
-/** The match played by the simulation thousands of times: how often each score. */
+/** The match played by the simulation thousands of times: a dot for every one of them, in the column of its score. */
 function btPlayed(b) {
-  const m = b.m, sw = btSwing(m), kick = `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Symulacja</div>`;
-  if (!sw) return { t: 8, odds: 1, html: `${kick}<div class="bt-big">Rozgrywam ten mecz…</div><div class="bt-lead">Kilka tysięcy razy. Chwilka.</div>` };
-  const R = btLib.played(btX(), m, sw, (S.rounds[m.round].bestOf + 1) / 2), max = R.top.p, lab = (pid, p, i) => `<span class="${i ? 'r' : ''}"><b style="color:var(--${i ? 'cb' : 'ca'}t)">${btPct(p)}</b>${flag(P(pid))}${esc(shortName(pid))}</span>`;
-  return { t: 7.5, odds: 1, html: `${kick}<div class="bt-big a-in" ${btD(.3)}>Ten mecz już się odbył.<br><span class="bt-hl">${fmtPts(R.n)} razy.</span></div>
-    <div class="bt-tug a-in" ${btD(.8)}><div class="lbls">${lab(m.p1, R.p, 0)}${lab(m.p2, 1 - R.p, 1)}</div></div>
-    <div class="bt-hist${R.bars.length > 10 ? ' thin' : ''}">${R.bars.map((x, j) => `<span class="${x === R.top ? 'top' : ''}"><em class="a-in" ${btD(1.6 + j * .08)}>${btPct(x.p)}</em><i class="a-grow" style="--d:${(1 + j * .08).toFixed(2)}s;height:${Math.max(2, (x.p / max) * 120).toFixed(0)}px;background:var(--${x.side ? 'cb' : 'ca'})"></i><b>${x.score}</b></span>`).join('')}</div>
-    <div class="bt-lead a-in" ${btD(2.2)}>Najczęstszy wynik: <b style="color:#fff">${R.top.score}</b>. ${esc(R.text)}</div><div class="bt-foot a-in" ${btD(2.6)}>Model patrzy na rozstawienie i na formę z tego turnieju.</div>` };
+  const m = b.m, sw = btSwing(m), top = (x, inner) => `<div class="fd" style="--x:${(Math.max(.26, Math.min(.74, x)) * 100).toFixed(1)}%"><i class="l a-fromL"></i><i class="r a-fromR"></i>${inner}</div>`;
+  if (!sw) return { t: 8, odds: 1, html: cxSlide('cx-si', `${top(.5, '<div class="an ttl">Rozgrywam<br>ten mecz…</div>')}<p class="wt">Kilka tysięcy razy. Chwilka.</p>`) };
+  const R = btLib.played(btX(), m, sw, (S.rounds[m.round].bestOf + 1) / 2), num = i => { const p = i ? 1 - R.p : R.p, both = i && p > .01 && p < .99 ? `${100 - Math.round(R.p * 100)}%` : btPct(p); return `<div class="pc ${i ? 'r' : 'l'} a-slam" style="--d:${.5 + i * .3}s;--s:${Math.round(43 + 94 * (Math.max(.34, Math.min(.66, p)) - .34) / .32 * .66)}"><b class="an">${both}</b><span>${esc(shortName(i ? m.p2 : m.p1))}</span></div>`; };
+  return { t: 9, odds: 1, html: cxSlide('cx-si', `${top(R.p, `<div class="an ttl ${R.fav ? 'r' : 'l'} a-in" ${btD(.2)}>${R.head.map(esc).join('<br>')}</div>${num(0)}${num(1)}`)}
+    <canvas class="cx-dots" data-n="${R.bars.map(x => Math.round(x.p * R.n)).join()}" data-need="${R.bars.length / 2}" role="img" aria-label="${R.bars.map(x => `${x.score}: ${btPct(x.p)}`).join(', ').replace(/&lt;/g, 'poniżej ').replace(/&gt;/g, 'ponad ')}"></canvas>
+    <div class="ax${R.bars.length > 10 ? ' thin' : ''}">${R.bars.map(x => `<span class="${x === R.top ? 'on' : ''}">${x.score}</span>`).join('')}</div><p class="a-in" ${btD(1.8)}>Jedna kropka to jeden rozegrany mecz. ${esc(R.text)}</p>`) };
 }
-/** What the match does to the league: everybody's own goal after the win of one and of the other. */
+/** What the match does to the league: everybody's own goal, on the left when p1 wins and on the right when p2 does. */
 function btStakes(b) {
-  const m = b.m, L = btSwing(m) ? btLib.stakes(btX(), m, oddsBox.odds) : [];
-  if (!L.length) return { t: 7, odds: 1, html: `<span class="bt-bggrad"></span><div class="bt-kick">Stawka</div><div class="bt-lead">Liczę, komu ile da ten mecz…</div>` };
-  const x = L[0], w = x.p[0] >= x.p[1] ? 0 : 1, g = i => esc(genitive(shortName(i ? m.p2 : m.p1)));
-  const what = { 'tytuł': 'na tytuł ligi', podium: 'na podium ligi' }[x.goal] || 'na ucieczkę z ostatniego miejsca';
-  return { t: 9, odds: 1, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Stawka</div><div class="bt-huge a-slam" ${btD(.4)}>${btPct(x.p[w])}<br><span class="bt-or">albo</span> <span class="bt-hl">${btPct(x.p[1 - w])}</span></div>
-    <div class="bt-lead a-in" ${btD(1.1)}>Tyle szans ${what} ${x.id === S.me.id ? 'masz <b class="pos">Ty</b>' : `ma <b style="color:#fff">${esc(btName(x.id))}</b>`}: po wygranej ${g(w)} i po wygranej ${g(1 - w)}.</div>
-    <div class="bt-sw">${L.map((r, j) => { const lo = Math.min(...r.p) * 100, hi = Math.max(...r.p) * 100; return `<div class="a-in" ${btD(1.6 + j * .3)}>${btAv(r.id, r.id === S.me.id ? 'me' : '')}<span class="nm">${btWho(r.id)}<small>${r.goal}</small></span><span class="tr"><u style="left:${lo}%;width:${hi - lo}%"></u><i style="left:${r.p[0] * 100}%;background:var(--ca)"></i><i style="left:${r.p[1] * 100}%;background:var(--cb)"></i></span><span class="vl"><b style="color:var(--cat)">${btPct(r.p[0])}</b><b style="color:var(--cbt)">${btPct(r.p[1])}</b></span></div>`; }).join('')}</div>
-    <div class="bt-foot a-in" ${btD(1.8 + L.length * .3)}><i class="dot" style="background:var(--ca)"></i>po wygranej ${g(0)} <i class="dot" style="background:var(--cb)"></i>po wygranej ${g(1)}</div>` };
+  const m = b.m, X = btX(), L = btSwing(m) ? btLib.stakes(X, m, oddsBox.odds) : [];
+  if (!L.length) return { t: 7, odds: 1, html: cxSlide('cx-st', `<div class="hh">${cxKick('Stawka')}<p>Liczę, komu ile da ten mecz…</p></div>`) };
+  const say = btLib.stakesSay(X, m, L), me = S.me.id, max = Math.min(1, Math.max(...L.flatMap(x => x.p)) * 1.06);
+  // heights in %; names too close to read are pushed apart
+  const col = i => { const a = L.map((s, k) => ({ k, y: 100 - (s.p[i] / max) * 100 })).sort((p, q) => p.y - q.y), gap = 9.5; for (let n = 0; n < 60; n++) for (let j = 1; j < a.length; j++) { const g = gap - (a[j].y - a[j - 1].y); if (g > 0) { a[j].y += g / 2; a[j - 1].y -= g / 2; } } const low = a[a.length - 1].y - 97, high = 3 - a[0].y, move = low > 0 ? -low : high > 0 ? high : 0; return a.reduce((o, v) => { o[v.k] = v.y + move; return o; }, []); };
+  const Y = [col(0), col(1)], cls = s => (s.id === me ? 'me' : s === say.x ? 'hot' : ''), big = say.big[1] == null ? `<span style="color:var(--${say.w ? 'cbl' : 'crl'})">${say.big[0]}</span>` : `<span style="color:var(--crl)">${say.big[0]}</span> <i>albo</i> <span style="color:var(--cbl)">${say.big[1]}</span>`;
+  return { t: 9, odds: 1, html: cxSlide('cx-st', `<div class="hh">${cxKick(esc(say.kick))}<b class="an a-slam" ${btD(.3)}>${big.replace(/<(1%)/g, '&lt;$1')}</b><p class="a-in" ${btD(.8)}>${esc(say.a)}${btWho(say.x.id)}${esc(say.b)}</p></div>
+    <div class="sl"><i class="l a-fromL"></i><i class="r a-fromR"></i><span class="an h l">Wygrywa<br>${esc(shortName(m.p1))}</span><span class="an h r">Wygrywa<br>${esc(shortName(m.p2))}</span>
+      <div class="gr"><div class="a-reveal" ${btD(1.2)}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[...L.keys()].sort((p, q) => (cls(L[p]) ? 1 : 0) - (cls(L[q]) ? 1 : 0)).map(k => `<path class="${cls(L[k])}" d="M0 ${Y[0][k].toFixed(1)}L100 ${Y[1][k].toFixed(1)}"/>`).join('')}</svg></div>
+        ${L.map((s, k) => `<span class="pt l a-in ${cls(s)}" style="top:${Y[0][k].toFixed(1)}%;--d:${.9 + k * .1}s"><b class="an">${btPct(s.p[0])}</b>${btAv(s.id)}</span><span class="pt r a-in ${cls(s)}" style="top:${Y[1][k].toFixed(1)}%;--d:${2 + k * .1}s"><b class="an">${btPct(s.p[1])}</b></span>`).join('')}</div></div>
+    <div class="lg a-in" ${btD(2.2)}>${L.map(s => `<span>${btAv(s.id)}${btWho(s.id)} ${s.goal}</span>`).join('')}</div>`) };
 }
 /** The table if one or the other wins: instead of the two slides above when the simulation could not run. */
 function btIfTables(b) {
   const m = b.m, I = btIfs(b);
-  const box = s => `<div class="bt-wi"><h5 class="${b.meSide === s ? 'pos' : b.meSide === btOther(s) ? 'neg' : ''}">Jeśli ${esc(shortName(m[s]))}</h5>${I[s].map(r => { const mv = r.from - r.to; return `<div class="r ${r.id === S.me.id ? 'me' : ''}"><span>${r.to}.</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·'}</span></div>`; }).join('')}</div>`;
-  return { t: 7, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Stawka</div><div class="bt-big a-in" ${btD(.3)}>ok. ${fmtPts(Math.round(I.win - I.lose))} pkt różnicy</div>
-    <div class="bt-lead a-in" ${btD(.5, 'font-size:13px')}>Zwycięzca dostaje u nas średnio ${fmtPts(I.win)} pkt, przegrany ${fmtPts(I.lose)}.</div>
-    <div class="bt-whatif"><div class="a-fromL" ${btD(1)}>${box('p1')}</div><div class="a-fromR" ${btD(1.3)}>${box('p2')}</div></div>` };
+  const list = (s, side) => `<div class="${side} ${side === 'l' ? 'a-fromL' : 'a-fromR'}" ${btD(.6)}><span class="an h">Wygrywa<br>${esc(shortName(m[s]))}</span>${I[s].map(r => { const mv = r.from - r.to; return `<div class="rw ${r.id === S.me.id ? 'me' : ''}"><b class="an">${r.to}</b>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span>${mv ? `<em>${mv > 0 ? '▲' + mv : '▼' + -mv}</em>` : ''}</div>`; }).join('')}</div>`;
+  return { t: 7, html: cxSlide('cx-st cx-if', `<div class="hh">${cxKick('Stawka')}<b class="an a-slam" ${btD(.3)}>ok. ${fmtPts(Math.round(I.win - I.lose))} pkt</b><p class="a-in" ${btD(.5)}>Tyle dzieli obozy po meczu: zwycięzca dostaje u nas średnio ${fmtPts(I.win)} pkt, przegrany ${fmtPts(I.lose)}.</p></div>
+    <div class="tb">${list('p1', 'l')}${list('p2', 'r')}</div>`) };
 }
 function btTableHtml(rows, mark) {
   return rows.map((r, j) => { const mv = r.from - r.to; return `<div class="bt-tr ${r.id === S.me.id ? 'me' : ''}" data-id="${r.id}" style="top:${j * 44}px"><span class="pl">${r.to}</span>${btAv(r.id)}<span class="ellipsis">${esc(btName(r.id))}</span><span class="pt">${fmtPts(r.after)}</span><span class="mv ${mv > 0 ? 'pos' : mv < 0 ? 'neg' : 'muted'}">${mark ? (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '·') : ''}</span></div>`; }).join('');
 }
 function btPreview(b) {
-  const m = b.m, tw = btTwist(b), sim = oddsLoad(), when = `${new Date(b.at).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' })}${m.planned ? `, ${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : ''}`;
-  const out = [btPoster(b, when), btOnPaper(b), btRoad(b), btCorner(b, 'p1'), btCorner(b, 'p2')];
-  if (tw?.kind === 'pol') out.push({ t: 5.5, html: `<span class="bt-bggrad"></span><div class="bt-kick a-in" ${btD(.1)}>Zaraz, zaraz</div><div class="bt-mid a-in" ${btD(.8)}>${tw.top}</div>
-    <div class="bt-big a-slam" ${btD(1.6)}>${tw.big}</div><div class="bt-emoji a-slam" ${btD(2.4)}>${tw.emoji}</div><div class="bt-lead a-in" ${btD(3)}>${tw.lead}</div>` });
+  const m = b.m, tw = btTwist(b), sim = oddsLoad();
+  const out = [btPoster(b, `${dayLabel(b.at)}${m.planned ? ` ${m.plannedExact ? '' : 'ok. '}${fmtHM(m.planned)}` : ''}`), btOnPaper(b), btRoad(b), btCorner(b, 'p1'), btCorner(b, 'p2')];
+  if (tw?.kind === 'pol') out.push({ t: 5.5, html: cxSlide(`cx-cn cx-pl ${tw.side === 'p1' ? 't' : 'd'}`, `<div class="ph a-in">${btPhoto(m[tw.side])}</div>
+    <div class="tx">${cxKick(tw.top, .5)}<b class="an bg a-slam" ${btD(1.1)}>${tw.big}</b><p class="a-in" ${btD(2.2)}>${tw.lead}</p></div>`) });
   out.push(btEvidence(b), btScores(b), ...(sim.failed ? [btIfTables(b)] : [btPlayed(b), btStakes(b)]));
-  const mine = b.meSide && b.meSide !== 'both' ? `Twój okop: <b class="pos">${esc(shortName(m[b.meSide]))}</b>. ` : '';
-  out.push({ t: 9, html: `<span class="bt-bggrad"></span>${btEmbers(18)}<div class="bt-kick a-in" ${btD(.1)}>Do pierwszej lotki</div>
-    <div class="bt-cdbig a-slam" ${btD(.4)}>${btCdBox(b)}</div>
-    <div class="bt-lead a-in" ${btD(1)}>${mine}Rozgrzewka pod meczem:</div>
-    <div class="bt-ui bt-rx a-in" ${btD(1.4)}>${reactBar('m' + m.id)}</div>
-    <button class="bt-ui bt-chat a-in" ${btD(1.8)} data-act="goto-match" data-id="${m.id}">💬 Do czatu meczu ›</button>` });
+  // the reader's own side has more of the last screen; one more fact that did not fit in the file closes the story
+  const side = b.meSide === 'p1' ? 62 : b.meSide === 'p2' ? 38 : 50, more = btLib.evidence(btX(), m, 9).slice(3)[0];
+  const mine = b.meSide === 'both' ? 'Masz po jednym w każdym narożniku.' : b.meSide ? `${btLib.turn(m, ['Twój okop', 'Twoja strona', 'Trzymasz kciuki, bo gra'])}${m.id % 3 === 2 ? '' : ':'} <b>${esc(shortName(m[b.meSide]))}</b>` : `${b.n} z ${S.standings.length} składów w grze, Twój ma wolne.`;
+  out.push({ t: 9, html: cxSlide('cx-cd', `<div class="hf t a-fromL" style="--c:${side}%"></div><div class="hf d a-fromR" style="--c:${side}%"></div>
+    <div class="md"><div class="kk a-in" ${btD(.1)}>${mine}</div><div class="bt-cdbig a-slam" ${btD(.4)}>${btCdBox(b)}</div>${more ? `<div class="mr a-in" ${btD(1)}><b class="an">${esc(more.big)}</b><p>${more.who.length ? `${more.who.map(btWho).join(' i ')}. ` : ''}${esc(more.text)}</p></div>` : ''}</div>
+    <div class="ft"><div class="bt-ui bt-rx a-in" ${btD(1.4)}>${reactBar('m' + m.id)}</div><button class="bt-ui bt-chat a-in" ${btD(1.8)} data-act="goto-match" data-id="${m.id}">Do czatu meczu</button></div>`) });
   return out.filter(Boolean);
 }
 /** The headline of the special edition. */
@@ -3112,20 +3122,66 @@ let bst = { key: null };      // the story on screen: slide key, when its time s
 function battleSheet(sh) {
   const m = S.matches.find(x => x.id === sh.id), b = battleOf(m);
   if (!b) return '';
-  if (!(m.done && m.pts) && !btPrepare(b)) return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}" id="bt-box" data-key="${m.id}|wait|0" data-t="9" data-n="1"><div class="bt-sl"><span class="bt-bggrad"></span>${btEmbers(18)}<div class="bt-kick" style="text-align:center">${b.name}</div></div><button class="story-x" data-act="close" aria-label="Zamknij">×</button></div></div>`;
+  if (!(m.done && m.pts) && !btPrepare(b)) return `<div class="story bt-story"><div class="story-box bt-box bt-cut bt${b.tier}" id="bt-box" data-key="${m.id}|wait|0" data-t="9" data-n="1"><div class="bt-sl">${cxSlide('cx-cd', `<div class="hf t" style="--c:50%"></div><div class="hf d" style="--c:50%"></div><div class="md"><b class="an" style="font-size:calc(var(--u) * 40)">${b.name}</b></div>`)}</div><button class="story-x" data-act="close" aria-label="Zamknij">×</button></div></div>`;
   const list = btSlides(b), i = Math.min(sh.slide || 0, list.length - 1), sl = list[i];
   if (m.done && m.pts && !btSeen[m.id]) { btSeen[m.id] = 1; localStorage.setItem(LS.btSeen, JSON.stringify(btSeen)); }
   const key = `${m.id}|${m.done ? 'after' : 'before'}|${i}`, fresh = bst.key !== key;
-  const hd = m.done ? `<span class="pos">●</span><span>Po bitwie · ${esc(shortName(m.p1))} ${m.s1}:${m.s2} ${esc(shortName(m.p2))}</span>` : `${btMeter(b.n)}<span>Zapowiedź · ${esc(shortName(m.p1))} – ${esc(shortName(m.p2))}</span>`;
-  return `<div class="story bt-story"><div class="story-box bt-box bt${b.tier}${sl.shake && fresh ? ' a-shake' : ''}" id="bt-box" data-key="${key}" data-t="${sl.t}" data-n="${list.length}"${sl.odds ? ' data-odds="1"' : ''}>
+  const after = m.done && m.pts, hd = after ? `<div class="bt-hd"><span class="pos">●</span><span>Po bitwie · ${esc(shortName(m.p1))} ${m.s1}:${m.s2} ${esc(shortName(m.p2))}</span></div>` : '';
+  return `<div class="story bt-story"><div class="story-box bt-box${after ? '' : ' bt-cut'} bt${b.tier}${sl.shake && fresh ? ' a-shake' : ''}" id="bt-box" data-key="${key}" data-t="${sl.t}" data-n="${list.length}"${sl.odds ? ' data-odds="1"' : ''}>
     <div class="bt-sl ${sl.cls || ''}${fresh ? ' fresh' : ''}">${sl.html}</div>
     <button class="story-tap prev" data-act="battle-nav" data-id="-1" aria-label="Poprzedni slajd"></button><button class="story-tap next" data-act="battle-nav" data-id="1" aria-label="Następny slajd"></button>
     <div class="story-bars bt-bars">${list.map((_, k) => `<i class="${k < i ? 'on' : ''}">${k === i ? '<b></b>' : ''}</i>`).join('')}</div>
-    <div class="bt-hd">${hd}</div><button class="story-x" data-act="close" aria-label="Zamknij">×</button></div></div>`;
+    ${hd}<button class="story-x" data-act="close" aria-label="Zamknij">×</button></div></div>`;
+}
+/** Headlines made for their width: a name too long for its place gets smaller letters. */
+function btFit() {
+  for (const el of document.querySelectorAll('[data-fit]')) {
+    el.style.fontSize = '';
+    const box = getComputedStyle(el.parentElement), w = el.scrollWidth, max = el.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+    if (w > max && max) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * max / w).toFixed(2)}px`;
+  }
+}
+document.fonts?.addEventListener?.('loadingdone', btFit);
+addEventListener('resize', () => { btFit(); const box = $('#bt-box'); if (box) btDots(box); });
+/** The dots of the simulation: one for every match played, falling into the column of its score. */
+function btDots(box) {
+  const cv = box.querySelector('.cx-dots');
+  if (!cv) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(3, devicePixelRatio || 1), n = cv.dataset.n.split(',').map(Number), need = Number(cv.dataset.need), all = n.reduce((a, b) => a + b, 0), max = Math.max(...n);
+  if (!W || !H || !all) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext('2d'), gap = n.length > 10 ? 3 : 5, cw = W / n.length, fs = n.length > 10 ? 12 : 16, room = H - fs * 1.7, per = Math.max(3, Math.ceil(Math.sqrt(max * (cw - gap) / room))), px = (cw - gap) / per, rad = px * .42;
+  const ink = getComputedStyle(cv), col = ['--dr', '--db'].map(k => ink.getPropertyValue(k).trim()), hot = ['--crl', '--cbl'].map(k => ink.getPropertyValue(k).trim()), fresh = box.querySelector('.bt-sl.fresh') && !calmMotion();
+  c.scale(dpr, dpr); c.textAlign = 'center';
+  const draw = t => {   // t = seconds since the start; every dot lands in its turn, the columns grow together
+    c.clearRect(0, 0, W, H);
+    n.forEach((k, i) => {
+      const side = i < need ? 0 : 1, x0 = i * cw + gap / 2;
+      c.fillStyle = k === max ? hot[side] : col[side];
+      c.beginPath();
+      for (let j = 0; j < k; j++) {
+        const f = Math.min(1, (t - .5 - (j / max) * 1.9) / .35);
+        if (f <= 0) break;
+        const y = H - (Math.floor(j / per) + .5) * px, x = x0 + (j % per + .5) * px, yy = y * f * f - rad * (1 - f * f);
+        c.moveTo(x + rad, yy); c.arc(x, yy, rad, 0, 6.3);
+      }
+      c.fill();
+      if (t > .9 + (k / max) * 1.9) {
+        c.font = `700 ${k === max ? fs * 1.3 : fs}px 'Barlow Condensed', 'Arial Narrow', sans-serif`; c.fillStyle = k === max ? '#fff' : 'rgba(255,255,255,.75)';
+        const p = k / all; c.fillText(p > 0 && p < .01 ? '<1%' : `${Math.round(p * 100)}%`, i * cw + cw / 2, H - Math.ceil(k / per) * px - 5);
+      }
+    });
+  };
+  if (!fresh) return draw(9);
+  const t0 = performance.now(), step = now => { if (!cv.isConnected) return; const t = (now - t0) / 1e3; draw(t); if (t < 3.6) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 /** After every render: the story's clock (the bar of the slide, the move to the next one) and the table's animation. */
 function btPaint() {
   const box = $('#bt-box');
+  btFit();
+  btTick();   // the counters have their numbers from the first frame, so nothing under them jumps
+  if (box) btDots(box);
   if (!box) { clearTimeout(bst.timer); bst = { key: null }; return; }
   const key = box.dataset.key, dur = Number(box.dataset.t) * 1000;
   if (key !== bst.key) { clearTimeout(bst.timer); bst = { key, t0: Date.now(), gone: 0, dur, paused: false, timer: null, held: false }; }
@@ -3144,7 +3200,6 @@ function btPaint() {
     };
     if (box.querySelector('.bt-sl.fresh') && !calmMotion()) setTimeout(run, 1300); else run();
   }
-  btTick();
 }
 function btSchedule() {
   clearTimeout(bst.timer);
