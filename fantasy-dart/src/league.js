@@ -30,7 +30,7 @@ export const AVATARS = [
   ':180:', ':26:', ':polish-eagle:',
 ];
 // Unicode reactions, then custom ones (":name:" keys that the page draws itself: 7TV emotes and our own).
-export const REACTIONS = ['👍', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭', '🐐', '🇵🇱',
+export const REACTIONS = ['👍', '➕', '❤️', '🔥', '😂', '💀', '🤡', '🫡', '👏', '😭', '🐐', '🇵🇱',
   '🎯', '🍺', '🍻', '💯', '🎣', '🐟', '🐳', '🏆', '😱', '🤯', '😬', '🙈', '👀', '🥶', '🙏', '🍀', '😴', '🫠',
   ':180:', ':170:', ':26:', ':polish-eagle:', ':ratajhype:', ':ratajletsgo:', ':ratajsigma:',
   ':dirklol:', ':dirkrage:', ':asp:', ':lukegoat:', ':gianyou:', ':giansigma:', ':bullyhuh:', ':bullyyes:',
