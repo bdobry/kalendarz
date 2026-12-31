@@ -63,6 +63,9 @@
   .own { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--surface2); font-size: 11px; border: 1.5px solid var(--line); margin-left: -5px; }
   .own.c { border-color: var(--gold); } .own.v { border-color: var(--silver); }
   .own.more { font-size: 9px; font-weight: 700; color: var(--muted); }
+  /* had the player before, not any more: a grey face in a dashed ring, apart from the current ones */
+  .own.past { border-style: dashed; border-color: #565b66; background: none; color: var(--muted); } .own.past > b { filter: grayscale(1); opacity: .65; font-weight: inherit; }
+  .owners + .owners.past { padding-left: 10px; }
   .move { display: block; font-size: 10px; font-weight: 700; line-height: 1.1; }
   .rank { width: 22px; text-align: center; color: var(--muted); font-weight: 600; flex: none; }
   .me { background: #101a16; }
@@ -315,6 +318,7 @@
   .pl-who { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 14px 12px 60px; background: var(--surface2); }
   .pl-who span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; }
   .pl-who .own { margin: 0; width: 19px; height: 19px; }
+  .pl-who.past > span { background: none; border-style: dashed; color: var(--muted); }
   .pl-mine { color: var(--accent); }
   /* reactions on one line, the replies on their own line under them, like on Slack */
   .msum { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
@@ -2144,6 +2148,26 @@ const currentOwners = pid => S.standings.map(s => {
   const sq = s.id === S.me.id ? S.me.squad : s.squad;
   return sq && sq.picks.includes(pid) ? { id: s.id, role: sq.captain === pid ? 'c' : sq.vice === pid ? 'v' : null } : null;
 }).filter(Boolean);
+/** Who had a player in one round: the squads that counted in his match of that round. */
+const roundOwners = (pid, r) => { const m = S.matches.find(x => x.round == r && (x.p1 === pid || x.p2 === pid)); return m?.owners?.[sideOf(m, pid)] || []; };
+/** Who had a player before and does not any more, with the rounds he played for them: [{ id, rounds }]. */
+function pastOwners(pid) {
+  const now = new Set(currentOwners(pid).map(o => o.id)), had = new Map();
+  for (const m of S.matches) {
+    if (!m.owners || (m.p1 !== pid && m.p2 !== pid) || Date.parse(m.start) > Date.parse(S.now)) continue;   // not started: not a squad that counted
+    for (const o of m.owners[sideOf(m, pid)]) if (!now.has(o.id)) had.set(o.id, [...(had.get(o.id) || []), m.round]);
+  }
+  // let go without a single match played for the manager
+  for (const s of S.standings) if (!now.has(s.id) && !had.has(s.id) && (s.moves || []).some(m => m.out === pid)) had.set(s.id, []);
+  return S.standings.filter(s => had.has(s.id)).map(s => ({ id: s.id, rounds: had.get(s.id).sort((a, b) => a - b) }));
+}
+/** [1, 2, 3, 5] -> "1., 2., 3. runda, ćwierćfinały" */
+const roundsText = rs => rs.map((r, i) => { const n = S.rounds[r].name.toLowerCase(); return n.endsWith(' runda') && S.rounds[rs[i + 1]]?.name.endsWith(' runda') ? n.replace(' runda', '') : n; }).join(', ');
+const pastChips = (list, max = 3) => {
+  if (!list.length) return '';
+  const n = list.length > max + 1 ? max : list.length;
+  return `<span class="owners past">${list.slice(0, n).map(o => `<span class="own past" title="${esc(userById(o.id)?.name || '?')} — wcześniej"><b>${av(userById(o.id)?.avatar)}</b></span>`).join('')}${list.length > n ? `<span class="own more past">+${list.length - n}</span>` : ''}</span>`;
+};
 // Darts country codes -> flag images (flagcdn.com); the home nations have their own flags.
 const FLAGS = { ARG: 'ar', AUS: 'au', AUT: 'at', BEL: 'be', CAN: 'ca', CHN: 'cn', CZE: 'cz', ENG: 'gb-eng', ESP: 'es', GER: 'de', HKG: 'hk', HUN: 'hu', IND: 'in', IRL: 'ie', JPN: 'jp', KEN: 'ke', LTU: 'lt', LVA: 'lv', MAC: 'mo', NED: 'nl', NIR: 'gb-nir', NOR: 'no', NZL: 'nz', PHI: 'ph', PHL: 'ph', POL: 'pl', POR: 'pt', RSA: 'za', SCO: 'gb-sct', SWE: 'se', TUR: 'tr', USA: 'us', WAL: 'gb-wls' };
 const flag = p => (FLAGS[p.country]
@@ -2282,7 +2306,7 @@ function trBadges(uid) {
   const got = earnedBadges(uid).slice(0, 3);
   return got.length ? `<span class="tr-b">${got.map(b => `<span title="${esc(b.def.name)}${b.n > 1 ? ` ×${b.n}` : ''}">${badgeSvg(b.def, { size: 17 })}</span>`).join('')}</span>` : '';
 }
-/** The darters with the most points (the whole tournament or one round), a strip above the managers' ranking. */
+/** The darters with the most points (the whole tournament or one round) and who has them, or had them in that round. */
 function dartersTop(r) {
   const pts = {};
   for (const m of S.matches) {
@@ -2295,10 +2319,10 @@ function dartersTop(r) {
   let place = 0;
   const tiles = top.map(([pid, v], i) => {
     if (!i || v !== top[i - 1][1]) place = i + 1;
-    const p = P(pid), own = currentOwners(pid);
+    const p = P(pid), own = r ? roundOwners(pid, r) : currentOwners(pid), past = r || own.length ? [] : pastOwners(pid);
     return `<button class="dt" data-act="player" data-id="${esc(pid)}"><span class="dt-pl">${place}</span>${face(p)}
       <span class="dt-n ellipsis">${esc(shortName(pid))}</span><span class="dt-p">${fmtPts(v)}</span>
-      <span class="dt-o">${own.length ? ownerChips(own, 2) : '<span class="tiny">nikt</span>'}</span></button>`;
+      <span class="dt-o">${own.length ? ownerChips(own, 2) : pastChips(past, 2) || '<span class="tiny">nikt</span>'}</span></button>`;
   }).join('');
   return `<section><div class="row sec-head" style="margin:0 2px 6px"><span class="tiny grow">Najlepsi zawodnicy${r ? ` · ${S.rounds[r].name}` : ''}</span><button class="tiny" data-act="all-players" style="color:var(--muted)">wszyscy ›</button></div><div class="dts">${tiles}</div></section>`;
 }
@@ -4478,16 +4502,16 @@ function allPlayersSheet(sh) {
     .map(([id, label]) => `<button class="chip" data-act="all-filter" data-id="${id}" aria-pressed="${f === id}">${label}</button>`).join('');
   const sections = S.cats.map(c => {
     const list = S.players.filter(p => p.cat === c.id && p.name.toLowerCase().includes(q))
-      .map(p => ({ p, own: currentOwners(p.id) }))
+      .map(p => ({ p, own: currentOwners(p.id), past: pastOwners(p.id) }))
       .filter(({ p, own }) => f === 'all' || (f === 'picked' ? own.length : f === 'free' ? !own.length : mine.has(p.id)))
-      .sort((a, b) => b.own.length - a.own.length || (b.p.pts || 0) - (a.p.pts || 0) || (a.p.seed || 99) - (b.p.seed || 99) || a.p.name.localeCompare(b.p.name, 'pl'));
+      .sort((a, b) => b.own.length - a.own.length || b.past.length - a.past.length || (b.p.pts || 0) - (a.p.pts || 0) || (a.p.seed || 99) - (b.p.seed || 99) || a.p.name.localeCompare(b.p.name, 'pl'));
     if (!list.length) return '';
     const total = S.players.filter(p => p.cat === c.id);
-    const rows = list.map(({ p, own }) => {
+    const rows = list.map(({ p, own, past }) => {
       const head = `<div class="item row" style="gap:8px">${face(p)}
         <div class="grow"><div class="row" style="gap:6px"><span class="ellipsis ${mine.has(p.id) ? 'pl-mine' : ''}" style="font-weight:600;${p.out ? 'text-decoration:line-through;opacity:.6' : ''}">${flag(p)}${esc(p.name)}</span>${seedTag(p)}</div>
         <div class="small muted ellipsis">${own.length ? `${own.length} ${own.length === 1 ? 'gracz' : [2, 3, 4].includes(own.length % 10) && ![12, 13, 14].includes(own.length % 100) ? 'gracze' : 'graczy'}` : 'nikt'}${p.pts ? ` · <span class="${cls(p.pts)}">${signed(p.pts)} pkt</span>` : ''}${p.out ? ' · <span class="neg">odpadł</span>' : ''}</div></div>
-        ${ownerChips(own, 4)}</div>`;
+        ${ownerChips(own, 4)}${pastChips(past)}</div>`;
       return `<button class="pl" style="display:block;width:100%;text-align:left" data-act="player" data-id="${p.id}">${head}</button>`;
     }).join('');
     const taken = total.filter(p => currentOwners(p.id).length).length;
@@ -4496,7 +4520,7 @@ function allPlayersSheet(sh) {
   return `<div class="stack"><input type="search" placeholder="Szukaj zawodnika" data-input="pick-q" value="${esc(sh.q || '')}">
     <div class="chips">${chips}</div>
     <div class="stack" id="pick-list">${sections || '<p class="pad muted center">Brak zawodników.</p>'}</div>
-    <p class="small muted">Dotknij zawodnika, żeby zobaczyć jego mecze i kto go ma. Złota obwódka — kapitan, srebrna — wice.${hidden ? ` Składy ${hidden} ${hidden === 1 ? 'gracza' : 'graczy'} będą widoczne od startu najbliższej sesji.` : ''}</p></div>`;
+    <p class="small muted">Dotknij zawodnika, żeby zobaczyć jego mecze i kto go ma. Złota obwódka — kapitan, srebrna — wice, szara przerywana — miał go wcześniej.${hidden ? ` Składy ${hidden} ${hidden === 1 ? 'gracza' : 'graczy'} będą widoczne od startu najbliższej sesji.` : ''}</p></div>`;
 }
 
 function champCard(pid, opts = {}) {
@@ -7272,6 +7296,7 @@ function playerSheet() {
   const earlier = done.slice(0, -1).reverse().map(m => { const side = sideOf(m, p.id), opp = m[side === 'p1' ? 'p2' : 'p1']; return `<button class="item row" data-act="goto-match" data-id="${m.id}"><span class="grow ellipsis">${S.rounds[m.round].name} · <b>${side === 'p1' ? m.s1 : m.s2}:${side === 'p1' ? m.s2 : m.s1}</b> <span class="muted">${esc(shortName(opp))}</span></span><span class="num ${cls(m.pts[side].total)}">${signed(m.pts[side].total)}</span></button>`; }).join('');
   const owners = currentOwners(p.id);
   const who = owners.map(o => { const x = userById(o.id); return `<span><i class="own ${o.role || ''}">${av(x?.avatar)}</i>${o.id === S.me.id ? 'Ty' : esc(x?.name || '?')}${o.role ? ` <i class="role ${o.role} mini" aria-pressed="true">${o.role.toUpperCase()}</i>` : ''}</span>`; }).join('');
+  const past = pastOwners(p.id).map(o => { const x = userById(o.id); return `<span><i class="own past"><b>${av(x?.avatar)}</b></i>${o.id === S.me.id ? 'Ty' : esc(x?.name || '?')}${o.rounds.length ? ` · ${roundsText(o.rounds)}` : ''}</span>`; }).join('');
   const nextOpp = next && next[sideOf(next, p.id) === 'p1' ? 'p2' : 'p1'];
   const foot = p.out ? `<div class="banner small"><span class="neg">Odpadł</span>${L ? ` — ${S.rounds[L.round].name.toLowerCase()}` : ''}.</div>`
     : next ? `<button class="card all-link" data-act="goto-match" data-id="${next.id}"><span class="grow"><span style="display:block">Następny mecz: <b>${nextOpp ? 'vs ' + esc(shortName(nextOpp)) : (c => (c ? 'vs ' + candNames(c) : 'czeka na rywala'))(candidates(next, sideOf(next, p.id) === 'p1' ? 'p2' : 'p1'))}</b></span><span class="small" style="color:var(--gold)">${S.rounds[next.round].name}${next.planned ? ' · ' + plannedLabel(next, true) : ''}</span></span><span class="small muted">do meczu ›</span></button>` : '';
@@ -7281,6 +7306,7 @@ function playerSheet() {
     ${statCard}
     ${earlier ? `<section><div class="tiny sec-head">Wcześniejsze mecze</div><div class="card list">${earlier}</div></section>` : ''}
     <div><div class="row sec-head"><span class="tiny grow">Kto go ma</span><span class="small muted">${owners.length} z ${S.standings.length}${p.pts ? ` · w turnieju <span class="${cls(p.pts)}">${signed(p.pts)} pkt</span>` : ''}</span></div>${who ? `<div class="pl-who" style="padding:0;background:none">${who}</div>` : '<span class="small muted">Nikt.</span>'}</div>
+    ${past ? `<div><div class="tiny sec-head">Miał go wcześniej</div><div class="pl-who past" style="padding:0;background:none">${past}</div></div>` : ''}
     ${foot}</div></div>`;
 }
 
