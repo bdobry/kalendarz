@@ -2581,23 +2581,48 @@ function pickPlus(sh) {
     ${span ? `<p class="small muted">Prognoza: punkty bez opaski ${span}${windowRounds()[0] < 5 ? ', czyli do następnego okna' : ''}. Średnia, 180 i checkout z meczów na tych mistrzostwach.</p>` : ''}</div>`);
 }
 const pct = p => (p < .005 ? '&lt;1%' : p > .995 ? '&gt;99%' : Math.round(p * 100) + '%');
-/** The chance of every final place, a row for each manager: rows = [{ u, place }]. Spans only, as it also sits inside a button. */
+/** Can nothing that is still to be played put b level with a or above? Only once the squads are final; careful: a "no" may still be a yes. */
+function surelyAhead(a, b) {
+  if (!a.squad || !b.squad || Date.parse(S.now) < Date.parse(S.roundStart[5])) return false;
+  const mult = (s, id) => (!s.squad.picks.includes(id) ? 0 : s.squad.captain === id ? 2 : s.squad.vice === id ? 1.5 : 1);
+  let gain = b.champ && b.champ !== a.champ && !P(b.champ).out ? S.champPoints.winner - (b.champBonus || 0) : 0;
+  for (const p of S.players) {
+    if (p.out) continue;
+    const d = mult(b, p.id) - mult(a, p.id);
+    if (d > 0) return false;      // no limit to what a player can still score
+    gain -= d * 8;                // the worst that can happen to one: a final lost 0:7 with under 33% on checkouts
+  }
+  return a.total - b.total > gain;
+}
+/** The final place of a manager among `us` when it is already certain (from 0), else -1. */
+function surePlace(s, us) {
+  let above = 0;
+  for (const o of us) { if (o.id === s.id) continue; if (surelyAhead(o, s)) above++; else if (!surelyAhead(s, o)) return -1; }
+  return above;
+}
+/** The chance of every final place, a row for each manager: rows = [{ u, place, sure }], sure = the place is certain, not only in every try. Spans only, as it also sits inside a button. */
 function oddsHeat(rows, unit = '%') {
-  const cell = (p, s, i) => `<span class="c" title="${esc(s.name)}: ${i + 1}. miejsce ${Math.round(p * 100)}%" style="background:rgba(52,211,153,${(p * .85).toFixed(2)});color:${p >= .8 ? 'var(--accent-ink)' : p >= .005 ? 'var(--text)' : '#59606b'}">${p >= .005 ? Math.round(p * 100) + unit : '·'}</span>`;
+  const cell = (p, s, i, sure) => {
+    const v = p < .005 ? '·' : (p < .995 || sure ? Math.round(p * 100) : '&gt;99') + unit;
+    return `<span class="c" title="${esc(s.name)}: ${i + 1}. miejsce ${p < .005 ? '0%' : v.replace('%', '') + '%'}" style="background:rgba(52,211,153,${(p * .85).toFixed(2)});color:${p >= .8 ? 'var(--accent-ink)' : p >= .005 ? 'var(--text)' : '#59606b'}">${v}</span>`;
+  };
   return `<span class="od-heat" style="--n:${rows[0].place.length}"><span></span>${rows[0].place.map((_, i) => `<span class="muted">${i + 1}.</span>`).join('')}
-    ${rows.map(({ u, place }) => `<span class="avatar" title="${esc(u.name)}">${av(u.avatar)}</span>${place.map((p, i) => cell(p, u, i)).join('')}`).join('')}</span>`;
+    ${rows.map(({ u, place, sure }) => `<span class="avatar" title="${esc(u.name)}">${av(u.avatar)}</span>${place.map((p, i) => cell(p, u, i, sure)).join('')}`).join('')}</span>`;
 }
 // The chances in the chat: they change with every match, so the link itself carries the numbers that were sent:
-// …/#czat/szanse-<matches played>-<user id>.<cells>-…, a cell being "_" for 0% or two base-36 digits of the whole percent.
+// …/#czat/szanse-<matches played>-<user id>.<cells>-…, a cell being "_" for 0% or two base-36 digits of the whole percent
+// (100 = ">99%"; 101 = a place that was already certain).
 function oddsKey(O) {
-  const cell = p => { const v = Math.round(p * 100); return v ? v.toString(36).padStart(2, '0') : '_'; };
-  return [S.matches.filter(m => m.done).length, ...S.standings.filter(s => O.users[s.id]).map(s => `${s.id}.${O.users[s.id].place.map(cell).join('')}`)].join('-');
+  const us = S.standings.filter(s => O.users[s.id]);
+  const cell = (p, sure) => { const v = Math.round(p * 100) + (sure && p >= .995 ? 1 : 0); return v ? v.toString(36).padStart(2, '0') : '_'; };
+  return [S.matches.filter(m => m.done).length, ...us.map(s => { const sure = surePlace(s, us) >= 0; return `${s.id}.${O.users[s.id].place.map(p => cell(p, sure)).join('')}`; })].join('-');
 }
 /** { played, rows } of a key, without those who left the league; null when it is not a whole table. */
 function oddsOfKey(key) {
   const [played, ...list] = key.split('-'), rows = list.map(x => {
     const [id, cells] = x.split('.');
-    return { u: userById(Number(id)), place: (cells.match(/_|[0-9a-z]{2}|./g) || []).map(c => (c === '_' ? 0 : c.length === 2 ? parseInt(c, 36) / 100 : NaN)) };
+    const vals = (cells.match(/_|[0-9a-z]{2}|./g) || []).map(c => (c === '_' ? 0 : c.length === 2 ? parseInt(c, 36) : NaN));
+    return { u: userById(Number(id)), sure: vals.includes(101), place: vals.map(v => (v === 101 ? 1 : v / 100)) };
   });
   if (rows.some(x => x.place.length !== rows.length || x.place.some(p => !(p <= 1)))) return null;
   const here = rows.filter(x => x.u);
@@ -2614,10 +2639,11 @@ function viewOdds() {
     <div class="stack"><div class="tools"><b class="grow" style="font-size:17px">Kto wygra ligę</b>${rankSeg()}</div>`;
   if (!O) return `${head}<div class="card pad muted">${box.failed ? 'Nie udało się policzyć szans.' : 'Rozgrywam resztę turnieju…'}</div></div>`;
   const us = S.standings.filter(s => O.users[s.id]), title = s => O.users[s.id].place[0];
+  const won = s => { const k = surePlace(s, us); return k < 0 ? pct(title(s)) : k ? '0%' : '100%'; };
   const rows = [...us].sort((a, b) => title(b) - title(a) || a.rank - b.rank).map(s => `<button class="od-row ${s.id === S.me.id ? 'mine' : ''}" data-act="user" data-id="${s.id}"><span class="avatar">${av(s.avatar)}</span>
-      <span style="min-width:0"><span class="ellipsis" style="display:block">${s.id === S.me.id ? 'Ty' : esc(s.name)}</span><span class="od-bar"><i style="width:${(title(s) * 100).toFixed(1)}%"></i></span></span><b>${pct(title(s))}</b></button>`).join('');
+      <span style="min-width:0"><span class="ellipsis" style="display:block">${s.id === S.me.id ? 'Ty' : esc(s.name)}</span><span class="od-bar"><i style="width:${(title(s) * 100).toFixed(1)}%"></i></span></span><b>${won(s)}</b></button>`).join('');
   const share = box.busy ? '' : `<button class="btn sm" data-act="odds-chat" aria-label="Udostępnij na czacie ligi"><span class="tp-shr">${SHARE_SVG}Udostępnij</span></button>`;
-  const heat = `<div class="card pad"><div class="row" style="margin-bottom:8px;min-height:32px"><span class="tiny grow">Miejsce na koniec</span>${share}</div>${oddsHeat(us.map(s => ({ u: s, place: O.users[s.id].place })))}</div>`;
+  const heat = `<div class="card pad"><div class="row" style="margin-bottom:8px;min-height:32px"><span class="tiny grow">Miejsce na koniec</span>${share}</div>${oddsHeat(us.map(s => ({ u: s, place: O.users[s.id].place, sure: surePlace(s, us) >= 0 })))}</div>`;
   // the matches after which somebody's chance of winning the league differs the most; a side that hardly ever wins says little
   const sw = O.swings.filter(x => Math.min(...x.win) >= O.n * .05).map(x => {
     const u = us.reduce((b, s) => { const [p, q] = x.title[s.id], d = Math.abs(p - q); return !b || d > b.d ? { s, d, p, q } : b; }, null);
