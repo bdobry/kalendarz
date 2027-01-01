@@ -100,6 +100,7 @@ describe('messages', () => {
     expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/punkty-2026-12-17 i kto tu rządzi')).toBe('🏆 Punkty dnia, 17 grudnia · i kto tu rządzi');
     expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/tasma-213 ale mecz')).toBe('📈 Przebieg meczu · ale mecz');
     expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/polmetek-5-cover kto da więcej')).toBe('🌗 Slajd z półmetka · kto da więcej');
+    expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/szanse-118-3.2s_-5._2s no to pięknie')).toBe('🎲 Miejsce na koniec: szanse · no to pięknie');
     expect(chatBody('https://nierobie.pl/fantasy-dart/#czat/wyroznienia-2026-12-16')).toBe('🏅 Wyróżnienia dnia, 16 grudnia');
     expect(chatBody('zwykła wiadomość')).toBe('zwykła wiadomość');
   });

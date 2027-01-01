@@ -634,8 +634,11 @@
   .od-row > b { text-align: right; font-variant-numeric: tabular-nums; }
   .od-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 5px; }
   .od-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-  .od-heat { display: grid; gap: 2px; align-items: center; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .od-heat { display: grid; grid-template-columns: 34px repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: center; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
   .od-heat .avatar { width: 28px; height: 28px; font-size: 15px; }
+  .kc.kc-odds { flex-direction: column; align-items: stretch; gap: 8px; width: min(340px, 100%); padding: 12px; }
+  .kc-odds .od-heat { grid-template-columns: 26px repeat(var(--n), minmax(0, 1fr)); font-size: 12px; } .kc-odds .od-heat .c { height: 28px; } .kc-odds .od-heat .avatar { width: 24px; height: 24px; font-size: 13px; }
+  .kc-odds .tp-ft { white-space: nowrap; } .kc-odds .tp-ft .small { font-size: 11.5px; }
   .od-heat .c { height: 36px; display: grid; place-items: center; border-radius: 4px; font-weight: 600; }
   .od-sw { display: grid; grid-template-columns: 1fr 28px 58px 58px; gap: 8px; align-items: center; padding: 10px 14px; width: 100%; text-align: left; }
   .od-sw .avatar { width: 28px; height: 28px; font-size: 15px; }
@@ -1845,14 +1848,15 @@ function richText(t, links) {
 // put before what one wrote. Every phone draws the picture itself from the league state it already has: nothing but the link is stored or sent.
 const DAY_CHAT = { news: { slug: 'kurier', name: 'Kurier Dartowy', ico: '📰' }, pts: { slug: 'punkty', name: 'Punkty dnia', ico: '🏆' }, aw: { slug: 'wyroznienia', name: 'Wyróżnienia dnia', ico: '🏅' },
   tape: { slug: 'tasma', name: 'Przebieg meczu', ico: '📈' },     // of a match: its key is the match's id
-  half: { slug: 'polmetek', name: 'Półmetek', ico: '🌗' } };       // a slide of a manager's half-time: its key is "<user id>-<slide>"
-const DAY_CHAT_RE = /\/fantasy-dart\/#czat\/(?:(kurier|punkty|wyroznienia)-(\d{4}-\d\d-\d\d)|(tasma)-(\d+)|(polmetek)-(\d+-[a-z]+))$/;
+  half: { slug: 'polmetek', name: 'Półmetek', ico: '🌗' },         // a slide of a manager's half-time: its key is "<user id>-<slide>"
+  odds: { slug: 'szanse', name: 'Miejsce na koniec', ico: '🎲' } };   // the chances as they were when sent: the key holds the numbers (oddsKey)
+const DAY_CHAT_RE = /\/fantasy-dart\/#czat\/(?:(kurier|punkty|wyroznienia)-(\d{4}-\d\d-\d\d)|(tasma)-(\d+)|(polmetek)-(\d+-[a-z]+)|(szanse)-(\d+(?:-\d+\.[0-9a-z_]+)+))$/;
 const dayChatUrl = a => `${location.origin}${location.pathname}#czat/${DAY_CHAT[a.what].slug}-${a.key}`;
-const dayChatOf = u => { const m = u.match(DAY_CHAT_RE); return m ? { what: Object.keys(DAY_CHAT).find(w => DAY_CHAT[w].slug === (m[1] || m[3] || m[5])), key: m[2] || m[4] || m[6] } : null; };
+const dayChatOf = u => { const m = u.match(DAY_CHAT_RE); return m ? { what: Object.keys(DAY_CHAT).find(w => DAY_CHAT[w].slug === (m[1] || m[3] || m[5] || m[7])), key: m[2] || m[4] || m[6] || m[8] } : null; };
 /** Is what the link names still there (the day, the finished match, the manager's slide)? */
-const dayChatHas = a => (a.what === 'half' ? !!halfRef(a.key) : a.what === 'tape' ? S.matches.some(m => m.id === Number(a.key) && m.done) : dayIdx(a.key) >= 0);
+const dayChatHas = a => (a.what === 'odds' ? !!oddsOfKey(a.key) : a.what === 'half' ? !!halfRef(a.key) : a.what === 'tape' ? S.matches.some(m => m.id === Number(a.key) && m.done) : dayIdx(a.key) >= 0);
 const kurierDate = key => { const d = dayDate(key); return `${d.getUTCDate()}.${d.getUTCMonth() + 1}`; };
-const dayChatLabel = a => a.what === 'half' ? `🌗 Półmetek${dayChatHas(a) ? ` · ${halfRef(a.key).u.name}` : ''}` : a.what === 'tape' ? `📈 Przebieg meczu${dayChatHas(a) ? ` · ${tapeName(S.matches.find(m => m.id === Number(a.key)))}` : ''}` : `${DAY_CHAT[a.what].ico} ${DAY_CHAT[a.what].name} · ${kurierDate(a.key)}`;
+const dayChatLabel = a => a.what === 'odds' ? `🎲 Miejsce na koniec · po ${parseInt(a.key, 10)} meczach` : a.what === 'half' ? `🌗 Półmetek${dayChatHas(a) ? ` · ${halfRef(a.key).u.name}` : ''}` : a.what === 'tape' ? `📈 Przebieg meczu${dayChatHas(a) ? ` · ${tapeName(S.matches.find(m => m.id === Number(a.key)))}` : ''}` : `${DAY_CHAT[a.what].ico} ${DAY_CHAT[a.what].name} · ${kurierDate(a.key)}`;
 const dayIdx = key => S.recaps.findIndex(r => r.key === key);
 const dayThumbs = new Map();   // "what:day key" -> { at, thumb: data URL | promise, story }, until the day's results change
 const dayThumbOf = (i, what) => thumbOf(`${what}:${S.recaps[i].key}`, S.recaps[i].at, () => dayCanvas(i, what, .5));
@@ -1879,6 +1883,7 @@ function kurierCard(key) {
 function dayCard(a) {
   if (a.what === 'tape') return tapeCard(a.key);
   if (a.what === 'half') return halfCard(a.key);
+  if (a.what === 'odds') return oddsCard(a.key);
   if (a.what === 'news') return kurierCard(a.key);
   const i = dayIdx(a.key), who = s => (s.id === S.me.id ? 'Ty' : esc(s.name));
   const lines = a.what === 'pts'
@@ -1892,6 +1897,7 @@ function dayAttached() {
   const a = ui.dayAtt, i = dayIdx(a.key), x = '<button type="button" class="katt-x" data-act="kurier-detach" aria-label="Nie wysyłaj">✕</button>';
   if (a.what === 'tape') { const m = dayChatHas(a) && S.matches.find(y => y.id === Number(a.key)); return m ? `<div class="katt"><span class="tp-duo">${face(P(m.p1))}${face(P(m.p2))}</span><div class="grow"><b>${esc(tapeName(m))} ${m.s1}:${m.s2}</b><span class="small muted">przebieg meczu</span></div>${x}</div>` : ''; }
   if (a.what === 'half') return dayChatHas(a) ? `<div class="katt">${halfThumb(a.key)}<div class="grow"><b>${HALF_NAMES[halfRef(a.key).id]}</b><span class="small muted">slajd z półmetka</span></div>${x}</div>` : '';
+  if (a.what === 'odds') return dayChatHas(a) ? `<div class="katt"><span style="font-size:22px">🎲</span><div class="grow"><b>Miejsce na koniec</b><span class="small muted">szanse po ${oddsOfKey(a.key).played} z ${S.matches.length} meczów</span></div>${x}</div>` : '';
   if (i < 0) return '';
   const date = dayDate(a.key).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return `<div class="katt">${dayThumb(i, a.what)}<div class="grow"><b>${DAY_CHAT[a.what].name}${a.what === 'news' ? ` · nr ${i + 1}` : ''}</b><span class="small muted">${date}</span></div>${x}</div>`;
@@ -2575,6 +2581,33 @@ function pickPlus(sh) {
     ${span ? `<p class="small muted">Prognoza: punkty bez opaski ${span}${windowRounds()[0] < 5 ? ', czyli do następnego okna' : ''}. Średnia, 180 i checkout z meczów na tych mistrzostwach.</p>` : ''}</div>`);
 }
 const pct = p => (p < .005 ? '&lt;1%' : p > .995 ? '&gt;99%' : Math.round(p * 100) + '%');
+/** The chance of every final place, a row for each manager: rows = [{ u, place }]. Spans only, as it also sits inside a button. */
+function oddsHeat(rows, unit = '%') {
+  const cell = (p, s, i) => `<span class="c" title="${esc(s.name)}: ${i + 1}. miejsce ${Math.round(p * 100)}%" style="background:rgba(52,211,153,${(p * .85).toFixed(2)});color:${p >= .8 ? 'var(--accent-ink)' : p >= .005 ? 'var(--text)' : '#59606b'}">${p >= .005 ? Math.round(p * 100) + unit : '·'}</span>`;
+  return `<span class="od-heat" style="--n:${rows[0].place.length}"><span></span>${rows[0].place.map((_, i) => `<span class="muted">${i + 1}.</span>`).join('')}
+    ${rows.map(({ u, place }) => `<span class="avatar" title="${esc(u.name)}">${av(u.avatar)}</span>${place.map((p, i) => cell(p, u, i)).join('')}`).join('')}</span>`;
+}
+// The chances in the chat: they change with every match, so the link itself carries the numbers that were sent:
+// …/#czat/szanse-<matches played>-<user id>.<cells>-…, a cell being "_" for 0% or two base-36 digits of the whole percent.
+function oddsKey(O) {
+  const cell = p => { const v = Math.round(p * 100); return v ? v.toString(36).padStart(2, '0') : '_'; };
+  return [S.matches.filter(m => m.done).length, ...S.standings.filter(s => O.users[s.id]).map(s => `${s.id}.${O.users[s.id].place.map(cell).join('')}`)].join('-');
+}
+/** { played, rows } of a key, without those who left the league; null when it is not a whole table. */
+function oddsOfKey(key) {
+  const [played, ...list] = key.split('-'), rows = list.map(x => {
+    const [id, cells] = x.split('.');
+    return { u: userById(Number(id)), place: (cells.match(/_|[0-9a-z]{2}|./g) || []).map(c => (c === '_' ? 0 : c.length === 2 ? parseInt(c, 36) / 100 : NaN)) };
+  });
+  if (rows.some(x => x.place.length !== rows.length || x.place.some(p => !(p <= 1)))) return null;
+  const here = rows.filter(x => x.u);
+  return here.length ? { played: Number(played), rows: here } : null;
+}
+function oddsCard(key) {
+  const { played, rows } = oddsOfKey(key);
+  return `<button type="button" class="kc kc-app kc-odds" data-act="odds-open" aria-label="Miejsce na koniec: szanse po ${played} meczach"><span class="kc-mast">Miejsce na koniec, %</span>${oddsHeat(rows, '')}
+    <span class="tp-ft"><span class="small muted">po ${played} meczach</span><span class="kc-more">${oddsOn() ? 'Szanse teraz' : 'Ranking'} ›</span></span></button>`;
+}
 function viewOdds() {
   const box = oddsLoad(), O = box.odds, n = S.matches.length, played = S.matches.filter(m => m.done).length;
   const head = `<header class="top"><h1>Ranking</h1><span class="muted small">po ${played} z ${n} meczów</span></header>
@@ -2583,9 +2616,8 @@ function viewOdds() {
   const us = S.standings.filter(s => O.users[s.id]), title = s => O.users[s.id].place[0];
   const rows = [...us].sort((a, b) => title(b) - title(a) || a.rank - b.rank).map(s => `<button class="od-row ${s.id === S.me.id ? 'mine' : ''}" data-act="user" data-id="${s.id}"><span class="avatar">${av(s.avatar)}</span>
       <span style="min-width:0"><span class="ellipsis" style="display:block">${s.id === S.me.id ? 'Ty' : esc(s.name)}</span><span class="od-bar"><i style="width:${(title(s) * 100).toFixed(1)}%"></i></span></span><b>${pct(title(s))}</b></button>`).join('');
-  const cell = (p, s, i) => `<span class="c" title="${esc(s.name)}: ${i + 1}. miejsce ${Math.round(p * 100)}%" style="background:rgba(52,211,153,${(p * .85).toFixed(2)});color:${p >= .8 ? 'var(--accent-ink)' : p >= .005 ? 'var(--text)' : '#59606b'}">${p >= .005 ? Math.round(p * 100) + '%' : '·'}</span>`;
-  const heat = `<div class="card pad"><div class="tiny" style="margin-bottom:8px">Miejsce na koniec</div><div class="od-heat" style="grid-template-columns:34px repeat(${us.length},minmax(0,1fr))"><span></span>${us.map((_, i) => `<span class="muted">${i + 1}.</span>`).join('')}
-    ${us.map(s => `<span class="avatar" title="${esc(s.name)}">${av(s.avatar)}</span>${O.users[s.id].place.map((p, i) => cell(p, s, i)).join('')}`).join('')}</div></div>`;
+  const share = box.busy ? '' : `<button class="btn sm" data-act="odds-chat" aria-label="Udostępnij na czacie ligi"><span class="tp-shr">${SHARE_SVG}Udostępnij</span></button>`;
+  const heat = `<div class="card pad"><div class="row" style="margin-bottom:8px;min-height:32px"><span class="tiny grow">Miejsce na koniec</span>${share}</div>${oddsHeat(us.map(s => ({ u: s, place: O.users[s.id].place })))}</div>`;
   // the matches after which somebody's chance of winning the league differs the most; a side that hardly ever wins says little
   const sw = O.swings.filter(x => Math.min(...x.win) >= O.n * .05).map(x => {
     const u = us.reduce((b, s) => { const [p, q] = x.title[s.id], d = Math.abs(p - q); return !b || d > b.d ? { s, d, p, q } : b; }, null);
@@ -7445,6 +7477,8 @@ const actions = {
   },
   tape: id => { openSheet({ type: 'tape', id: Number(id) }); render(); },
   // like a day's picture: it waits above the chat field and goes out with the next message
+  'odds-chat': () => { const O = oddsBox?.odds; if (!O || oddsBox.busy) return; ui.dayAtt = { what: 'odds', key: oddsKey(O) }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; actions.chat(); pinChat(); },
+  'odds-open': () => { goTab('rank'); ui.rankOdds = oddsOn(); ui.rankRound = null; navReplace(); render(); },
   'tape-chat': id => { ui.dayAtt = { what: 'tape', key: id }; if (ui.chatFilter === 'match') ui.chatFilter = 'all'; actions.chat(); pinChat(); },
   'tape-at': ref => { const [id, i] = ref.split('|').map(Number), box = document.querySelector(`.tape[data-m="${id}"]`); if (box) tapePoint(box, i); },
   'tape-side': ref => { const [m, side] = ref.split('|').map(Number), was = tapeSide(S.matches.find(x => x.id === m)); ui.tapeAnim = side === was ? null : side > was ? 'l' : 'r'; ui.tape = { ...(ui.tape?.m === m ? ui.tape : {}), m, side }; render(); },

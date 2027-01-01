@@ -385,6 +385,8 @@ export const chatBody = text => {
   if (tape) { const rest = text.replace(tape[0], '').trim(); return `📈 Przebieg meczu${rest ? ` · ${rest}` : ''}`.slice(0, 140); }
   const half = text.match(/https?:\/\/\S*#czat\/polmetek-\d+-[a-z]+/);
   if (half) { const rest = text.replace(half[0], '').trim(); return `🌗 Slajd z półmetka${rest ? ` · ${rest}` : ''}`.slice(0, 140); }
+  const odds = text.match(/https?:\/\/\S*#czat\/szanse-[\w.-]+/);
+  if (odds) { const rest = text.replace(odds[0], '').trim(); return `🎲 Miejsce na koniec: szanse${rest ? ` · ${rest}` : ''}`.slice(0, 140); }
   const m = text.match(/https?:\/\/\S*#czat\/(kurier|punkty|wyroznienia)-(\d{4})-(\d\d)-(\d\d)/);
   if (!m) return text.slice(0, 140);
   const rest = text.replace(m[0], '').trim();
